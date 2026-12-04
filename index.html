@@ -19451,6 +19451,9 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         let pendingChatMedia = null; // { file, previewUrl, type: 'image'|'video', originalName }
+        let chatMediaProcessingState = null; // { type: 'image'|'video', label: string, pct: number|null }
+        let chatMediaErrorMessage = null;
+        let chatMediaSelectionToken = 0;
         let voiceMediaRecorder = null;
         let voiceAudioChunks = [];
         let voiceRecordingTimerInterval = null;
@@ -19534,7 +19537,7 @@ function getCalisthenicsExpertResponse(query) {
             });
         }
 
-        function compressVideoClientSide(file, maxLandscapeW = 1280, maxLandscapeH = 720, targetFps = 10, onProgress = null) {
+        function compressVideoClientSide(file, maxLandscapeW = 1280, maxLandscapeH = 720, targetFps = 10, onProgress = null, maxTargetBytes = 13.5 * 1024 * 1024) {
             return new Promise((resolve) => {
                 if (!file || typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
                     resolve(file);
@@ -19567,7 +19570,12 @@ function getCalisthenicsExpertResponse(query) {
                 video.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:160px;height:90px;opacity:0.01;pointer-events:none;z-index:-9999;';
                 try { if (document.body) document.body.appendChild(video); } catch(e) {}
                 video.src = videoUrl;
+                try { video.load(); } catch (e) {}
 
+                let animId = null;
+                let drawTimer = null;
+                let stallWatchdog = null;
+                let lastObservedTime = -1;
                 let timeoutId = setTimeout(() => {
                     if (!finished) {
                         finished = true;
@@ -19575,13 +19583,11 @@ function getCalisthenicsExpertResponse(query) {
                         console.warn("Compressione video: timeout iniziale raggiunto, utilizzo file originale.");
                         resolve(file);
                     }
-                }, 120000);
-
-                let animId = null;
-                let drawTimer = null;
+                }, 15000);
 
                 function cleanup() {
                     clearTimeout(timeoutId);
+                    if (stallWatchdog) { clearInterval(stallWatchdog); stallWatchdog = null; }
                     if (drawTimer) { clearInterval(drawTimer); drawTimer = null; }
                     if (animId) { cancelAnimationFrame(animId); animId = null; }
                     if (videoUrl) {
@@ -19602,22 +19608,70 @@ function getCalisthenicsExpertResponse(query) {
                 let recorder = null;
                 const chunks = [];
 
+                function renderCanvasFrame() {
+                    if (finished || !ctx || !recorder || recorder.state !== 'recording') return;
+                    try {
+                        if (video.readyState >= 2) {
+                            ctx.drawImage(video, 0, 0, targetW, targetH);
+                        }
+                    } catch(e) {}
+                    if (video.ended || (video.duration && isFinite(video.duration) && video.duration > 0.5 && video.currentTime >= video.duration - 0.12)) {
+                        try { recorder.stop(); } catch(e) {}
+                    }
+                }
+
+                function step() {
+                    if (finished) return;
+                    renderCanvasFrame();
+                    if (!video.ended) {
+                        animId = requestAnimationFrame(step);
+                    }
+                }
+
                 function attemptStartRecording() {
                     if (startAttempted || finished) return;
                     if (!recorder || video.readyState < 2) return;
                     startAttempted = true;
 
                     try {
-                        recorder.start(100);
+                        recorder.start(200);
                         video.playbackRate = 1.0;
-                        video.play().then(() => {
+                        const playPromise = video.play();
+                        const onPlaybackStarted = () => {
+                            if (finished) return;
+                            try { ctx.drawImage(video, 0, 0, targetW, targetH); } catch (e) {}
                             step();
-                        }).catch((pe) => {
-                            console.warn("Compressione video: play() non avviato, fallback:", pe);
-                            finished = true;
-                            cleanup();
-                            resolve(file);
-                        });
+                            drawTimer = setInterval(renderCanvasFrame, Math.max(33, Math.round(1000 / Math.max(8, targetFps))));
+                            let stalledTicks = 0;
+                            stallWatchdog = setInterval(() => {
+                                if (finished) return;
+                                const cur = video.currentTime || 0;
+                                if (cur <= lastObservedTime + 0.01 && !video.ended) {
+                                    stalledTicks++;
+                                    if (stalledTicks >= 5) { // 5 secondi bloccato -> fallback sicuro
+                                        console.warn("Compressione video: riproduzione bloccata sul dispositivo, fallback al file originale.");
+                                        finished = true;
+                                        try { if (recorder && recorder.state === 'recording') recorder.stop(); } catch(e) {}
+                                        cleanup();
+                                        resolve(file);
+                                    }
+                                } else {
+                                    stalledTicks = 0;
+                                    lastObservedTime = cur;
+                                }
+                            }, 1000);
+                        };
+                        if (playPromise && typeof playPromise.then === 'function') {
+                            playPromise.then(onPlaybackStarted).catch((pe) => {
+                                console.warn("Compressione video: play() non avviato, fallback:", pe);
+                                finished = true;
+                                try { if (recorder && recorder.state === 'recording') recorder.stop(); } catch(e) {}
+                                cleanup();
+                                resolve(file);
+                            });
+                        } else {
+                            onPlaybackStarted();
+                        }
                     } catch (err) {
                         finished = true;
                         cleanup();
@@ -19635,7 +19689,7 @@ function getCalisthenicsExpertResponse(query) {
                             console.warn("Compressione video: timeout dinamico completato.");
                             resolve(file);
                         }
-                    }, Math.max(120000, Math.round(dur * 2200) + 30000));
+                    }, Math.max(45000, Math.round(dur * 2000) + 20000));
 
                     const w = video.videoWidth || 640;
                     const h = video.videoHeight || 360;
@@ -19669,28 +19723,62 @@ function getCalisthenicsExpertResponse(query) {
                         return;
                     }
 
+                    // Prova a preservare l'audio originale se supportato dal browser
+                    let recordStream = canvasStream;
+                    try {
+                        const rawStream = typeof video.captureStream === 'function'
+                            ? video.captureStream()
+                            : (typeof video.mozCaptureStream === 'function' ? video.mozCaptureStream() : null);
+                        const audioTracks = rawStream ? rawStream.getAudioTracks() : [];
+                        if (audioTracks && audioTracks.length > 0 && typeof MediaStream !== 'undefined') {
+                            recordStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+                        }
+                    } catch (audioErr) {
+                        recordStream = canvasStream;
+                    }
+
                     let mimeType = '';
-                    if (MediaRecorder.isTypeSupported('video/mp4')) {
+                    if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2')) {
+                        mimeType = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
+                    } else if (MediaRecorder.isTypeSupported('video/mp4')) {
                         mimeType = 'video/mp4';
+                    } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
+                        mimeType = 'video/webm;codecs=vp8,opus';
                     } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8')) {
                         mimeType = 'video/webm;codecs=vp8';
                     } else if (MediaRecorder.isTypeSupported('video/webm')) {
                         mimeType = 'video/webm';
                     }
 
+                    const defaultBps = (targetFps <= 8 ? 900000 : 1600000);
+                    const budgetedBps = maxTargetBytes ? Math.floor((maxTargetBytes * 8) / Math.max(1, dur)) : defaultBps;
+                    const videoBps = Math.max(300000, Math.min(defaultBps, budgetedBps));
+
                     try {
-                        const options = { videoBitsPerSecond: (targetFps <= 8 ? 950000 : 1800000) };
+                        const options = { videoBitsPerSecond: videoBps };
                         if (mimeType) options.mimeType = mimeType;
-                        recorder = new MediaRecorder(canvasStream, options);
+                        recorder = new MediaRecorder(recordStream, options);
                     } catch (e) {
-                        finished = true;
-                        cleanup();
-                        resolve(file);
-                        return;
+                        try {
+                            const fallbackOpts = { videoBitsPerSecond: videoBps };
+                            recorder = new MediaRecorder(canvasStream, fallbackOpts);
+                        } catch (e2) {
+                            finished = true;
+                            cleanup();
+                            resolve(file);
+                            return;
+                        }
                     }
 
                     recorder.ondataavailable = (e) => {
                         if (e.data && e.data.size > 0) chunks.push(e.data);
+                    };
+
+                    recorder.onerror = () => {
+                        if (finished) return;
+                        finished = true;
+                        cleanup();
+                        resolve(file);
                     };
 
                     recorder.onstop = () => {
@@ -19705,8 +19793,13 @@ function getCalisthenicsExpertResponse(query) {
                             return;
                         }
 
-                        const outBlob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
-                        const ext = (recorder.mimeType && recorder.mimeType.includes('mp4')) ? 'mp4' : 'webm';
+                        const outBlob = new Blob(chunks, { type: (recorder && recorder.mimeType) || 'video/webm' });
+                        // Se il file compresso è vuoto/corrotto oppure più grande dell'originale, mantieni l'originale
+                        if (!outBlob || outBlob.size < 4096 || outBlob.size >= file.size) {
+                            resolve(file);
+                            return;
+                        }
+                        const ext = (outBlob.type && outBlob.type.includes('mp4')) ? 'mp4' : 'webm';
                         const cleanName = (file.name || 'video').replace(/\.[^/.]+$/, "") + `_${targetFps}fps_720p.${ext}`;
                         try {
                             const compressedFile = new File([outBlob], cleanName, {
@@ -19727,7 +19820,7 @@ function getCalisthenicsExpertResponse(query) {
 
                 video.ontimeupdate = () => {
                     if (typeof onProgress === 'function') {
-                        const totalDur = (video.duration && !isNaN(video.duration) && video.duration > 0) ? video.duration : 1;
+                        const totalDur = (video.duration && !isNaN(video.duration) && isFinite(video.duration) && video.duration > 0) ? video.duration : 1;
                         const curTime = video.currentTime || 0;
                         const ratio = Math.min(0.99, curTime / totalDur);
                         onProgress(ratio, curTime, totalDur);
@@ -19739,28 +19832,6 @@ function getCalisthenicsExpertResponse(query) {
                         try { recorder.stop(); } catch(e) {}
                     }
                 };
-
-                function renderCanvasFrame() {
-                    if (finished || !ctx) return;
-                    try {
-                        ctx.drawImage(video, 0, 0, targetW, targetH);
-                    } catch(e) {}
-                    if (video.ended || (video.duration && video.currentTime >= video.duration - 0.15)) {
-                        if (recorder && recorder.state === 'recording') {
-                            try { recorder.stop(); } catch(e) {}
-                        }
-                    }
-                }
-
-                function step() {
-                    if (finished) return;
-                    renderCanvasFrame();
-                    if (!video.ended) {
-                        animId = requestAnimationFrame(step);
-                    }
-                }
-
-                drawTimer = setInterval(renderCanvasFrame, 100);
 
                 video.onerror = () => {
                     finished = true;
@@ -19781,25 +19852,21 @@ function getCalisthenicsExpertResponse(query) {
 
             if (fileMime.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|heic|heif|bmp|svg)$/i.test(fileName)) {
                 type = 'image';
-            } else if (fileMime.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(fileName)) {
+            } else if (fileMime.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp|mkv|avi)$/i.test(fileName)) {
                 type = 'video';
             } else {
                 showAppToast("Formato non supportato. Seleziona una foto o un video.", "warning");
                 return;
             }
 
-            // Mostra stato di compressione/ottimizzazione nella barra anteprima
-            const container = document.getElementById('chat-pending-media-container');
-            if (container) {
-                container.innerHTML = `
-                    <div class="chat-pending-media-bar" style="justify-content:center; gap:8px;">
-                        <span class="chat-loading-spinner"></span>
-                        <span style="font-size:0.85rem; color:var(--accent); font-weight:600;">
-                            ${type === 'image' ? '⏳ compressione foto...' : '⏳ compressione video...'}
-                        </span>
-                    </div>
-                `;
-            }
+            const myToken = ++chatMediaSelectionToken;
+            chatMediaErrorMessage = null;
+            chatMediaProcessingState = {
+                type: type,
+                label: type === 'image' ? '⏳ Compressione foto...' : '⏳ Preparazione video...',
+                pct: null
+            };
+            renderChatPendingMediaBar();
 
             let processedFile = file;
             if (type === 'image') {
@@ -19809,21 +19876,47 @@ function getCalisthenicsExpertResponse(query) {
                     console.warn("Compressione foto non riuscita, uso file originale:", e);
                 }
             } else if (type === 'video') {
-                try {
-                    // Chat video: 720p (1280x720) a 30 FPS
-                    processedFile = await compressVideoClientSide(file, 1280, 720, 30);
-                } catch (e) {
-                    console.warn("Compressione video non riuscita, uso file originale:", e);
+                // Se il video è già <= 14 MB, evita la ricodifica lenta in tempo reale (preserva audio e qualità 100%, zero bug su mobile)
+                const COMPRESS_THRESHOLD_BYTES = 14 * 1024 * 1024;
+                if (file.size > COMPRESS_THRESHOLD_BYTES) {
+                    chatMediaProcessingState = {
+                        type: 'video',
+                        label: '⏳ Compressione video...',
+                        pct: 0
+                    };
+                    renderChatPendingMediaBar();
+                    try {
+                        processedFile = await compressVideoClientSide(file, 1280, 720, 24, (ratio) => {
+                            if (myToken !== chatMediaSelectionToken) return;
+                            chatMediaProcessingState = {
+                                type: 'video',
+                                label: '⏳ Compressione video...',
+                                pct: Math.min(99, Math.round(ratio * 100))
+                            };
+                            renderChatPendingMediaBar();
+                        }, 13.5 * 1024 * 1024);
+                    } catch (e) {
+                        console.warn("Compressione video non riuscita, uso file originale:", e);
+                        processedFile = file;
+                    }
                 }
             }
 
-            // CONTROLLO LIMITE 15 MB POST-COMPRESSIONE:
-            // Se da compresso supera 15 MB, non è accettato
-            const MAX_CHAT_MEDIA_BYTES = 15 * 1024 * 1024; // 15 MB
+            // Se l'utente ha cambiato chat o annullato nel frattempo, interrompi
+            if (myToken !== chatMediaSelectionToken) return;
+            chatMediaProcessingState = null;
+
+            // Limite massimo post-compressione: 40 MB (Cloudinary ottimizza automaticamente a 720p H.264)
+            const MAX_CHAT_MEDIA_BYTES = 40 * 1024 * 1024;
             if (processedFile.size > MAX_CHAT_MEDIA_BYTES) {
                 const sizeStr = formatFileSize(processedFile.size);
-                showAppToast(`L'allegato supera il limite di 15 MB anche dopo la compressione (${sizeStr}). Non può essere inviato.`, "warning");
-                removePendingChatMedia();
+                chatMediaErrorMessage = `Video troppo grande (${sizeStr}). Limite massimo chat: 40 MB. Accorcia o riduci la qualità del video.`;
+                showAppToast(chatMediaErrorMessage, "warning");
+                if (pendingChatMedia && pendingChatMedia.previewUrl) {
+                    try { URL.revokeObjectURL(pendingChatMedia.previewUrl); } catch (e) {}
+                }
+                pendingChatMedia = null;
+                renderChatPendingMediaBar();
                 return;
             }
 
@@ -19831,7 +19924,12 @@ function getCalisthenicsExpertResponse(query) {
                 try { URL.revokeObjectURL(pendingChatMedia.previewUrl); } catch (e) {}
             }
 
-            const previewUrl = URL.createObjectURL(processedFile);
+            let previewUrl = '';
+            try {
+                previewUrl = URL.createObjectURL(processedFile);
+            } catch (e) {
+                previewUrl = '';
+            }
             pendingChatMedia = {
                 file: processedFile,
                 previewUrl: previewUrl,
@@ -19841,12 +19939,43 @@ function getCalisthenicsExpertResponse(query) {
 
             renderChatPendingMediaBar();
             const input = document.getElementById('chat-input');
-            if (input) input.focus();
+            if (input) {
+                try { input.focus({ preventScroll: true }); } catch (e) {}
+            }
         }
+
+        function clearChatMediaError() {
+            chatMediaErrorMessage = null;
+            renderChatPendingMediaBar();
+        }
+        window.clearChatMediaError = clearChatMediaError;
 
         function renderChatPendingMediaBar() {
             const container = document.getElementById('chat-pending-media-container');
             if (!container) return;
+
+            if (chatMediaProcessingState) {
+                const pctText = (typeof chatMediaProcessingState.pct === 'number') ? ` ${chatMediaProcessingState.pct}%` : '';
+                container.innerHTML = `
+                    <div class="chat-pending-media-bar" style="justify-content:center; gap:8px;">
+                        <span class="chat-loading-spinner"></span>
+                        <span style="font-size:0.85rem; color:var(--accent); font-weight:600;">
+                            ${escapeHtml(chatMediaProcessingState.label)}${pctText}
+                        </span>
+                    </div>
+                `;
+                return;
+            }
+
+            if (chatMediaErrorMessage) {
+                container.innerHTML = `
+                    <div class="chat-pending-media-bar" style="border-color:rgba(239,68,68,0.45); background:rgba(239,68,68,0.12); gap:8px;">
+                        <span style="font-size:0.8rem; color:#fca5a5; font-weight:600; flex:1; line-height:1.35;">⚠️ ${escapeHtml(chatMediaErrorMessage)}</span>
+                        <button type="button" class="chat-pending-remove-btn" onclick="clearChatMediaError()" title="Chiudi avviso" aria-label="Chiudi">✕</button>
+                    </div>
+                `;
+                return;
+            }
 
             if (!pendingChatMedia) {
                 container.innerHTML = '';
@@ -19854,15 +19983,18 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             const isImg = pendingChatMedia.type === 'image';
+            const thumbHtml = isImg
+                ? `<img src="${pendingChatMedia.previewUrl}" class="chat-pending-thumb" alt="Anteprima">`
+                : (pendingChatMedia.previewUrl
+                    ? `<video src="${pendingChatMedia.previewUrl}#t=0.001" class="chat-pending-thumb" muted playsinline webkit-playsinline preload="metadata"></video>`
+                    : `<div class="chat-pending-thumb" style="display:flex;align-items:center;justify-content:center;background:#0f172a;font-size:1.2rem;">🎬</div>`);
+
             container.innerHTML = `
                 <div class="chat-pending-media-bar">
-                    ${isImg
-                        ? `<img src="${pendingChatMedia.previewUrl}" class="chat-pending-thumb" alt="Anteprima">`
-                        : `<video src="${pendingChatMedia.previewUrl}" class="chat-pending-thumb" muted></video>`
-                    }
+                    ${thumbHtml}
                     <div class="chat-pending-info">
                         <span class="chat-pending-name">${escapeHtml(pendingChatMedia.originalName)}</span>
-                        <span class="chat-pending-size">${formatFileSize(pendingChatMedia.file.size)}</span>
+                        <span class="chat-pending-size">${formatFileSize(pendingChatMedia.file.size)} • Pronto per l'invio</span>
                     </div>
                     <button type="button" class="chat-pending-remove-btn" onclick="removePendingChatMedia()" title="Rimuovi allegato" aria-label="Rimuovi">✕</button>
                 </div>
@@ -19870,6 +20002,9 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         function removePendingChatMedia() {
+            chatMediaSelectionToken++;
+            chatMediaProcessingState = null;
+            chatMediaErrorMessage = null;
             if (pendingChatMedia && pendingChatMedia.previewUrl) {
                 try { URL.revokeObjectURL(pendingChatMedia.previewUrl); } catch (e) {}
             }
@@ -19877,7 +20012,7 @@ function getCalisthenicsExpertResponse(query) {
             renderChatPendingMediaBar();
         }
 
-        async function uploadMediaToCloudinary(fileOrBlob, mediaType) {
+        async function uploadMediaToCloudinary(fileOrBlob, mediaType, onProgress = null) {
             const formData = new FormData();
             let uploadUrl;
 
@@ -19908,31 +20043,59 @@ function getCalisthenicsExpertResponse(query) {
                 formData.append('folder', CLOUDINARY_FOLDER);
             }
 
-            const res = await fetch(uploadUrl, {
-                method: 'POST',
-                body: formData
-            });
+            let data;
+            if (typeof onProgress === 'function' && typeof XMLHttpRequest !== 'undefined') {
+                data = await new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', uploadUrl, true);
+                    xhr.upload.onprogress = (e) => {
+                        if (e.lengthComputable && e.total > 0) {
+                            try { onProgress(Math.min(0.99, e.loaded / e.total)); } catch (cbErr) {}
+                        }
+                    };
+                    xhr.onload = () => {
+                        let parsed = null;
+                        try { parsed = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+                        if (xhr.status >= 200 && xhr.status < 300 && parsed) {
+                            resolve(parsed);
+                        } else {
+                            const errMsg = (parsed && parsed.error && parsed.error.message)
+                                ? parsed.error.message
+                                : `Errore durante il caricamento su Cloudinary (HTTP ${xhr.status})`;
+                            reject(new Error(errMsg));
+                        }
+                    };
+                    xhr.onerror = () => reject(new Error('Errore di rete durante il caricamento del file'));
+                    xhr.ontimeout = () => reject(new Error('Timeout durante il caricamento del file'));
+                    xhr.timeout = 120000;
+                    xhr.send(formData);
+                });
+            } else {
+                const res = await fetch(uploadUrl, {
+                    method: 'POST',
+                    body: formData
+                });
 
-            if (!res.ok) {
-                let errMsg = 'Errore durante il caricamento su Cloudinary';
-                try {
-                    const errJson = await res.json();
-                    if (errJson && errJson.error && errJson.error.message) {
-                        errMsg = errJson.error.message;
-                    }
-                } catch (e) {}
-                throw new Error(errMsg);
+                if (!res.ok) {
+                    let errMsg = 'Errore durante il caricamento su Cloudinary';
+                    try {
+                        const errJson = await res.json();
+                        if (errJson && errJson.error && errJson.error.message) {
+                            errMsg = errJson.error.message;
+                        }
+                    } catch (e) {}
+                    throw new Error(errMsg);
+                }
+                data = await res.json();
             }
 
-            const data = await res.json();
             let finalUrl = data.secure_url || data.url;
 
-            // Trasformazioni Cloudinary per garantire foto max 720p e video max 560p lato delivery e storage
+            // Trasformazioni Cloudinary per garantire foto max 720p e video compatibili lato delivery
             if (finalUrl && typeof finalUrl === 'string') {
                 if (mediaType === 'image') {
                     finalUrl = finalUrl.replace('/image/upload/', '/image/upload/c_limit,w_1280,h_720,q_auto/');
                 } else if (mediaType === 'video') {
-                    // Mantiene il video 720p a 30 FPS compresso nativo senza forzare downscaling a 560p
                     finalUrl = sanitizeCloudinaryMediaUrl(finalUrl, 'video');
                 }
             }
@@ -20354,6 +20517,11 @@ function getCalisthenicsExpertResponse(query) {
             if (!box) return;
 
             if (activeChatView === 'ai') {
+                if (box.dataset.chatViewKey === 'ai' && document.getElementById('ai-chat-input')) {
+                    renderAiPendingMediaBar();
+                    return;
+                }
+                box.dataset.chatViewKey = 'ai';
                 box.innerHTML = `
                     <input type="file" id="ai-chat-camera-input" accept="image/*" capture="environment" style="display:none;" onchange="handleAiMediaSelected(event, 'camera')">
                     <input type="file" id="ai-chat-file-input" accept="image/*" style="display:none;" onchange="handleAiMediaSelected(event, 'file')">
@@ -20380,14 +20548,17 @@ function getCalisthenicsExpertResponse(query) {
 
             if (!currentUser) {
                 if (typeof authInitialized !== 'undefined' && !authInitialized) {
+                    box.dataset.chatViewKey = 'guest-loading';
                     box.innerHTML = `<p style="color: var(--subtext); font-size: 0.88rem; text-align:center; margin:0; padding:10px; width:100%;">⏳ Caricamento sessione...</p>`;
                     return;
                 }
+                box.dataset.chatViewKey = 'guest';
                 box.innerHTML = `<p style="color: var(--subtext); font-size: 0.88rem; text-align:center; margin:0; padding:10px; width:100%; cursor:pointer;" onclick="openAuthModal('login')">${window.APP_ICONS ? window.APP_ICONS.lock : '🔒'} Accedi per scrivere in chat. <span style="text-decoration:underline; color:var(--accent); font-weight:600;">Accedi ora</span></p>`;
                 return;
             }
 
             if (activeChatView === 'private-list') {
+                box.dataset.chatViewKey = 'private-list';
                 box.innerHTML = `
                     <div class="chat-input-row">
                         <button class="chat-new-btn" onclick="openNewChatModal()">✉️ Nuova chat privata o gruppo</button>
@@ -20397,6 +20568,14 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             const isGroup = activeChatView === 'private-thread' && activeConversationData && activeConversationData.type === 'group';
+            const desiredViewKey = isGroup ? `group_${activeConversationId || ''}` : `chat_${activeChatView}_${activeConversationId || 'general'}`;
+
+            // Evita di ricreare l'HTML e cancellare testo/allegati/compressione in corso su ogni snapshot Firestore (es. activeViewers / lastRead)
+            if (box.dataset.chatViewKey === desiredViewKey && document.getElementById('chat-input') && document.getElementById('chat-pending-media-container')) {
+                renderChatPendingMediaBar();
+                return;
+            }
+            box.dataset.chatViewKey = desiredViewKey;
 
             box.innerHTML = `
                 <input type="file" id="chat-camera-input" accept="image/*" capture="environment" style="display:none;" onchange="handleChatMediaSelected(event, 'camera')">
@@ -21421,15 +21600,19 @@ function getCalisthenicsExpertResponse(query) {
                 return;
             }
             if (!currentUser) return;
+            if (chatMediaProcessingState) {
+                showAppToast("Attendi il completamento della preparazione del file...", "info");
+                return;
+            }
             const input = document.getElementById('chat-input');
             const sendBtn = document.getElementById('chat-send-btn');
             const text = input ? input.value.trim() : '';
 
             if (!text && !pendingChatMedia) return;
 
-            const MAX_CHAT_MEDIA_BYTES = 15 * 1024 * 1024;
+            const MAX_CHAT_MEDIA_BYTES = 40 * 1024 * 1024;
             if (pendingChatMedia && pendingChatMedia.file && pendingChatMedia.file.size > MAX_CHAT_MEDIA_BYTES) {
-                showAppToast("L'allegato supera il limite massimo di 15 MB e non può essere inviato.", "warning");
+                showAppToast("L'allegato supera il limite massimo di 40 MB e non può essere inviato.", "warning");
                 return;
             }
 
@@ -21446,6 +21629,7 @@ function getCalisthenicsExpertResponse(query) {
             let mediaType = null;
             let mediaDuration = null;
             let mediaPublicId = null;
+            const mediaToSend = pendingChatMedia ? { ...pendingChatMedia } : null;
 
             if (input) input.disabled = true;
             if (sendBtn) {
@@ -21455,15 +21639,27 @@ function getCalisthenicsExpertResponse(query) {
 
             try {
                 let mediaBytes = 0;
-                if (pendingChatMedia) {
+                if (mediaToSend) {
                     if (sendBtn) sendBtn.innerText = '📤';
-                    const uploadRes = await uploadMediaToCloudinary(pendingChatMedia.file, pendingChatMedia.type);
+                    chatMediaProcessingState = {
+                        type: mediaToSend.type,
+                        label: mediaToSend.type === 'video' ? '📤 Caricamento video...' : '📤 Caricamento foto...',
+                        pct: 0
+                    };
+                    renderChatPendingMediaBar();
+                    const uploadRes = await uploadMediaToCloudinary(mediaToSend.file, mediaToSend.type, (ratio) => {
+                        chatMediaProcessingState = {
+                            type: mediaToSend.type,
+                            label: mediaToSend.type === 'video' ? '📤 Caricamento video...' : '📤 Caricamento foto...',
+                            pct: Math.min(99, Math.round(ratio * 100))
+                        };
+                        renderChatPendingMediaBar();
+                    });
                     mediaUrl = uploadRes.url;
-                    mediaType = pendingChatMedia.type;
+                    mediaType = mediaToSend.type;
                     mediaDuration = uploadRes.duration || null;
                     mediaPublicId = uploadRes.publicId || null;
-                    mediaBytes = uploadRes.bytes || (pendingChatMedia.file ? pendingChatMedia.file.size : 0);
-                    removePendingChatMedia();
+                    mediaBytes = uploadRes.bytes || (mediaToSend.file ? mediaToSend.file.size : 0);
                 }
 
                 await executeSendChatMessageCore({
@@ -21476,14 +21672,21 @@ function getCalisthenicsExpertResponse(query) {
                     fileSize: mediaBytes
                 });
 
+                if (mediaToSend) {
+                    removePendingChatMedia();
+                }
+
                 if (input) {
                     input.value = '';
                     input.focus();
                 }
             } catch (err) {
                 console.error("Errore durante l'invio del messaggio:", err);
-                showAppToast("Errore durante l'invio: " + err.message, "error");
+                chatMediaProcessingState = null;
+                renderChatPendingMediaBar();
+                showAppToast("Errore durante l'invio: " + (err && err.message ? err.message : "riprova"), "error");
             } finally {
+                chatMediaProcessingState = null;
                 if (input) input.disabled = false;
                 if (sendBtn) {
                     sendBtn.disabled = false;
@@ -23980,6 +24183,17 @@ function getCalisthenicsExpertResponse(query) {
         let currentDuelRoundExercises = generateDuelRoundExercises();
         let duelSelectedOpponentUid = null;
         let duelSelectedOpponentName = '';
+        let isCreatingChallengeInFlight = false;
+
+        function upsertActiveChallenge(challengeObj) {
+            if (!challengeObj || !challengeObj.id) return;
+            const existingIdx = activeChallengesList.findIndex(x => x && x.id === challengeObj.id);
+            if (existingIdx !== -1) {
+                activeChallengesList[existingIdx] = Object.assign({}, activeChallengesList[existingIdx], challengeObj);
+            } else {
+                activeChallengesList.unshift(challengeObj);
+            }
+        }
 
         function renderChallengesList() {
             const listEl = document.getElementById('challenges-list');
@@ -24002,6 +24216,7 @@ function getCalisthenicsExpertResponse(query) {
                         </div>
                         ${pendingChallengeInvites.map(inv => {
                             const isDuel = inv.challengeMode === 'duel';
+                            const safeFromNickJs = escapeHtml(inv.fromNickname || 'questo atleta').replace(/'/g, '&#39;');
                             return `
                             <div class="chat-invite-item" style="${isDuel ? 'border-left: 3px solid #f59e0b; padding-left: 8px;' : ''}">
                                 <div style="font-weight:700; color:${isDuel ? '#f59e0b' : 'var(--accent)'}; font-size:0.9rem;">
@@ -24017,7 +24232,7 @@ function getCalisthenicsExpertResponse(query) {
                                     <button class="chat-invite-btn-accept" onclick="acceptChallengeInvitation('${inv.id}')" style="${isDuel ? 'background:#f59e0b; border-color:#f59e0b;' : ''}">
                                         ${isDuel ? '⚔️ Accetta Duello' : '✅ Accetta Sfida'}
                                     </button>
-                                    <button class="chat-invite-btn-decline" onclick="confirmDeclineChallengeInvitation('${inv.id}', '${inv.fromUid}', '${escapeHtml(inv.fromNickname || 'questo atleta')}')">❌ Rifiuta</button>
+                                    <button class="chat-invite-btn-decline" onclick="confirmDeclineChallengeInvitation('${inv.id}', '${inv.fromUid}', '${safeFromNickJs}')">❌ Rifiuta</button>
                                 </div>
                             </div>
                         `;}).join('')}
@@ -24030,7 +24245,16 @@ function getCalisthenicsExpertResponse(query) {
                 return;
             }
 
-            const sortedChallenges = [...activeChallengesList].sort((a, b) => {
+            // Deduplica per ID in modo che nessun evento realtime/locale possa mai mostrare 2 card identiche
+            const seenChallengeIds = new Set();
+            const uniqueChallenges = [];
+            for (const item of activeChallengesList) {
+                if (!item || !item.id || seenChallengeIds.has(item.id)) continue;
+                seenChallengeIds.add(item.id);
+                uniqueChallenges.push(item);
+            }
+
+            const sortedChallenges = uniqueChallenges.sort((a, b) => {
                 const aUnclaimed = (a.mode === 'solo' ? (a.completedCount >= 5 && !a.bonusClaimed) : (a.winnerUid === currentUser.uid && !a.bonusClaimed));
                 const bUnclaimed = (b.mode === 'solo' ? (b.completedCount >= 5 && !b.bonusClaimed) : (b.winnerUid === currentUser.uid && !b.bonusClaimed));
                 if (aUnclaimed && !bUnclaimed) return -1;
@@ -25040,7 +25264,7 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         async function confirmCreateChallenge() {
-            if (!currentUser) return;
+            if (!currentUser || isCreatingChallengeInFlight) return;
             const errEl = document.getElementById('new-challenge-error');
             const titleInput = document.getElementById('new-challenge-title');
             const targetInput = document.getElementById('new-challenge-target');
@@ -25060,6 +25284,7 @@ function getCalisthenicsExpertResponse(query) {
                 return;
             }
 
+            isCreatingChallengeInFlight = true;
             if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.innerText = 'Verifica in corso...'; }
 
             try {
@@ -25131,7 +25356,7 @@ function getCalisthenicsExpertResponse(query) {
                     data: { type: 'challenge', id: challengeDoc.id }
                 });
 
-                activeChallengesList.unshift({
+                upsertActiveChallenge({
                     id: challengeDoc.id,
                     mode: 'standard',
                     title: title,
@@ -25179,6 +25404,8 @@ function getCalisthenicsExpertResponse(query) {
                     }
                 }
                 if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerText = 'Lancia Sfida'; }
+            } finally {
+                isCreatingChallengeInFlight = false;
             }
         }
 
@@ -25186,10 +25413,11 @@ function getCalisthenicsExpertResponse(query) {
         // CREAZIONE & GESTIONE SFIDA (SOLITARIA)
         // ==========================================
         async function confirmCreateSoloChallenge() {
-            if (!currentUser) return;
+            if (!currentUser || isCreatingChallengeInFlight) return;
             const errEl = document.getElementById('new-challenge-error');
             const confirmBtn = document.getElementById('modal-btn-confirm-action');
 
+            isCreatingChallengeInFlight = true;
             if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.innerText = 'Creazione in corso...'; }
 
             try {
@@ -25215,7 +25443,7 @@ function getCalisthenicsExpertResponse(query) {
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
 
-                activeChallengesList.unshift({
+                upsertActiveChallenge({
                     id: soloDoc.id,
                     mode: 'solo',
                     title: `Sfida (Solitaria) - ${diff.label}`,
@@ -25245,6 +25473,8 @@ function getCalisthenicsExpertResponse(query) {
                 console.error("Errore creazione sfida solitaria:", err);
                 if (errEl) errEl.innerText = "Errore durante la creazione della sfida: " + (err.message || err);
                 if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerText = '🎯 Inizia Sfida (Solitaria)'; }
+            } finally {
+                isCreatingChallengeInFlight = false;
             }
         }
 
@@ -25348,7 +25578,7 @@ function getCalisthenicsExpertResponse(query) {
         // CREAZIONE & GESTIONE SFIDA (DUELLO)
         // ==========================================
         async function confirmCreateDuelChallenge() {
-            if (!currentUser) return;
+            if (!currentUser || isCreatingChallengeInFlight) return;
             const errEl = document.getElementById('new-challenge-error');
             const confirmBtn = document.getElementById('modal-btn-confirm-action');
 
@@ -25357,6 +25587,7 @@ function getCalisthenicsExpertResponse(query) {
                 return;
             }
 
+            isCreatingChallengeInFlight = true;
             if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.innerText = 'Verifica in corso...'; }
 
             try {
@@ -25432,7 +25663,7 @@ function getCalisthenicsExpertResponse(query) {
                     data: { type: 'challengeDuel', id: duelDoc.id }
                 });
 
-                activeChallengesList.unshift({
+                upsertActiveChallenge({
                     id: duelDoc.id,
                     mode: 'duel',
                     title: `Duello Reps Battle (3 Round)`,
@@ -25480,6 +25711,8 @@ function getCalisthenicsExpertResponse(query) {
                 console.error("Errore creazione duello:", err);
                 if (errEl) errEl.innerText = "Errore durante la creazione del duello: " + (err.message || err);
                 if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerText = '⚔️ Lancia Duello'; }
+            } finally {
+                isCreatingChallengeInFlight = false;
             }
         }
 
@@ -26023,13 +26256,51 @@ function getCalisthenicsExpertResponse(query) {
             modal.classList.add('active');
         }
 
+        function updateDeclineChallengeBlockUI() {
+            const selected = document.querySelector('input[name="decline-challenge-cooldown"]:checked');
+            const isBlock = selected ? (selected.value === 'yes') : false;
+            const optNo = document.getElementById('decline-opt-noblock');
+            const optYes = document.getElementById('decline-opt-block3d');
+            if (optNo) {
+                optNo.style.borderColor = !isBlock ? 'var(--accent)' : 'var(--line-color)';
+                optNo.style.background = !isBlock ? 'rgba(56,189,248,0.12)' : 'rgba(255,255,255,0.03)';
+            }
+            if (optYes) {
+                optYes.style.borderColor = isBlock ? '#ef4444' : 'var(--line-color)';
+                optYes.style.background = isBlock ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.03)';
+            }
+        }
+        window.updateDeclineChallengeBlockUI = updateDeclineChallengeBlockUI;
+
         function confirmDeclineChallengeInvitation(invId, fromUid, fromNickname) {
+            const safeNick = escapeHtml(fromNickname || 'questo atleta');
             openCustomModal(
                 "❌ Rifiuta sfida",
-                `Sei sicuro di voler rifiutare la sfida di <strong>${escapeHtml(fromNickname)}</strong>?<br><br><small style="color:var(--danger)">⚠️ Questo atleta non potrà più invitarti a una sfida per 3 giorni.</small>`,
+                `Sei sicuro di voler rifiutare la sfida di <strong>${safeNick}</strong>?` +
+                `<span style="display:flex; flex-direction:column; gap:8px; margin-top:14px; text-align:left;">` +
+                    `<span style="font-size:0.75rem; font-weight:700; color:var(--subtext); text-transform:uppercase; letter-spacing:0.4px;">Vuoi impedirgli di sfidarti per 3 giorni?</span>` +
+                    `<label id="decline-opt-noblock" style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--accent); background:rgba(56,189,248,0.12); cursor:pointer; transition:all 0.15s ease;">` +
+                        `<input type="radio" name="decline-challenge-cooldown" value="no" checked onchange="updateDeclineChallengeBlockUI()" style="margin-top:3px; accent-color:#38bdf8; width:16px; height:16px; flex-shrink:0;">` +
+                        `<span style="display:flex; flex-direction:column; gap:2px;">` +
+                            `<span style="font-size:0.86rem; font-weight:700; color:var(--text);">No, rifiuta senza bloccare</span>` +
+                            `<span style="font-size:0.75rem; color:var(--subtext); line-height:1.35;"><strong>${safeNick}</strong> potrà inviarti nuove sfide anche nei prossimi giorni.</span>` +
+                        `</span>` +
+                    `</label>` +
+                    `<label id="decline-opt-block3d" style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--line-color); background:rgba(255,255,255,0.03); cursor:pointer; transition:all 0.15s ease;">` +
+                        `<input type="radio" name="decline-challenge-cooldown" value="yes" onchange="updateDeclineChallengeBlockUI()" style="margin-top:3px; accent-color:#ef4444; width:16px; height:16px; flex-shrink:0;">` +
+                        `<span style="display:flex; flex-direction:column; gap:2px;">` +
+                            `<span style="font-size:0.86rem; font-weight:700; color:#f87171;">🛡️ Sì, blocca per 3 giorni</span>` +
+                            `<span style="font-size:0.75rem; color:var(--subtext); line-height:1.35;"><strong>${safeNick}</strong> non potrà più invitarti a una sfida per 3 giorni.</span>` +
+                        `</span>` +
+                    `</label>` +
+                `</span>`,
                 "Rifiuta sfida",
                 true,
-                () => executeDeclineChallengeInvitation(invId, fromUid)
+                () => {
+                    const selected = document.querySelector('input[name="decline-challenge-cooldown"]:checked');
+                    const applyBlock = selected ? (selected.value === 'yes') : false;
+                    return executeDeclineChallengeInvitation(invId, fromUid, applyBlock);
+                }
             );
         }
 
@@ -26038,10 +26309,10 @@ function getCalisthenicsExpertResponse(query) {
             return confirmDeclineChallengeInvitation(invId, fromUid, fromNickname);
         }
 
-        async function executeDeclineChallengeInvitation(invId, fromUid) {
+        async function executeDeclineChallengeInvitation(invId, fromUid, applyCooldown = false) {
             if (!currentUser) return;
             try {
-                if (fromUid) {
+                if (applyCooldown && fromUid) {
                     await setCooldown(fromUid, currentUser.uid, 'challenge');
                 }
                 const inv = pendingChallengeInvites.find(i => i.id === invId);
@@ -26057,6 +26328,14 @@ function getCalisthenicsExpertResponse(query) {
                 updateChallengesBadgeDot();
                 const modal = document.getElementById('custom-modal');
                 if (modal) modal.classList.remove('active');
+                if (typeof showAppToast === 'function') {
+                    showAppToast(
+                        applyCooldown
+                            ? "Sfida rifiutata: blocco di 3 giorni attivato per questo atleta."
+                            : "Sfida rifiutata (nessun blocco applicato).",
+                        "info"
+                    );
+                }
             } catch (err) {
                 console.error("Errore nel rifiuto della sfida:", err);
                 alert("Errore durante il rifiuto della sfida: " + (err.message || err));
@@ -31445,6 +31724,374 @@ function getCalisthenicsExpertResponse(query) {
             modal.style.display = 'flex';
         }
 
+        // ==========================================
+        // MOTORE VELOCE VERIFICA AI (CACHE MODELLI, KEYFRAME ADATTIVI, UPLOAD ASINCRONO)
+        // ==========================================
+        const AI_VERIFY_FAST_INLINE_VIDEO_BYTES = 9 * 1024 * 1024; // 9 MB max inline -> risposta in pochi secondi
+        const sessionDeadGeminiModels = new Set();
+
+        function extractFastAiKeyframes(videoFile, opts = {}) {
+            const maxFramesCap = opts.maxFrames || 38;
+            const maxDim = opts.maxDim || 512;
+            const quality = opts.quality || 0.62;
+            const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+
+            return new Promise((resolve) => {
+                let blobUrl = null;
+                try {
+                    const video = document.createElement('video');
+                    video.muted = true;
+                    video.defaultMuted = true;
+                    video.playsInline = true;
+                    video.setAttribute('muted', '');
+                    video.setAttribute('playsinline', '');
+                    video.setAttribute('webkit-playsinline', '');
+                    video.preload = 'auto';
+                    blobUrl = URL.createObjectURL(videoFile);
+                    video.src = blobUrl;
+                    try { video.load(); } catch(e) {}
+
+                    let resolved = false;
+                    const frames = [];
+
+                    const finish = (result) => {
+                        if (resolved) return;
+                        resolved = true;
+                        clearTimeout(globalWatchdog);
+                        if (blobUrl) {
+                            try { URL.revokeObjectURL(blobUrl); } catch(e) {}
+                            blobUrl = null;
+                        }
+                        try { video.pause(); } catch(e) {}
+                        video.src = '';
+                        resolve(result);
+                    };
+
+                    const globalWatchdog = setTimeout(() => {
+                        console.warn("[Fast AI Keyframes] Watchdog completato con", frames.length, "frame.");
+                        finish(frames.length > 0 ? { duration: frames[frames.length - 1].time || 0, frames } : null);
+                    }, 16000);
+
+                    let hasStarted = false;
+                    const startExtraction = () => {
+                        if (hasStarted || resolved) return;
+                        hasStarted = true;
+
+                        const rawDur = (video.duration && !isNaN(video.duration) && isFinite(video.duration) && video.duration > 0)
+                            ? video.duration
+                            : ((video.seekable && video.seekable.length > 0) ? video.seekable.end(video.seekable.length - 1) : 10);
+                        const duration = Math.min(180, Math.max(0.5, rawDur));
+
+                        const w = video.videoWidth || 640;
+                        const h = video.videoHeight || 360;
+                        let targetW = w, targetH = h;
+                        if (w >= h && w > maxDim) {
+                            targetH = Math.round((h * maxDim) / w);
+                            targetW = maxDim;
+                        } else if (h > w && h > maxDim) {
+                            targetW = Math.round((w * maxDim) / h);
+                            targetH = maxDim;
+                        }
+                        targetW = Math.max(2, Math.round(targetW / 2) * 2);
+                        targetH = Math.max(2, Math.round(targetH / 2) * 2);
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                        const ctx = canvas.getContext('2d');
+
+                        // Adatta il numero di fotogrammi alla durata (12-38 frame -> ~0.8-1.2 MB totali, estrazione in ~2-3s!)
+                        const desiredCount = Math.min(maxFramesCap, Math.max(12, Math.round(duration * 2.5)));
+                        const step = duration / Math.max(1, desiredCount - 1);
+                        const timestamps = [];
+                        for (let i = 0; i < desiredCount; i++) {
+                            const t = Math.min(Math.max(0.02, i * step), Math.max(0.02, duration - 0.04));
+                            timestamps.push(parseFloat(t.toFixed(2)));
+                        }
+
+                        let currentIdx = 0;
+                        let seekWatchdog = null;
+
+                        const captureAndSeekNext = () => {
+                            clearTimeout(seekWatchdog);
+                            if (resolved) return;
+                            try {
+                                ctx.drawImage(video, 0, 0, targetW, targetH);
+                                const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                                const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                                if (b64 && b64.length > 100) {
+                                    frames.push({
+                                        time: timestamps[currentIdx],
+                                        dataUrl: dataUrl,
+                                        base64: b64
+                                    });
+                                }
+                            } catch(e) {}
+
+                            if (onProgress) {
+                                try { onProgress((currentIdx + 1) / timestamps.length); } catch(e) {}
+                            }
+
+                            currentIdx++;
+                            if (currentIdx < timestamps.length) {
+                                seekWatchdog = setTimeout(() => {
+                                    captureAndSeekNext();
+                                }, 450);
+                                try {
+                                    video.currentTime = timestamps[currentIdx];
+                                } catch(se) {
+                                    captureAndSeekNext();
+                                }
+                            } else {
+                                finish({ duration, frames });
+                            }
+                        };
+
+                        video.onseeked = captureAndSeekNext;
+                        seekWatchdog = setTimeout(captureAndSeekNext, 650);
+                        try {
+                            video.currentTime = timestamps[0];
+                        } catch(e) {
+                            captureAndSeekNext();
+                        }
+                    };
+
+                    video.onloadeddata = startExtraction;
+                    video.oncanplay = startExtraction;
+                    video.onloadedmetadata = () => {
+                        if (video.readyState >= 2) startExtraction();
+                    };
+                    video.onerror = () => finish(frames.length > 0 ? { duration: 0, frames } : null);
+                } catch(e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function resolveCloudinaryQuick(cloudinaryUploadPromise, maxWaitMs = 1500) {
+            if (!cloudinaryUploadPromise) return null;
+            try {
+                return await Promise.race([
+                    cloudinaryUploadPromise,
+                    new Promise((resolve) => setTimeout(() => resolve(null), maxWaitMs))
+                ]);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function attachCloudinaryUpdateToDoc(docPromise, cloudinaryUploadPromise, mediaType, fallbackBytes, onResolvedExtra) {
+            if (!cloudinaryUploadPromise) return;
+            cloudinaryUploadPromise.then(async (upRes) => {
+                if (!upRes || !upRes.url) return;
+                const playableUrl = (mediaType === 'video' && typeof getPlayableCloudinaryVideoUrl === 'function')
+                    ? getPlayableCloudinaryVideoUrl(upRes.url)
+                    : upRes.url;
+                const patchObj = {
+                    mediaUrl: playableUrl,
+                    mediaPublicId: upRes.publicId || null,
+                    bytes: upRes.bytes || fallbackBytes || 0,
+                    fileSize: upRes.bytes || fallbackBytes || 0
+                };
+                try {
+                    const docRef = await docPromise;
+                    if (docRef && typeof docRef.update === 'function') {
+                        await docRef.update(patchObj);
+                    }
+                } catch (err) {
+                    console.warn("[Storage AI] Aggiornamento mediaUrl asincrono:", err);
+                }
+                if (typeof onResolvedExtra === 'function') {
+                    try { onResolvedExtra(playableUrl, upRes); } catch (e) {}
+                }
+            }).catch(() => {});
+        }
+
+        async function callGeminiVerificationJson({ systemPrompt, geminiParts, isInlineVideo = false, buildFallbackParts = null, fallbackApiKey = '', maxTotalMs = 45000 }) {
+            const baseModels = [
+                "gemini-2.5-flash",
+                "gemini-2.5-flash-lite",
+                "gemini-2.0-flash",
+                "gemini-flash-latest",
+                "gemini-flash-lite-latest"
+            ];
+
+            let activeParts = geminiParts;
+            let inlineVideoMode = !!isInlineVideo;
+            let usedFallbackFrames = false;
+            const startedAt = Date.now();
+
+            const poolLen = (typeof GLOBAL_GEMINI_API_KEYS !== 'undefined' && Array.isArray(GLOBAL_GEMINI_API_KEYS) && GLOBAL_GEMINI_API_KEYS.length > 0)
+                ? GLOBAL_GEMINI_API_KEYS.length
+                : 1;
+            const maxKeyRotations = Math.max(1, Math.min(4, poolLen));
+            let currentActiveKey = (typeof getNextHealthyGeminiApiKey === 'function') ? getNextHealthyGeminiApiKey() : fallbackApiKey;
+            if (!currentActiveKey) currentActiveKey = fallbackApiKey;
+            if (!currentActiveKey) return null;
+
+            const buildRequestBodies = (parts) => ({
+                think512: JSON.stringify({
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ parts }],
+                    generationConfig: {
+                        temperature: 0.1,
+                        responseMimeType: "application/json",
+                        thinkingConfig: { thinkingBudget: 512 }
+                    }
+                }),
+                think0: JSON.stringify({
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ parts }],
+                    generationConfig: {
+                        temperature: 0.1,
+                        responseMimeType: "application/json",
+                        thinkingConfig: { thinkingBudget: 0 }
+                    }
+                }),
+                plain: JSON.stringify({
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ parts }],
+                    generationConfig: {
+                        temperature: 0.1,
+                        responseMimeType: "application/json"
+                    }
+                })
+            });
+
+            let bodies = buildRequestBodies(activeParts);
+            const triedKeys = new Set();
+
+            for (let keyAttempt = 0; keyAttempt < maxKeyRotations; keyAttempt++) {
+                if (!currentActiveKey || (Date.now() - startedAt) >= maxTotalMs) break;
+                if (triedKeys.has(currentActiveKey)) break;
+                triedKeys.add(currentActiveKey);
+
+                let keyNeedsRotation = false;
+                let switchedToFallbackThisRound = false;
+                const candidateModels = baseModels.filter(m => !sessionDeadGeminiModels.has(m));
+                const modelsToRun = candidateModels.length > 0 ? candidateModels : ["gemini-2.5-flash", "gemini-flash-latest"];
+
+                for (const m of modelsToRun) {
+                    const remainingMs = maxTotalMs - (Date.now() - startedAt);
+                    if (remainingMs < 3500) break;
+
+                    const reqTimeoutMs = Math.min(remainingMs, inlineVideoMode ? 22000 : 14000);
+                    const is25Flash = m === 'gemini-2.5-flash';
+                    const is25Lite = m === 'gemini-2.5-flash-lite';
+                    let reqBody = is25Flash ? bodies.think512 : (is25Lite ? bodies.think0 : bodies.plain);
+
+                    const executeFetch = async (bodyStr, timeoutMs) => {
+                        const controller = new AbortController();
+                        const timer = setTimeout(() => controller.abort(), timeoutMs);
+                        try {
+                            return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(currentActiveKey)}`, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                signal: controller.signal,
+                                body: bodyStr
+                            });
+                        } finally {
+                            clearTimeout(timer);
+                        }
+                    };
+
+                    try {
+                        let resp = await executeFetch(reqBody, reqTimeoutMs);
+
+                        // Se thinkingConfig non fosse accettato da una variante del modello, riprova istantaneamente senza thinkingConfig
+                        if (resp.status === 400 && reqBody !== bodies.plain) {
+                            const errPreview = await resp.text().catch(() => '');
+                            if (/thinking/i.test(errPreview)) {
+                                resp = await executeFetch(bodies.plain, Math.min(reqTimeoutMs, 14000));
+                            } else if (inlineVideoMode && !usedFallbackFrames && typeof buildFallbackParts === 'function') {
+                                usedFallbackFrames = true;
+                                const fbParts = await buildFallbackParts();
+                                if (fbParts && fbParts.length > 0) {
+                                    activeParts = fbParts;
+                                    inlineVideoMode = false;
+                                    bodies = buildRequestBodies(activeParts);
+                                    switchedToFallbackThisRound = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (resp.ok) {
+                            const data = await resp.json();
+                            const partsArr = data?.candidates?.[0]?.content?.parts || [];
+                            const textPart = partsArr.find(p => p.text && !p.thought) || partsArr[partsArr.length - 1] || partsArr[0];
+                            const rawText = (textPart && textPart.text) || '';
+                            let parsed = null;
+                            try {
+                                parsed = JSON.parse(rawText);
+                            } catch(e) {
+                                const match = rawText.match(/\{[\s\S]*\}/);
+                                if (match) {
+                                    try { parsed = JSON.parse(match[0]); } catch(e2) {}
+                                }
+                            }
+                            if (parsed && typeof parsed.approved === 'boolean') {
+                                return { parsed, rawText, model: m };
+                            }
+                        } else if (resp.status === 429 || resp.status === 403 || resp.status === 401) {
+                            console.warn(`[AI Verify] Status ${resp.status} con chiave ${currentActiveKey.slice(0, 8)}... su ${m}. Rotazione chiave.`);
+                            if (typeof markGeminiKeyRateLimited === 'function') {
+                                markGeminiKeyRateLimited(currentActiveKey);
+                            }
+                            keyNeedsRotation = true;
+                            break;
+                        } else if (resp.status === 404) {
+                            sessionDeadGeminiModels.add(m);
+                            console.warn(`[AI Verify] Modello ${m} non disponibile (404), saltato per il resto della sessione.`);
+                        } else if ((resp.status === 413 || resp.status === 400) && inlineVideoMode && !usedFallbackFrames && typeof buildFallbackParts === 'function') {
+                            usedFallbackFrames = true;
+                            const fbParts = await buildFallbackParts();
+                            if (fbParts && fbParts.length > 0) {
+                                activeParts = fbParts;
+                                inlineVideoMode = false;
+                                bodies = buildRequestBodies(activeParts);
+                                switchedToFallbackThisRound = true;
+                                break;
+                            }
+                        } else {
+                            console.warn(`[AI Verify] Modello ${m} status:`, resp.status);
+                        }
+                    } catch (errModel) {
+                        console.warn(`[AI Verify] Tentativo modello ${m} fallito:`, errModel && errModel.name ? errModel.name : errModel);
+                        // Se l'upload video inline è andato in timeout, passa subito ai fotogrammi compatti (~1 MB)
+                        if (inlineVideoMode && !usedFallbackFrames && typeof buildFallbackParts === 'function' && (Date.now() - startedAt) < maxTotalMs - 8000) {
+                            usedFallbackFrames = true;
+                            try {
+                                const fbParts = await buildFallbackParts();
+                                if (fbParts && fbParts.length > 0) {
+                                    activeParts = fbParts;
+                                    inlineVideoMode = false;
+                                    bodies = buildRequestBodies(activeParts);
+                                    switchedToFallbackThisRound = true;
+                                    break;
+                                }
+                            } catch (fbErr) {}
+                        }
+                    }
+                }
+
+                if (switchedToFallbackThisRound) {
+                    triedKeys.delete(currentActiveKey);
+                    keyAttempt--;
+                    continue;
+                }
+
+                if (keyNeedsRotation && typeof getNextHealthyGeminiApiKey === 'function') {
+                    currentActiveKey = getNextHealthyGeminiApiKey();
+                    continue;
+                }
+
+                // Se non c'è stato errore di quota/chiave, inutile ripetere lo stesso giro su altre chiavi!
+                break;
+            }
+            return null;
+        }
+
         async function submitChallengeForAiVerification() {
             const ctx = currentChallengeVerifyContext;
             if (!ctx || !currentUser) return;
@@ -31515,20 +32162,26 @@ function getCalisthenicsExpertResponse(query) {
                 sIdx = (sIdx + 1) % stages.length;
                 const el = document.getElementById('verify-ai-stage-text');
                 if (el) el.innerText = stages[sIdx];
-            }, 2600);
+            }, 2400);
 
             let processedFile = preparedVerificationMedia ? preparedVerificationMedia.file : file;
             let fileDataUrl = preparedVerificationMedia ? preparedVerificationMedia.dataUrl : null;
             let videoFrames = preparedVerificationMedia ? preparedVerificationMedia.keyframes : null;
 
-            if (!fileDataUrl && processedFile) {
+            const canUseInlineVideo = !!(fileDataUrl && processedFile && processedFile.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES);
+            if (!canUseInlineVideo && (!videoFrames || videoFrames.length === 0) && (processedFile || file)) {
+                try {
+                    const fastSeq = await extractFastAiKeyframes(processedFile || file, { maxFrames: 38, maxDim: 512, quality: 0.62 });
+                    if (fastSeq && fastSeq.frames && fastSeq.frames.length > 0) {
+                        videoFrames = fastSeq.frames;
+                    }
+                } catch(e) {}
+            }
+            if (!canUseInlineVideo && (!videoFrames || videoFrames.length === 0) && processedFile && processedFile.size <= 16 * 1024 * 1024 && !fileDataUrl) {
                 try { fileDataUrl = await readFileAsDataURL(processedFile); } catch(e) {}
             }
-            if ((!fileDataUrl || (processedFile && processedFile.size > 45 * 1024 * 1024)) && (!videoFrames || videoFrames.length === 0)) {
-                try { videoFrames = await extractKeyframesFromVideo(file, 5); } catch(e) {}
-            }
 
-            // Avvia upload Cloudinary in parallelo per archivio Admin
+            // Avvia upload Cloudinary in parallelo (non bloccherà MAI il verdetto AI!)
             let mediaUrl = null;
             let mediaPublicId = null;
             let uploadedBytes = 0;
@@ -31543,33 +32196,51 @@ function getCalisthenicsExpertResponse(query) {
                 });
             }
 
+            const buildChallengeFrameParts = (framesArr) => {
+                const parts = [{
+                    text: isDuel
+                        ? `ESAME DUELLO 1VS1 (ROUND ${ctx.roundNum}) - SEQUENZA CRONOLOGICA VIDEO (${framesArr.length} fotogrammi lungo l'intero video) per "${exName}":\n` +
+                          `Conta da zero OGNI singola ripetizione valida eseguita con ROM completo e corretta biomeccanica. Ogni fotogramma riporta il secondo esatto.`
+                        : `ESAME SFIDA SOLITARIA - SEQUENZA CRONOLOGICA VIDEO (${framesArr.length} fotogrammi lungo l'intero video) per "${exName}":\n` +
+                          `Obiettivo minimo richiesto: ${targetVal} ${ctx.unit}. Verifica che l'esercizio sia esattamente "${exName}" e conta con precisione ${isHold ? 'i secondi continuativi di tenuta valida usando i timestamp' : 'le ripetizioni valide'}. Approva SOLO se raggiunge almeno ${targetVal} ${ctx.unit}.`
+                }];
+                framesArr.forEach((f, idx) => {
+                    parts.push({ text: `[Frame ${idx + 1}/${framesArr.length} @ ${Number(f.time || 0).toFixed(2)}s]` });
+                    parts.push({ inlineData: { mimeType: "image/jpeg", data: f.base64 } });
+                });
+                return parts;
+            };
+
             // Prepara parti Gemini
             let geminiParts = [];
-            if (fileDataUrl) {
+            let sendingInlineVideo = false;
+            if (fileDataUrl && processedFile && processedFile.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES) {
+                sendingInlineVideo = true;
                 const vidB64 = fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl;
                 const vidMime = (processedFile && processedFile.type && processedFile.type.startsWith('video/')) ? processedFile.type : 'video/mp4';
                 geminiParts.push({
                     inlineData: { mimeType: vidMime, data: vidB64 },
-                    videoMetadata: { fps: 10 }
+                    videoMetadata: { fps: 5 }
                 });
                 geminiParts.push({
                     text: isDuel
-                        ? `ESAME DUELLO 1VS1 (ROUND ${ctx.roundNum}) - VIDEO INTEGRALE A 10 FPS:\n` +
+                        ? `ESAME DUELLO 1VS1 (ROUND ${ctx.roundNum}) - VIDEO INTEGRALE A 5 FPS:\n` +
                           `Esercizio del Round: "${exName}"\n` +
                           `Conta da zero OGNI singola ripetizione valida eseguita con ROM completo e corretta biomeccanica. Se l'esercizio è sbagliato, è un oggetto/foto o la forma non è valida, imposta approved: false e reps_counted: 0.`
-                        : `ESAME SFIDA SOLITARIA - VIDEO INTEGRALE A 10 FPS:\n` +
+                        : `ESAME SFIDA SOLITARIA - VIDEO INTEGRALE A 5 FPS:\n` +
                           `Esercizio richiesto: "${exName}"\n` +
                           `Obiettivo minimo richiesto dalla sfida: ${targetVal} ${ctx.unit}.\n` +
                           `Verifica che l'atleta esegua ESATTAMENTE "${exName}" con tecnica corretta e conta con precisione ${isHold ? 'i secondi continuativi di tenuta valida' : 'le ripetizioni valide'}. ` +
                           `Approva (approved: true) SE E SOLO SE l'esercizio è corretto, la tecnica è valida E il conteggio effettivo raggiunge almeno ${targetVal} ${ctx.unit}! Se fa meno di ${targetVal} ${ctx.unit}, imposta approved: false spiegando quante ne hai contate su ${targetVal} richieste.`
                 });
             } else if (videoFrames && videoFrames.length > 0) {
-                geminiParts.push({
-                    text: `ESAME SFIDA CALISTHENICS - SEQUENZA VIDEO A 5 FPS per "${exName}" (${isDuel ? 'Duello 1vs1' : `Obiettivo minimo: ${targetVal} ${ctx.unit}`}).`
-                });
-                videoFrames.forEach(f => {
-                    geminiParts.push({ inlineData: { mimeType: "image/jpeg", data: f.base64 } });
-                });
+                geminiParts = buildChallengeFrameParts(videoFrames);
+            } else if (fileDataUrl) {
+                sendingInlineVideo = true;
+                const vidB64 = fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl;
+                const vidMime = (processedFile && processedFile.type && processedFile.type.startsWith('video/')) ? processedFile.type : 'video/mp4';
+                geminiParts.push({ inlineData: { mimeType: vidMime, data: vidB64 }, videoMetadata: { fps: 5 } });
+                geminiParts.push({ text: `ESAME SFIDA CALISTHENICS per "${exName}" (${isDuel ? 'Duello 1vs1' : `Obiettivo minimo: ${targetVal} ${ctx.unit}`}).` });
             } else {
                 if (verifyAnalysisProgressTimer) { clearInterval(verifyAnalysisProgressTimer); verifyAnalysisProgressTimer = null; }
                 if (submitBtn) {
@@ -31600,67 +32271,23 @@ ${isDuel
   "feedback": "<Spiegazione chiara, diretta e motivante in italiano firmata Coach Ares>"
 }`;
 
-            const models = [
-                "gemini-2.5-flash",
-                "gemini-2.5-flash-lite",
-                "gemini-3.1-flash-lite",
-                "gemini-flash-latest",
-                "gemini-3.5-flash",
-                "gemini-3.6-flash"
-            ];
-
-            let aiResult = null;
-            const maxKeyPoolRetries = Math.max(1, Math.min(6, (GLOBAL_GEMINI_API_KEYS && GLOBAL_GEMINI_API_KEYS.length) ? GLOBAL_GEMINI_API_KEYS.length : 1));
-            let currentActiveKey = (typeof getNextHealthyGeminiApiKey === 'function') ? getNextHealthyGeminiApiKey() : GLOBAL_GEMINI_API_KEY;
-
-            for (let keyAttempt = 0; keyAttempt < maxKeyPoolRetries && !aiResult; keyAttempt++) {
-                if (!currentActiveKey) break;
-                let keyNeedsRotation = false;
-
-                for (const m of models) {
-                    if (aiResult || keyNeedsRotation) break;
-                    try {
-                        const controller = new AbortController();
-                        const timeoutId = setTimeout(() => controller.abort(), 22000);
-                        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(currentActiveKey)}`, {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            signal: controller.signal,
-                            body: JSON.stringify({
-                                systemInstruction: { parts: [{ text: systemPrompt }] },
-                                contents: [{ parts: geminiParts }],
-                                generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
-                            })
-                        });
-                        clearTimeout(timeoutId);
-
-                        if (resp.ok) {
-                            const data = await resp.json();
-                            const partsArr = data?.candidates?.[0]?.content?.parts || [];
-                            const textPart = partsArr.find(p => p.text && !p.thought) || partsArr[partsArr.length - 1];
-                            const rawText = (textPart && textPart.text) || '';
-                            let parsed = null;
-                            try { parsed = JSON.parse(rawText); } catch(e) {
-                                const match = rawText.match(/\{[\s\S]*\}/);
-                                if (match) { try { parsed = JSON.parse(match[0]); } catch(e2) {} }
-                            }
-                            if (parsed && typeof parsed.approved === 'boolean') {
-                                aiResult = parsed;
-                                break;
-                            }
-                        } else if (resp.status === 429 || resp.status === 403 || resp.status === 401) {
-                            if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(currentActiveKey);
-                            keyNeedsRotation = true;
-                            break;
-                        }
-                    } catch(eModel) {
-                        console.warn(`[Challenge AI] Errore modello ${m}:`, eModel);
+            const geminiCallRes = await callGeminiVerificationJson({
+                systemPrompt,
+                geminiParts,
+                isInlineVideo: sendingInlineVideo,
+                fallbackApiKey: GLOBAL_GEMINI_API_KEY,
+                maxTotalMs: 45000,
+                buildFallbackParts: async () => {
+                    if (videoFrames && videoFrames.length > 0) return buildChallengeFrameParts(videoFrames);
+                    const seq = await extractFastAiKeyframes(processedFile || file, { maxFrames: 34, maxDim: 512, quality: 0.62 });
+                    if (seq && seq.frames && seq.frames.length > 0) {
+                        videoFrames = seq.frames;
+                        return buildChallengeFrameParts(videoFrames);
                     }
+                    return null;
                 }
-                if (!aiResult && keyNeedsRotation && typeof getNextHealthyGeminiApiKey === 'function') {
-                    currentActiveKey = getNextHealthyGeminiApiKey();
-                }
-            }
+            });
+            let aiResult = geminiCallRes ? geminiCallRes.parsed : null;
 
             if (verifyAnalysisProgressTimer) {
                 try { clearInterval(verifyAnalysisProgressTimer); } catch(e) {}
@@ -31682,15 +32309,16 @@ ${isDuel
                 return;
             }
 
+            // Attendi al massimo 1.5s Cloudinary: se non ha ancora finito, mostra subito il verdetto e aggiorna Firestore in background!
+            let cloudinaryAlreadyDone = false;
             if (cloudinaryUploadPromise) {
-                try {
-                    const upResResolved = await cloudinaryUploadPromise;
-                    if (upResResolved && upResResolved.url) {
-                        mediaUrl = (typeof getPlayableCloudinaryVideoUrl === 'function') ? getPlayableCloudinaryVideoUrl(upResResolved.url) : upResResolved.url;
-                        mediaPublicId = upResResolved.publicId || null;
-                        uploadedBytes = upResResolved.bytes || 0;
-                    }
-                } catch(e) {}
+                const quickRes = await resolveCloudinaryQuick(cloudinaryUploadPromise, 1500);
+                if (quickRes && quickRes.url) {
+                    cloudinaryAlreadyDone = true;
+                    mediaUrl = (typeof getPlayableCloudinaryVideoUrl === 'function') ? getPlayableCloudinaryVideoUrl(quickRes.url) : quickRes.url;
+                    mediaPublicId = quickRes.publicId || null;
+                    uploadedBytes = quickRes.bytes || 0;
+                }
             }
             const resolvedByteSize = uploadedBytes || (processedFile && processedFile.size) || 0;
 
@@ -31712,9 +32340,9 @@ ${isDuel
                 ? `Ottima esecuzione di ${exName}! Certificati ${measuredVal} ${ctx.unit} validi.`
                 : `Verifica respinta: non sono stati completati ${isDuel ? 'movimenti validi' : `${targetVal} ${ctx.unit} validi`} di ${exName}.`);
 
-            // Archivia la verifica nel registro Admin (aiVerifications) così il Founder può ispezionarla e gestirne lo storage
+            // Archivia la verifica nel registro Admin (aiVerifications) e aggiorna mediaUrl in background se l'upload sta finendo
             if (currentUser && typeof db !== 'undefined') {
-                db.collection("aiVerifications").add({
+                const verifDocPromise = db.collection("aiVerifications").add({
                     athleteUid: currentUser.uid,
                     athleteNick: userNickname || (currentUser.displayName || currentUser.email || 'Atleta'),
                     skillId: isDuel ? `duel_r${ctx.roundNum}` : `solo_${ctx.exId || 'ex'}`,
@@ -31732,7 +32360,28 @@ ${isDuel
                     fileSize: resolvedByteSize,
                     aiFeedback: aiFeedbackText,
                     timestamp: Date.now()
-                }).catch(e => console.warn("Errore log verifica sfida:", e));
+                }).catch(e => { console.warn("Errore log verifica sfida:", e); return null; });
+
+                if (!cloudinaryAlreadyDone && cloudinaryUploadPromise) {
+                    attachCloudinaryUpdateToDoc(verifDocPromise, cloudinaryUploadPromise, 'video', resolvedByteSize, (playableUrl) => {
+                        if (isApproved && isDuel) {
+                            const key = `${ctx.challengeId}_${ctx.roundNum}`;
+                            if (duelAiVerifiedScores[key]) {
+                                duelAiVerifiedScores[key].mediaUrl = playableUrl;
+                                if (typeof saveDuelAiVerifiedScores === 'function') saveDuelAiVerifiedScores();
+                            }
+                        } else if (isApproved && !isDuel) {
+                            const ch = activeChallengesList.find(x => x.id === ctx.challengeId);
+                            if (ch && Array.isArray(ch.exercises)) {
+                                const tEx = ch.exercises.find(e => e.id === ctx.exId);
+                                if (tEx) {
+                                    tEx.aiMediaUrl = playableUrl;
+                                    db.collection("challenges").doc(ctx.challengeId).update({ exercises: ch.exercises }).catch(() => {});
+                                }
+                            }
+                        }
+                    });
+                }
             }
 
             if (isApproved) {
@@ -32203,56 +32852,61 @@ ${isDuel
                     return;
                 }
 
-                updateProgress(25, "compressione video...");
+                updateProgress(25, "ottimizzazione video per Coach Ares AI...");
 
                 let finalDataUrl = null;
                 let backupFrames = [];
                 let compressionSuccess = false;
 
-                // Verifiche AI: nessun limite di peso sui video (il limite dei 15 MB vale ESCLUSIVAMENTE per le chat!).
-                // All'AI il video arriva campionato a 10 FPS (videoMetadata: { fps: 10 }) per non sprecare crediti e token.
-                if (file.size <= 15 * 1024 * 1024 || file.size <= 45 * 1024 * 1024 || file.size > 0) {
+                // Video <= 9 MB: invio diretto ultra-veloce a Gemini (5 FPS).
+                // Video > 9 MB: estrazione istantanea sequenza fotogrammi ottimizzati (~1 MB in 2-3s) così l'AI risponde in pochi secondi invece di minuti!
+                if (file.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES) {
                     processedFile = file;
                     compressionSuccess = true;
                     try {
                         finalDataUrl = await readFileWithProgress(file, (ratio) => {
                             const pct = Math.min(95, 25 + Math.round(ratio * 70));
-                            updateProgress(pct, "caricamento video per analisi AI (10 FPS)...");
+                            updateProgress(pct, "preparazione video per analisi AI...");
                         });
                     } catch(e) {}
                 } else {
-                    // Solo per video giganti > 45MB: compressione a 720p 10 FPS
-                    if (typeof MediaRecorder !== 'undefined' && HTMLCanvasElement.prototype.captureStream) {
-                        try {
-                            const compRes = await compressVideoClientSide(file, 1280, 720, 10, (ratio) => {
-                                const pct = Math.min(95, 25 + Math.round(ratio * 70));
-                                updateProgress(pct, "compressione video...");
-                            });
-                            if (compRes && compRes !== file) {
-                                processedFile = compRes;
-                                compressionSuccess = true;
-                                finalDataUrl = await readFileAsDataURL(processedFile);
+                    processedFile = file;
+                    try {
+                        const fastSeq = await extractFastAiKeyframes(file, {
+                            maxFrames: 38,
+                            maxDim: 512,
+                            quality: 0.62,
+                            onProgress: (p) => {
+                                const pct = Math.min(95, 25 + Math.round(p * 70));
+                                updateProgress(pct, "ottimizzazione fotogrammi per analisi AI veloce...");
                             }
-                        } catch(compErr) {
-                            console.warn("[Video Compressor > 15MB]:", compErr);
+                        });
+                        if (fastSeq && fastSeq.frames && fastSeq.frames.length > 0) {
+                            backupFrames = fastSeq.frames;
                         }
+                    } catch(mErr) {
+                        console.warn("[Fast AI Keyframes]:", mErr);
                     }
                     if (isAborted) return;
 
-                    if (!compressionSuccess) {
-                        try {
-                            const mobile5FpsResult = await extractMobile5FpsSequence(file, 10, (p) => {
-                                updateProgress(30 + p * 65, "compressione video...");
-                            });
-                            if (mobile5FpsResult && mobile5FpsResult.frames && mobile5FpsResult.frames.length > 0) {
-                                backupFrames = mobile5FpsResult.frames;
-                            }
-                        } catch(mErr) {}
+                    // Fallback solo se l'estrazione fotogrammi non è riuscita
+                    if (!backupFrames || backupFrames.length === 0) {
+                        if (file.size <= 16 * 1024 * 1024) {
+                            try {
+                                finalDataUrl = await readFileAsDataURL(file);
+                                compressionSuccess = !!finalDataUrl;
+                            } catch(e) {}
+                        } else {
+                            try {
+                                const kf = await extractKeyframesFromVideo(file, 10);
+                                if (kf && kf.length > 0) backupFrames = kf;
+                            } catch(e) {}
+                        }
                     }
                 }
                 if (isAborted) return;
 
-                // Fallback se necessario
+                // Ultimo fallback di sicurezza se necessario
                 if (!compressionSuccess && (!backupFrames || backupFrames.length === 0)) {
                     try {
                         processedFile = file;
@@ -32262,7 +32916,7 @@ ${isDuel
                 }
                 if (isAborted) return;
 
-                updateProgress(100, "caricamento video...");
+                updateProgress(100, "video pronto!");
 
                 // MONTA L'ANTEPRIMA ESCLUSIVA DEL VIDEO COMPRESSO
                 const playerSlot = document.getElementById('verify-media-player-slot');
@@ -32665,13 +33319,19 @@ ${isDuel
             } else {
                 isImage = file && file.type && file.type.startsWith('image');
                 isVideo = !isImage;
-                if (isVideo) {
-                    try { videoFrames = await extractKeyframesFromVideo(file, 5); } catch(e) {}
-                    if (file.size > 45 * 1024 * 1024) {
-                        try { processedFile = await compressVideoClientSide(file, 1280, 720); } catch(e) { processedFile = file; }
+                if (isVideo && file) {
+                    if (file.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES) {
+                        try { fileDataUrl = await readFileAsDataURL(file); } catch(e) {}
+                    } else {
+                        try {
+                            const fastSeq = await extractFastAiKeyframes(file, { maxFrames: 38, maxDim: 512, quality: 0.62 });
+                            if (fastSeq && fastSeq.frames && fastSeq.frames.length > 0) videoFrames = fastSeq.frames;
+                        } catch(e) {}
+                        if ((!videoFrames || videoFrames.length === 0) && file.size <= 16 * 1024 * 1024) {
+                            try { fileDataUrl = await readFileAsDataURL(file); } catch(e) {}
+                        }
                     }
-                    try { fileDataUrl = await readFileAsDataURL(processedFile); } catch(e) {}
-                } else {
+                } else if (file) {
                     try { fileDataUrl = await readFileAsDataURL(file); } catch(e) {}
                 }
             }
@@ -32694,8 +33354,34 @@ ${isDuel
                 });
             }
 
+            const buildSkillFrameParts = (framesArr) => {
+                const parts = [{
+                    text: `ESAME CERTIFICAZIONE SKILL - SEQUENZA CRONOLOGICA VIDEO (${framesArr.length} fotogrammi lungo l'intero video):\n` +
+                          `Skill richiesta: "${skill.name}"\n` +
+                          `Prestazione dichiarata dall'atleta: ${val} ${unit} (DIFFIDA TOTALE: conta da zero solo ciò che vedi nei fotogrammi).\n\n` +
+                          `ISTRUZIONI DI ANALISI CONTINUA:\n` +
+                          `1. Questa sequenza cronologica copre l'INTERO VIDEO dal primo all'ultimo secondo con timestamp esatti.\n` +
+                          `2. NON rifiutare mai dicendo che sono "foto isolate": sono fotogrammi estratti dal video continuo!\n` +
+                          `3. Per le RIPETIZIONI: conta cronologicamente ogni ripetizione valida (ROM completo, lockout, assenza di kipping).\n` +
+                          `4. Per gli HOLD (tenute isometriche): usa i timestamp esatti [t = X.XXs] per cronometrare i secondi continuativi con allineamento posturale valido.\n` +
+                          `5. Se l'atleta esegue meno di ${val} ${unit} valide o sbaglia esercizio/tecnica, conta esattamente quante ne ha completate.\n` +
+                          `Sequenza cronologica dei fotogrammi:`
+                }];
+                framesArr.forEach((f, idx) => {
+                    parts.push({ text: `[Fotogramma ${idx + 1}/${framesArr.length} @ ${Number(f.time || 0).toFixed(2)}s]` });
+                    parts.push({
+                        inlineData: {
+                            mimeType: "image/jpeg",
+                            data: f.base64
+                        }
+                    });
+                });
+                return parts;
+            };
+
             // Costruzione parti payload per Google Gemini Multimodale
             let geminiParts = [];
+            let sendingInlineVideo = false;
             if (isImage) {
                 const imgB64 = fileDataUrl ? (fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl) : null;
                 if (!imgB64) {
@@ -32723,12 +33409,10 @@ ${isDuel
                     }
                 });
             } else {
-                const hasCompressedVideo = preparedVerificationMedia &&
-                    preparedVerificationMedia.compressionSuccess &&
-                    processedFile &&
-                    (processedFile.size <= 45 * 1024 * 1024 || processedFile.size <= 15 * 1024 * 1024 || processedFile.size > 0);
+                const hasFastInlineVideo = !!(fileDataUrl && processedFile && processedFile.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES);
 
-                if (hasCompressedVideo && fileDataUrl) {
+                if (hasFastInlineVideo) {
+                    sendingInlineVideo = true;
                     const vidB64 = fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl;
                     const vidMime = (function(f, d) {
                         if (f && f.type && typeof f.type === 'string' && f.type.startsWith('video/')) return f.type;
@@ -32744,64 +33428,31 @@ ${isDuel
                         }
                         return 'video/mp4';
                     })(processedFile, fileDataUrl);
-                    // Per specifiche ufficiali Google Gemini API, il file video deve precedere il prompt di testo
-                    // ed è campionato esattamente a 10 FPS per non sprecare token e crediti AI
+                    // Per specifiche ufficiali Google Gemini API, il file video precede il prompt ed è campionato a 5 FPS per analisi rapida e precisa
                     geminiParts.push({
                         inlineData: {
                             mimeType: vidMime,
                             data: vidB64
                         },
                         videoMetadata: {
-                            fps: 10
+                            fps: 5
                         }
                     });
                     geminiParts.push({
-                        text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (10 FPS):\n` +
+                        text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (5 FPS):\n` +
                               `Skill da certificare: "${skill.name}"\n` +
                               `Prestazione dichiarata dall'atleta: ${val} ${unit} (DIFFIDA TOTALE: questo è SOLO un input dell'atleta e NON DEVI MAI dare per buono questo numero! DEVI CONTARE DA ZERO ogni singola ripetizione valida realmente vista nel video).\n\n` +
                               `PARAMETRI DI ANALISI CONTINUA:\n` +
                               `- Visiona l'INTERO video dal secondo 0 alla fine senza saltare alcun secondo.\n` +
                               `- Per le RIPETIZIONI dinamiche: conta cronologicamente ogni singola ripetizione valida (salita completa con mento/petto sopra la sbarra, discesa a braccia completamente distese in lockout, assenza di kipping o oscillazioni).\n` +
-                              `- Per gli HOLD: ogni secondo corrisponde a 10 fotogrammi consecutivi (es. 100 fotogrammi = 10 secondi esatti). Cronometra i secondi continuativi con allineamento posturale valido prima di cedere.\n` +
+                              `- Per gli HOLD: ogni secondo corrisponde a 5 fotogrammi consecutivi (es. 50 fotogrammi = 10 secondi esatti). Cronometra i secondi continuativi con allineamento posturale valido prima di cedere.\n` +
                               `- TASSATIVO SUL CONTEGGIO: se l'atleta esegue 7 ripetizioni e poi scende dalla sbarra, DEVI indicare "reps_counted": 7 e inserire esattamente 7 elementi in "reps_detail". NON APPROVARE MAI ${val} ripetizioni se nel video ne vedi di meno!\n` +
                               `- Se l'atleta esegue ${val} o più ripetizioni valide con ROM perfetto, APPROVA la certificazione.`
                     });
                 } else if (videoFrames && videoFrames.length > 0) {
-                    geminiParts.push({
-                        text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (5 FPS):\n` +
-                              `Skill richiesta: "${skill.name}"\n` +
-                              `Prestazione dichiarata dall'atleta: ${val} ${unit}\n\n` +
-                              `PARAMETRI DI CAMPIONAMENTO AD ALTA PRECISIONE (5 FPS):\n` +
-                              `- Questa sequenza rappresenta l'INTERO VIDEO campionato ad altissima efficienza a 5 fotogrammi al secondo (intervallo di 0.2s tra un frame e il successivo).\n` +
-                              `- NON sono singole foto isolate:  l'intero video continuo campionato a 5 FPS con 83% di risparmio token!\n` +
-                              `- Per le RIPETIZIONI dinamiche: ogni ripetizione completa da 1.5-2.5s  rappresentata da una sequenza nitida di 8-15 fotogrammi consecutivi (salita, lockout in alto, discesa, lockout in basso). Conta cronologicamente ogni singola ripetizione valida.\n` +
-                              `- Per gli HOLD (tenute isometriche): ogni secondo corrisponde a 5 fotogrammi consecutivi (es. 50 fotogrammi = 10 secondi esatti). Cronometra i secondi continuativi con allineamento posturale valido.\n\n` +
-                              `ISTRUZIONI DI ANALISI CONTINUA:\n` +
-                              `1. Visiona e analizza l'INTERO VIDEO dal primo all'ultimo secondo, senza saltare nessun secondo.\n` +
-                              `2. Conta cronologicamente ogni singola ripetizione valida (o cronometra i secondi continuativi di tenuta isometrica).\n` +
-                              `3. Verifica che il ROM sia completo per ogni ripetizione (es. mento/petto sopra la sbarra, lockout dei gomiti, assenza di kipping o compensi scorretti) o che l'allineamento posturale sia mantenuto per l'intera durata dichiarata.\n` +
-                              `4. CONTROLLO ANTI-FRODE: accertati che il video non sia tagliato, montato in loop, velocizzato o interrotto anticipatamente.\n` +
-                              `5. Se l'atleta esegue meno di ${val} ${unit} valide (ad es. esegue solo 8 ripetizioni mentre ne dichiara 10 o 100), o se la tecnica  non conforme, RIFIUTA categoricamente indicando esattamente quante ripetizioni valide hai contato.\n` +
-                              `6. Se l'atleta esegue ${val} o pi ${unit} valide con corretta biomeccanica, APPROVA la certificazione.\n` +
-                              `Sequenza cronologica dei fotogrammi:`
-                    });
-                    videoFrames.forEach((f, idx) => {
-                        let phaseLabel = "Fase del movimento";
-                        if (idx === 0) phaseLabel = "Inizio / Partenza / Setup iniziale";
-                        else if (idx === 1) phaseLabel = "Fase concentrica / Inizio trazione o spinta";
-                        else if (idx === 2) phaseLabel = "Massimo ROM / Picco contrazione / Lockout";
-                        else if (idx === 3) phaseLabel = "Tenuta isometrica / Transizione";
-                        else phaseLabel = "Ritorno / Discesa / Chiusura ripetizione";
-
-                        geminiParts.push({ text: `[Fotogramma ${idx + 1} di ${videoFrames.length} - ${phaseLabel} al secondo ${f.time.toFixed(1)}s]:` });
-                        geminiParts.push({
-                            inlineData: {
-                                mimeType: "image/jpeg",
-                                data: f.base64
-                            }
-                        });
-                    });
-                } else if (fileDataUrl && processedFile && (processedFile.size <= 45 * 1024 * 1024 || processedFile.size <= 15 * 1024 * 1024 || processedFile.size > 0)) {
+                    geminiParts = buildSkillFrameParts(videoFrames);
+                } else if (fileDataUrl && processedFile && processedFile.size <= 16 * 1024 * 1024) {
+                    sendingInlineVideo = true;
                     const vidB64 = fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl;
                     const vidMime = (function(f, d) {
                         if (f && f.type && typeof f.type === 'string' && f.type.startsWith('video/')) return f.type;
@@ -32817,14 +33468,14 @@ ${isDuel
                             data: vidB64
                         },
                         videoMetadata: {
-                            fps: 10 // fps: 8 / fps: 5 compatibile
+                            fps: 5
                         }
                     });
                     geminiParts.push({
-                        text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (10 FPS):\n` +
+                        text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (5 FPS):\n` +
                               `Skill richiesta: "${skill.name}"\n` +
                               `Prestazione dichiarata: ${val} ${unit}\n` +
-                              `Analizza con rigore l'intero video a 10 FPS e conta le ripetizioni o secondi di tenuta esatti:`
+                              `Analizza con rigore l'intero video a 5 FPS e conta le ripetizioni o secondi di tenuta esatti:`
                     });
                 } else {
                     if (submitBtn) {
@@ -32968,92 +33619,32 @@ Se l'atleta ha completato tutte le ${val} ripetizioni del CORRETTO esercizio:
 Stato richiesta: Accettata
 Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.name} sono state completate con ROM valido, lockout articolare e biomeccanica eccellente.]`;
 
-                const models = [
-                    "gemini-2.5-flash",
-                    "gemini-2.5-flash-lite",
-                    "gemini-3.1-flash-lite",
-                    "gemini-flash-latest",
-                    "gemini-3.6-flash",
-                    "gemini-3.5-flash-lite",
-                    "gemini-flash-lite-latest",
-                    "gemini-3.5-flash"
-                ];
-
                 // Se non è stato inserito il video continuo e sono presenti fotogrammi estratti, costruisci la sequenza fotogrammi di backup
                 if ((!geminiParts || geminiParts.length === 0) && videoFrames && videoFrames.length > 0 && !isImage) {
-                    geminiParts = [
-                        {
-                            text: `ESAME CERTIFICAZIONE SKILL - SEQUENZA VIDEO INTEGRALE DELL'ATLETA A 5 FPS (1 frame ogni 0.2s):\n` +
-                                  `Skill richiesta: "${skill.name}"\n` +
-                                  `Prestazione dichiarata dall'atleta: ${val} ${unit}\n\n` +
-                                  `PARAMETRI DI CAMPIONAMENTO AD ALTA PRECISIONE (5 FPS):\n` +
-                                  `- La sequenza contiene i fotogrammi estratti lungo l'intero video a 5 fotogrammi al secondo (1 ogni 0.2s).\n` +
-                                  `- Per le RIPETIZIONI dinamiche: ogni ripetizione completa da 1.5-2.5s è rappresentata da una sequenza nitida di 8-15 fotogrammi consecutivi (salita, lockout in alto, discesa, lockout in basso). Conta cronologicamente ogni singola ripetizione valida.\n` +
-                                  `- Per gli HOLD (tenute isometriche): ogni secondo corrisponde a 5 fotogrammi consecutivi (es. 50 fotogrammi = 10 secondi esatti). Cronometra i secondi continuativi con allineamento posturale valido.\n\n` +
-                                  `ISTRUZIONI DI ANALISI CONTINUA:\n` +
-                                  `1. Visiona e analizza TUTTI i fotogrammi forniti dal primo all'ultimo secondo, senza saltarne nessuno.\n` +
-                                  `2. Conta cronologicamente ogni singola ripetizione valida (o cronometra i secondi continuativi di tenuta isometrica).\n` +
-                                  `3. Verifica che il ROM sia completo per ogni ripetizione (es. mento/petto sopra la sbarra, lockout dei gomiti, assenza di kipping o compensi scorretti) o che l'allineamento posturale sia mantenuto per l'intera durata dichiarata.\n` +
-                                  `4. CONTROLLO ANTI-FRODE: accertati che i fotogrammi non siano fermi, tagliati, montati in loop o interrotti anticipatamente.\n` +
-                                  `5. Se l'atleta esegue meno di ${val} ${unit} valide (ad es. esegue solo 8 ripetizioni mentre ne dichiara 10 o 100), o se la tecnica è non conforme, RIFIUTA categoricamente indicando esattamente quante ripetizioni valide hai contato.\n` +
-                                  `6. Se l'atleta esegue ${val} o più ${unit} valide con corretta biomeccanica, APPROVA la certificazione.`
-                        },
-                        ...videoFrames.map(f => ({
-                            inlineData: {
-                                mimeType: "image/jpeg",
-                                data: f.base64
-                            }
-                        }))
-                    ];
+                    geminiParts = buildSkillFrameParts(videoFrames);
                 }
 
-                // Rotazione automatica tra le chiavi API del pool (failover istantaneo su 429 / quota limit)
-                const maxKeyPoolRetries = Math.max(1, (GLOBAL_GEMINI_API_KEYS && GLOBAL_GEMINI_API_KEYS.length) ? GLOBAL_GEMINI_API_KEYS.length : 1);
-                let currentActiveKey = (typeof getNextHealthyGeminiApiKey === 'function') ? getNextHealthyGeminiApiKey() : apiKeyToUse;
+                // Motore Gemini veloce con budget thinking controllato, cache modelli attivi e deadline globale 45s
+                const geminiCallRes = await callGeminiVerificationJson({
+                    systemPrompt,
+                    geminiParts,
+                    isInlineVideo: sendingInlineVideo,
+                    fallbackApiKey: apiKeyToUse,
+                    maxTotalMs: 45000,
+                    buildFallbackParts: async () => {
+                        if (isImage) return null;
+                        if (videoFrames && videoFrames.length > 0) return buildSkillFrameParts(videoFrames);
+                        const seq = await extractFastAiKeyframes(processedFile || file, { maxFrames: 34, maxDim: 512, quality: 0.62 });
+                        if (seq && seq.frames && seq.frames.length > 0) {
+                            videoFrames = seq.frames;
+                            return buildSkillFrameParts(videoFrames);
+                        }
+                        return null;
+                    }
+                });
 
-                for (let keyAttempt = 0; keyAttempt < maxKeyPoolRetries; keyAttempt++) {
-                    let keyNeedsRotation = false;
-
-                    for (const m of models) {
-                        try {
-                            const controller = new AbortController();
-                            const timeoutId = setTimeout(() => controller.abort(), 18000);
-                            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(currentActiveKey)}`, {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                signal: controller.signal,
-                                body: JSON.stringify({
-                                    systemInstruction: { parts: [{ text: systemPrompt }] },
-                                    contents: [
-                                        {
-                                            parts: geminiParts
-                                        }
-                                    ],
-                                    generationConfig: {
-                                        temperature: 0.1,
-                                        responseMimeType: "application/json"
-                                    }
-                                })
-                            });
-                            clearTimeout(timeoutId);
-
-                            if (resp.ok) {
-                                const data = await resp.json();
-                                if (data.candidates && data.candidates[0] && data.candidates[0].content) {
-                                    const textPart = (data.candidates[0].content.parts || []).find(p => p.text && !p.thought) || 
-                                                     data.candidates[0].content.parts[data.candidates[0].content.parts.length - 1] || 
-                                                     data.candidates[0].content.parts[0];
-                                    const rawText = (textPart && textPart.text) || '';
-                                    let parsed = null;
-                                    try {
-                                        parsed = JSON.parse(rawText);
-                                    } catch(parseErr) {
-                                        const match = rawText.match(/\{[\s\S]*\}/);
-                                        if (match) {
-                                            try { parsed = JSON.parse(match[0]); } catch(e2) {}
-                                        }
-                                    }
-                                    if (parsed && typeof parsed.approved === 'boolean') {
+                if (geminiCallRes && geminiCallRes.parsed && typeof geminiCallRes.parsed.approved === 'boolean') {
+                    const parsed = geminiCallRes.parsed;
                                         const rawModelApproved = parsed.approved === true;
                                         const fbText = (parsed.feedback || '').trim();
                                         const fbLower = fbText.toLowerCase();
@@ -33342,30 +33933,6 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                                         }
 
                                         aiResult = parsed;
-                                        break;
-                                    }
-                                }
-                            } else if (resp.status === 429) {
-                                console.warn(`[AI Key Pool] Quota/Rate limit 429 con chiave ${currentActiveKey.slice(0, 8)}... su modello ${m}. Failover automatico.`);
-                                if (typeof markGeminiKeyRateLimited === 'function') {
-                                    markGeminiKeyRateLimited(currentActiveKey);
-                                }
-                                keyNeedsRotation = true;
-                                break;
-                            } else {
-                                console.warn(`Tentativo modello ${m} status:`, resp.status);
-                            }
-                        } catch(errModel) {
-                            console.warn(`Tentativo modello ${m} non riuscito:`, errModel);
-                        }
-                    }
-
-                    if (aiResult && aiResult.feedback !== "Verifica non completata.") break;
-
-                    if (keyNeedsRotation && typeof getNextHealthyGeminiApiKey === 'function') {
-                        currentActiveKey = getNextHealthyGeminiApiKey();
-                        console.log(`[AI Key Pool] Riprovo immediatamente con la chiave successiva: ${currentActiveKey.slice(0, 8)}...`);
-                    }
                 }
             } else {
                 aiResult = {
@@ -33414,19 +33981,17 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                 return; // Non salvare 'rejected' su Firestore per un errore di rete!
             }
 
-            // Attesa risoluzione upload Cloudinary asincrono (se ancora in volo) prima di archiviare
+            // Attendi al massimo 1.5s Cloudinary: se sta ancora caricando su rete mobile, mostra SUBITO il verdetto AI e aggiorna il documento Admin in background!
+            let cloudinaryAlreadyDone = false;
             if (cloudinaryUploadPromise) {
-                try {
-                    const upResResolved = await cloudinaryUploadPromise;
-                    if (upResResolved && upResResolved.url) {
-                        mediaUrl = (mediaType === 'video' && typeof getPlayableCloudinaryVideoUrl === 'function')
-                            ? getPlayableCloudinaryVideoUrl(upResResolved.url)
-                            : upResResolved.url;
-                        mediaPublicId = upResResolved.publicId || null;
-                        uploadedBytes = upResResolved.bytes || 0;
-                    }
-                } catch(cErr) {
-                    console.warn("[Storage AI] Cloudinary fallback:", cErr);
+                const upResResolved = await resolveCloudinaryQuick(cloudinaryUploadPromise, 1500);
+                if (upResResolved && upResResolved.url) {
+                    cloudinaryAlreadyDone = true;
+                    mediaUrl = (mediaType === 'video' && typeof getPlayableCloudinaryVideoUrl === 'function')
+                        ? getPlayableCloudinaryVideoUrl(upResResolved.url)
+                        : upResResolved.url;
+                    mediaPublicId = upResResolved.publicId || null;
+                    uploadedBytes = upResResolved.bytes || 0;
                 }
             }
             // Salva dataUrl solo se < 700 KB (limite Firestore 1MB) e se Cloudinary non è riuscito
@@ -33478,7 +34043,7 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                 }
 
                 if (currentUser && typeof db !== 'undefined') {
-                    db.collection("aiVerifications").add({
+                    const verifDocPromise = db.collection("aiVerifications").add({
                         athleteUid: currentUser.uid,
                         athleteNick: userNickname || (currentUser ? (currentUser.displayName || currentUser.email) : 'Atleta'),
                         skillId: skillId,
@@ -33493,7 +34058,11 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                         fileSize: resolvedByteSize,
                         aiFeedback: aiFeedbackText,
                         timestamp: Date.now()
-                    }).catch(e => console.warn("Errore log aiVerifications:", e));
+                    }).catch(e => { console.warn("Errore log aiVerifications:", e); return null; });
+
+                    if (!cloudinaryAlreadyDone && cloudinaryUploadPromise) {
+                        attachCloudinaryUpdateToDoc(verifDocPromise, cloudinaryUploadPromise, mediaType, resolvedByteSize);
+                    }
 
                     db.collection("users").doc(currentUser.uid).set({
                         skills: userState,
@@ -33543,7 +34112,7 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
             } else {
                 // RIFIUTATA DA COACH ARES PER MOTIVI BIOMECCANICI VERI
                 if (currentUser && typeof db !== 'undefined') {
-                    db.collection("aiVerifications").add({
+                    const verifDocPromise = db.collection("aiVerifications").add({
                         athleteUid: currentUser.uid,
                         athleteNick: userNickname || (currentUser ? (currentUser.displayName || currentUser.email) : 'Atleta'),
                         skillId: skillId,
@@ -33558,7 +34127,11 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                         fileSize: resolvedByteSize,
                         aiFeedback: aiFeedbackText,
                         timestamp: Date.now()
-                    }).catch(e => console.warn("Errore log aiVerifications:", e));
+                    }).catch(e => { console.warn("Errore log aiVerifications:", e); return null; });
+
+                    if (!cloudinaryAlreadyDone && cloudinaryUploadPromise) {
+                        attachCloudinaryUpdateToDoc(verifDocPromise, cloudinaryUploadPromise, mediaType, resolvedByteSize);
+                    }
                 }
 
                 if (feedbackEl) {
