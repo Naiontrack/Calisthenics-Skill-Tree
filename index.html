@@ -7446,6 +7446,48 @@
             }
         }
 
+        /* Elenco compatto inviti amici con barra di scorrimento laterale a destra */
+        .referral-invited-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 112px;
+            overflow-y: auto;
+            padding-right: 6px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(56, 189, 248, 0.55) rgba(255, 255, 255, 0.06);
+        }
+        .referral-invited-list.has-scroll {
+            overflow-y: scroll;
+        }
+        .referral-invited-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .referral-invited-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 999px;
+        }
+        .referral-invited-list::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.55);
+            border-radius: 999px;
+        }
+        .referral-invited-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.8);
+        }
+        .referral-invited-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--line-color);
+            font-size: 0.74rem;
+            line-height: 1.25;
+            flex-shrink: 0;
+        }
+
     </style>
 <body>
     <!-- Sfondo Dinamico Galaxy con particelle stellari fluide -->
@@ -7964,7 +8006,7 @@
                     <div class="bento-card bento-admin" id="admin-panel-section" style="display:none; margin-top:16px;">
                         <div class="section-collapsible-header" onclick="toggleAdminPanelSection()" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
                             <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:8px; color:#fbbf24;">
-                                <svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="vertical-align:middle; overflow:visible; flex-shrink:0; filter:drop-shadow(0 0 4px rgba(245, 158, 11, 0.7));"><path d="M12 2.5L4 6v5.5c0 5 3.4 9.5 8 10.8 4.6-1.3 8-5.8 8-10.8V6l-8-3.5z" stroke="#f59e0b" stroke-width="1.8" stroke-linejoin="round" fill="rgba(245, 158, 11, 0.25)"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg> <span>Verifiche AI & Gestione Admin</span>
+                                <svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="vertical-align:middle; overflow:visible; flex-shrink:0; filter:drop-shadow(0 0 4px rgba(245, 158, 11, 0.7));"><path d="M12 2.5L4 6v5.5c0 5 3.4 9.5 8 10.8 4.6-1.3 8-5.8 8-10.8V6l-8-3.5z" stroke="#f59e0b" stroke-width="1.8" stroke-linejoin="round" fill="rgba(245, 158, 11, 0.25)"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg> <span id="admin-panel-title-text">Verifiche AI & Gestione Admin</span>
                             </div>
                             <span class="collapsible-icon" id="admin-panel-toggle-icon">▲ Riduci</span>
                         </div>
@@ -11596,6 +11638,9 @@ let currentUser = null;
         function loadUserData(user) {
             if (user) {
                 currentUser = user;
+                // Azzera subito eventuali ruoli/profilo in memoria dell'account precedente prima di caricare Firestore
+                userNickname = "";
+                userProfileData = { heightCm: null, weightKg: null, isPublic: true, isAdmin: false, isSuperAdmin: false, isVerified: false };
                 // Carica subito lo stato cache separato dell'utente autenticato
                 loadStreakLocally();
                 userWorkoutXp = parseFloat(localStorage.getItem(getWorkoutXpStorageKey())) || 0;
@@ -11652,12 +11697,15 @@ let currentUser = null;
                     } else {
                         userState = {};
                         userNickname = user.displayName || "";
-                        userProfileData = { heightCm: null, weightKg: null, isPublic: true };
+                        userProfileData = { heightCm: null, weightKg: null, isPublic: true, isAdmin: false, isSuperAdmin: false, isVerified: false };
                         userWorkoutXp = 0;
                         localStorage.setItem(getWorkoutXpStorageKey(), '0');
                         userStreak = 0;
                         lastWorkoutDate = '';
                         saveStreakLocally();
+                        if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
+                        if (typeof renderAdminPanel === 'function') renderAdminPanel();
+                        if (typeof initUserProfileRealtimeListener === 'function') initUserProfileRealtimeListener(user.uid);
                     }
                     renderAllStreakBadges();
 
@@ -11886,11 +11934,12 @@ let currentUser = null;
                 if (doc.exists) {
                     const data = doc.data();
                     if (!userProfileData) userProfileData = {};
-                    const prevAdmin = userProfileData.isAdmin;
+                    const prevAdmin = !!userProfileData.isAdmin;
+                    const prevSuper = !!userProfileData.isSuperAdmin;
                     userProfileData.isAdmin = !!data.isAdmin;
                     userProfileData.isSuperAdmin = !!data.isSuperAdmin;
                     userProfileData.isVerified = !!data.isVerified;
-                    if (prevAdmin !== userProfileData.isAdmin) {
+                    if (prevAdmin !== userProfileData.isAdmin || prevSuper !== userProfileData.isSuperAdmin) {
                         if (typeof renderAdminPanel === 'function') renderAdminPanel();
                         if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
                     }
@@ -12100,7 +12149,7 @@ let currentUser = null;
                     const nick = data.nickname || "Anonimo";
                     const isMe = currentUser && currentUser.uid === doc.id;
 
-                    const isFounderRow = (nick && nick.toLowerCase() === 'occhionero') || (data.email && data.email.toLowerCase().includes('occhionero')) || !!data.isSuperAdmin;
+                    const isFounderRow = (nick && nick.toLowerCase() === 'occhionero') || (data.email && data.email.trim().toLowerCase() === 'severino.occhionero@gmail.com') || !!data.isSuperAdmin;
                     const isAdminRow = !!data.isAdmin && !isFounderRow;
                     const isVerifRow = isUserFullyVerified(data.skills, { displayName: nick, nickname: nick, email: data.email, uid: doc.id, isSuperAdmin: !!data.isSuperAdmin });
                     const isVerifiedPriority = isFounderRow || isAdminRow || isVerifRow;
@@ -13167,6 +13216,19 @@ function updateUI() {
                                             referredEmailVerified: false,
                                             referredBonusPending: true,
                                             referredBonusCreditedDirect: false,
+                                            referredAtMs: Date.now(),
+                                            referredAt: firebase.firestore.FieldValue.serverTimestamp()
+                                        }, { merge: true });
+                                    } else {
+                                        // Stesso dispositivo già noto localmente -> segnala subito "same_device" senza restare mai in attesa
+                                        await db.collection("users").doc(user.uid).set({
+                                            email: user.email || '',
+                                            referredBy: pendingRefAtSignup,
+                                            referredDeviceId: fpSignup.deviceId,
+                                            referredEmailVerified: true,
+                                            referredBonusProcessed: true,
+                                            referredBonusPending: false,
+                                            referredBlockedReason: 'same_device',
                                             referredAtMs: Date.now(),
                                             referredAt: firebase.firestore.FieldValue.serverTimestamp()
                                         }, { merge: true });
@@ -14988,7 +15050,7 @@ function updateUI() {
                     bmiHtml = `<p>${height ? `📏 Altezza: <strong>${height} cm</strong>` : ''} ${weight ? `⚖️ Peso: <strong>${weight} kg</strong>` : ''}</p>`;
                 }
 
-                const isFounder = (nick && nick.toLowerCase() === 'occhionero') || (data.email && data.email.toLowerCase().includes('occhionero')) || !!data.isSuperAdmin;
+                const isFounder = (nick && nick.toLowerCase() === 'occhionero') || (data.email && data.email.trim().toLowerCase() === 'severino.occhionero@gmail.com') || !!data.isSuperAdmin;
                 const isAdmin = !!data.isAdmin && !isFounder;
                 const targetProfileObj = { displayName: nick, nickname: nick, email: data.email, uid: uid, isSuperAdmin: !!data.isSuperAdmin };
                 const verifSummary = (typeof getUserVerificationSummary === 'function')
@@ -19078,6 +19140,16 @@ function getCalisthenicsExpertResponse(query) {
 
                 if (isSameDeviceAsReferrer) {
                     clearPendingReferralCode();
+                    // Aggiorna subito lo stato su Firestore così l'invitante non vede "In attesa di primo accesso" all'infinito ma "Stesso dispositivo rilevato"
+                    if (myData.referredBy === referrerUid) {
+                        db.collection("users").doc(authUid).set({
+                            referredEmailVerified: true,
+                            referredBonusProcessed: true,
+                            referredBonusPending: false,
+                            referredBlockedReason: 'same_device',
+                            referredDeviceId: fp.deviceId
+                        }, { merge: true }).catch(() => {});
+                    }
                     showReferralFeedback(
                         "🛡️ Stesso Dispositivo Rilevato",
                         "Hai effettuato l'accesso dallo <strong>stesso dispositivo</strong> dell'account che ha inviato il link.<br><br>Per garantire l'onestà della classifica, il bonus di <strong>+3.000 XP</strong> viene accreditato solo quando un amico accede da un <strong>dispositivo differente</strong>.",
@@ -19090,6 +19162,15 @@ function getCalisthenicsExpertResponse(query) {
                 // 4. Questo dispositivo ha già riscattato un bonus invito?
                 if (claimDevDoc.exists && claimDevDoc.data().claimed && claimDevDoc.data().invitedUid !== authUid) {
                     clearPendingReferralCode();
+                    if (myData.referredBy === referrerUid) {
+                        db.collection("users").doc(authUid).set({
+                            referredEmailVerified: true,
+                            referredBonusProcessed: true,
+                            referredBonusPending: false,
+                            referredBlockedReason: 'dup_device',
+                            referredDeviceId: fp.deviceId
+                        }, { merge: true }).catch(() => {});
+                    }
                     showReferralFeedback(
                         "🛡️ Dispositivo Già Registrato",
                         "Questo dispositivo ha già riscattato un bonus di invito in precedenza (è consentito massimo 1 bonus invito per dispositivo).",
@@ -19244,26 +19325,37 @@ function getCalisthenicsExpertResponse(query) {
                         if (uData.referredBy !== myUid) return;
 
                         const friendNick = uData.nickname || uData.referredNick || uData.displayName || 'Atleta invitato';
+                        const friendTs = Number(uData.referredAtMs) || 0;
 
                         // Già presente tra i riscattati dell'invitante -> mai doppio accredito
                         if (claimedUids.has(docId)) {
-                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'credited' });
+                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'credited', ts: friendTs });
                             return;
                         }
 
-                        // Se l'amico si è appena registrato con email ma non l'ha ancora verificata e non ha fatto il primo accesso
+                        // Raccogli TUTTI i deviceId associati all'amico (referredDeviceId, lastDeviceId, devices[])
+                        const friendDevIds = [];
+                        if (uData.referredDeviceId) friendDevIds.push(uData.referredDeviceId);
+                        if (uData.lastDeviceId && !friendDevIds.includes(uData.lastDeviceId)) friendDevIds.push(uData.lastDeviceId);
+                        if (Array.isArray(uData.devices)) {
+                            uData.devices.forEach(d => { if (d && !friendDevIds.includes(d)) friendDevIds.push(d); });
+                        }
+                        const friendDevId = friendDevIds[0] || '';
+
+                        // CONTROLLO STESSO DISPOSITIVO PRIMA DI "pending_verify":
+                        // così se è stato rilevato lo stesso dispositivo non resta mai bloccato su "In attesa di primo accesso"!
+                        if (uData.referredBlockedReason === 'same_device' || friendDevIds.some(d => myDevices.has(d))) {
+                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'same_device', ts: friendTs });
+                            return;
+                        }
+                        if (uData.referredBlockedReason === 'dup_device' || friendDevIds.some(d => claimedDevIds.has(d))) {
+                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'dup_device', ts: friendTs });
+                            return;
+                        }
+
+                        // Se l'amico si è appena registrato con email su un altro dispositivo ma non l'ha ancora verificata e non ha fatto il primo accesso
                         if (uData.referredEmailVerified === false && !uData.referredBonusProcessed) {
-                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'pending_verify' });
-                            return;
-                        }
-
-                        const friendDevId = uData.referredDeviceId || uData.lastDeviceId || '';
-                        if (friendDevId && myDevices.has(friendDevId)) {
-                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'same_device' });
-                            return;
-                        }
-                        if (friendDevId && claimedDevIds.has(friendDevId)) {
-                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'dup_device' });
+                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'pending_verify', ts: friendTs });
                             return;
                         }
 
@@ -19274,8 +19366,11 @@ function getCalisthenicsExpertResponse(query) {
                         }
                         newlyCreditedUids.push(docId);
                         newlyCreditedNamesLocal.push(friendNick);
-                        diagLocal.push({ uid: docId, nickname: friendNick, status: 'credited' });
+                        diagLocal.push({ uid: docId, nickname: friendNick, status: 'credited', ts: friendTs });
                     });
+
+                    // Ordina: prima i più recenti così gli ultimi inviti sono sempre visibili in alto
+                    diagLocal.sort((a, b) => (b.ts || 0) - (a.ts || 0));
 
                     return {
                         newlyCreditedUids,
@@ -19513,21 +19608,25 @@ function getCalisthenicsExpertResponse(query) {
                         if (item.status === 'pending_verify') {
                             statusBadge = '<span style="color:#38bdf8; font-weight:700;">⏳ In attesa di primo accesso</span>';
                         } else if (item.status === 'same_device') {
-                            statusBadge = '<span style="color:#f59e0b; font-weight:700;">🛡️ Stesso dispositivo</span>';
+                            statusBadge = '<span style="color:#f59e0b; font-weight:700;">🛡️ Stesso dispositivo rilevato</span>';
                         } else if (item.status === 'dup_device') {
                             statusBadge = '<span style="color:#f59e0b; font-weight:700;">🛡️ Dispositivo già usato</span>';
                         }
                         return `
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--line-color); font-size:0.78rem;">
+                            <div class="referral-invited-row">
                                 <span style="font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👤 ${escapeHtml(item.nickname)}</span>
                                 <span style="flex-shrink:0;">${statusBadge}</span>
                             </div>
                         `;
                     }).join('');
+                    const needsScrollClass = lastInvitedFriendsDiagnostics.length > 3 ? ' has-scroll' : '';
                     invitedListHtml = `
                         <div style="margin-bottom:12px;">
-                            <div style="font-size:0.75rem; font-weight:700; color:var(--subtext); margin-bottom:6px;">📋 Stato inviti rilevati (${lastInvitedFriendsDiagnostics.length}):</div>
-                            <div style="display:flex; flex-direction:column; gap:5px; max-height:140px; overflow-y:auto;">${rowsHtml}</div>
+                            <div style="font-size:0.74rem; font-weight:700; color:var(--subtext); margin-bottom:5px; display:flex; align-items:center; justify-content:space-between;">
+                                <span>📋 Stato inviti rilevati (${lastInvitedFriendsDiagnostics.length})</span>
+                                ${lastInvitedFriendsDiagnostics.length > 3 ? '<span style="font-size:0.68rem; opacity:0.8;">↕ Scorri</span>' : ''}
+                            </div>
+                            <div class="referral-invited-list${needsScrollClass}">${rowsHtml}</div>
                         </div>
                     `;
                 }
@@ -29184,7 +29283,7 @@ function getCalisthenicsExpertResponse(query) {
 
             const disp = (u.displayName || u.nickname || '').trim().toLowerCase();
             const email = (u.email || '').trim().toLowerCase();
-            if (disp === 'occhionero' || email.includes('occhionero') || email === 'severino.occhionero@gmail.com' || u.isSuperAdmin === true || u.role === 'founder' || u.role === 'superadmin') {
+            if (disp === 'occhionero' || email === 'severino.occhionero@gmail.com' || u.isSuperAdmin === true || u.role === 'founder' || u.role === 'superadmin') {
                 return true;
             }
             if (isCheckingOtherUser) {
@@ -29194,18 +29293,23 @@ function getCalisthenicsExpertResponse(query) {
             const prof = (typeof userProfileData !== 'undefined' && userProfileData) ? userProfileData : {};
             const nick = ((typeof userNickname === 'string' ? userNickname : '') || prof.nickname || '').trim().toLowerCase();
             const profEmail = (prof.email || '').trim().toLowerCase();
-            let localRole = '';
-            try { localRole = (localStorage.getItem('calisthenics_user_role') || '').toLowerCase(); } catch(e) {}
-            if (nick === 'occhionero' || profEmail.includes('occhionero') || profEmail === 'severino.occhionero@gmail.com' || prof.isSuperAdmin || prof.role === 'founder' || prof.role === 'superadmin' || localRole === 'founder' || localRole === 'superadmin') {
+            if (nick === 'occhionero' || profEmail === 'severino.occhionero@gmail.com' || prof.isSuperAdmin === true || prof.role === 'founder' || prof.role === 'superadmin') {
                 return true;
             }
-            return !!prof.isSuperAdmin;
+            return false;
         }
 
         function isAdminUser(user) {
-            const u = user || (typeof currentUser !== 'undefined' && currentUser ? currentUser : (typeof window !== 'undefined' ? window.currentUser : null));
+            const activeUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (typeof window !== 'undefined' ? window.currentUser : null);
+            const isCheckingOtherUser = !!(user && activeUser && user.uid && activeUser.uid && user.uid !== activeUser.uid)
+                || !!(user && !activeUser);
+            const u = user || activeUser;
+            if (!u) return false;
             if (isSuperAdminUser(u)) return true;
-            return !!(userProfileData && (userProfileData.isAdmin || userProfileData.isSuperAdmin));
+            if (isCheckingOtherUser) {
+                return !!(u.isAdmin === true || u.isSuperAdmin === true);
+            }
+            return !!(userProfileData && (userProfileData.isAdmin === true || userProfileData.isSuperAdmin === true));
         }
 
         const MIN_VERIFIED_SKILLS_FOR_BADGE = 5;
@@ -29335,6 +29439,16 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         function switchAdminTab(tabName) {
+            const activeUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (typeof window !== 'undefined' ? window.currentUser : null);
+            if (!isAdminUser(activeUser)) return;
+            if ((tabName === 'roles' || tabName === 'storage') && !isSuperAdminUser(activeUser)) {
+                adminActiveTab = 'verifications';
+                if (typeof showAppToast === 'function') {
+                    showAppToast("Sezione riservata esclusivamente al Founder.", "warning");
+                }
+                renderAdminPanel();
+                return;
+            }
             adminActiveTab = tabName;
             renderAdminPanel();
         }
@@ -29841,15 +29955,22 @@ function getCalisthenicsExpertResponse(query) {
             if (!section || !container) return;
 
             const activeUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (typeof window !== 'undefined' ? window.currentUser : null);
-            if (!isAdminUser(activeUser)) {
+            if (!activeUser || !isAdminUser(activeUser)) {
                 section.style.display = 'none';
+                container.innerHTML = '';
+                adminActiveTab = 'verifications';
                 return;
             }
 
             section.style.display = 'block';
             const isSuper = isSuperAdminUser(activeUser);
 
-            // Se l'utente è un admin collaboratore ma non superadmin, non può accedere al tab ruoli o storage
+            const titleTextEl = document.getElementById('admin-panel-title-text');
+            if (titleTextEl) {
+                titleTextEl.innerText = isSuper ? 'Verifiche AI & Gestione Admin' : 'Registro Verifiche AI (Admin)';
+            }
+
+            // Se l'utente è un admin collaboratore ma non superadmin, può vedere SOLO Registro Verifiche AI
             if (!isSuper && (adminActiveTab === 'roles' || adminActiveTab === 'storage')) {
                 adminActiveTab = 'verifications';
             }
@@ -29873,7 +29994,9 @@ function getCalisthenicsExpertResponse(query) {
             if (adminActiveTab === 'verifications') {
                 html += `
                     <div style="font-size:0.8rem; color:var(--subtext); margin-bottom:12px;">
-                        Tutte le verifiche eseguite da Coach Ares AI per la community. In qualità di ${isSuper ? 'Founder' : 'Admin Collaboratore'} puoi sovrascrivere qualsiasi decisione.
+                        ${isSuper
+                            ? 'Tutte le verifiche eseguite da Coach Ares AI per la community. In qualità di Founder puoi sovrascrivere qualsiasi decisione.'
+                            : 'Tutte le verifiche eseguite da Coach Ares AI per la community (area riservata agli Admin per consultare il registro verifiche).'}
                     </div>
                     <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
                         <div style="flex:1; min-width:200px; position:relative;">
