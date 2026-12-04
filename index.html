@@ -12914,6 +12914,11 @@ function updateUI() {
             if (typeof showInAppToast === 'function') {
                 showInAppToast("🎉 Profilo Configurato!", "Benvenuto in Occhionero's Calisthenics Tree!", { duration: 4000 });
             }
+
+            // Safety net: se c'è un invito amico pendente non ancora processato, elaboralo ora che il profilo ha nickname
+            if (currentUser && typeof processPendingReferral === 'function' && typeof getPendingReferralCode === 'function' && getPendingReferralCode()) {
+                processPendingReferral(currentUser.uid);
+            }
         }
 
         // Esponi globalmente i metodi del wizard su window
@@ -12997,7 +13002,19 @@ function updateUI() {
             const isLogin = mode === 'login';
             titleEl.innerText = isLogin ? "🔑 Accedi al tuo Account" : "✨ Registrati";
 
+            const activeRefCode = (typeof getPendingReferralCode === 'function') ? getPendingReferralCode() : '';
+            const referralBannerHtml = activeRefCode ? `
+                <div id="auth-referral-active-banner" style="margin-bottom:12px; padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); color:#a7f3d0; font-size:0.8rem; line-height:1.4; text-align:left; display:flex; align-items:flex-start; gap:8px;">
+                    <span style="font-size:1.1rem; line-height:1.1;">🎁</span>
+                    <div>
+                        <strong>Invito di <span id="auth-ref-inviter-name">un amico</span> attivo!</strong><br>
+                        <span style="color:var(--text); opacity:0.9;">${isLogin ? 'Accedi' : 'Completa la registrazione e conferma la mail'} per far ricevere <strong>+3.000 XP</strong> al tuo amico.</span>
+                    </div>
+                </div>
+            ` : '';
+
             bodyContent.innerHTML = `
+                ${referralBannerHtml}
                 <div class="auth-error" id="auth-error-msg"></div>
 
                 <div class="social-auth-container">
@@ -13035,6 +13052,17 @@ function updateUI() {
             `;
 
             modal.classList.add('active');
+
+            if (activeRefCode && typeof db !== 'undefined') {
+                db.collection("users").doc(activeRefCode).get().then(rDoc => {
+                    const nameEl = document.getElementById('auth-ref-inviter-name');
+                    if (nameEl && rDoc && rDoc.exists) {
+                        const rData = rDoc.data() || {};
+                        const rNick = rData.nickname || rData.displayName || '';
+                        if (rNick) nameEl.innerText = rNick;
+                    }
+                }).catch(() => {});
+            }
 
             document.getElementById('modal-btn-cancel').onclick = () => modal.classList.remove('active');
 
@@ -18686,9 +18714,39 @@ function getCalisthenicsExpertResponse(query) {
             return baseUrl + sep + 'ref=' + encodeURIComponent(currentUser.uid);
         }
 
+        function extractReferralCodeFromInput(raw) {
+            if (!raw || typeof raw !== 'string') return '';
+            const trimmed = raw.trim();
+            if (!trimmed) return '';
+            try {
+                if (trimmed.includes('ref=')) {
+                    const qIdx = trimmed.indexOf('?');
+                    const queryStr = qIdx !== -1 ? trimmed.slice(qIdx) : ('?' + trimmed);
+                    const params = new URLSearchParams(queryStr.split('#')[0]);
+                    const fromUrl = (params.get('ref') || '').trim();
+                    if (fromUrl) return fromUrl;
+                }
+            } catch (e) {}
+            // Accetta anche un codice UID diretto (es. copiato manualmente)
+            const cleaned = trimmed.replace(/[^a-zA-Z0-9_-]/g, '');
+            return cleaned.length >= 6 ? cleaned : '';
+        }
+
         function getPendingReferralCode() {
             let ref = '';
-            try { ref = (localStorage.getItem('calisthenics_pending_ref') || '').trim(); } catch(e) {}
+            try {
+                const search = window.location.search || (window.location.hash && window.location.hash.includes('?') ? window.location.hash.slice(window.location.hash.indexOf('?')) : '');
+                if (search) {
+                    const urlRef = new URLSearchParams(search).get('ref');
+                    if (urlRef && urlRef.trim()) ref = urlRef.trim();
+                }
+            } catch(e) {}
+            if (!ref) {
+                try { ref = (sessionStorage.getItem('calisthenics_pending_ref') || '').trim(); } catch(e) {}
+            }
+            if (!ref) {
+                try { ref = (localStorage.getItem('calisthenics_pending_ref') || '').trim(); } catch(e) {}
+            }
             if (!ref) {
                 try {
                     const m = document.cookie.match(/(?:^|; )calisthenics_pending_ref=([^;]*)/);
@@ -18698,12 +18756,32 @@ function getCalisthenicsExpertResponse(query) {
             return ref;
         }
 
-        function clearPendingReferralCode() {
-            try { localStorage.removeItem('calisthenics_pending_ref'); } catch(e) {}
-            try { document.cookie = 'calisthenics_pending_ref=; max-age=0; path=/; SameSite=Lax'; } catch(e) {}
+        function persistPendingReferralCode(cleanRef) {
+            if (!cleanRef) return;
+            try { sessionStorage.setItem('calisthenics_pending_ref', cleanRef); } catch(e) {}
+            try { localStorage.setItem('calisthenics_pending_ref', cleanRef); } catch(e) {}
+            try { document.cookie = 'calisthenics_pending_ref=' + encodeURIComponent(cleanRef) + '; max-age=604800; path=/; SameSite=Lax'; } catch(e) {}
         }
 
-        // Intercetta ?ref=... all'avvio dell'app e lo memorizza
+        function clearPendingReferralCode(cleanUrlParam = true) {
+            try { sessionStorage.removeItem('calisthenics_pending_ref'); } catch(e) {}
+            try { localStorage.removeItem('calisthenics_pending_ref'); } catch(e) {}
+            try { document.cookie = 'calisthenics_pending_ref=; max-age=0; path=/; SameSite=Lax'; } catch(e) {}
+            if (cleanUrlParam) {
+                try {
+                    if (window.location.search && window.location.search.includes('ref=') && window.location.protocol !== 'file:' && window.location.origin && window.location.origin !== 'null') {
+                        const params = new URLSearchParams(window.location.search);
+                        params.delete('ref');
+                        const qs = params.toString();
+                        const cleanUrl = window.location.origin + window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash ? window.location.hash.split('?')[0] : '');
+                        window.history.replaceState({}, document.title, cleanUrl);
+                    }
+                } catch(he) {}
+            }
+        }
+
+        // Intercetta ?ref=... all'avvio dell'app e lo memorizza SENZA rimuoverlo dall'URL finché l'utente non ha effettuato l'accesso
+        // (così se l'amico apre il link in WhatsApp/Instagram e poi sceglie "Apri in Safari/Chrome", il parametro ?ref= non va perso!)
         function checkReferralQueryParam() {
             try {
                 const search = window.location.search || (window.location.hash && window.location.hash.includes('?') ? window.location.hash.slice(window.location.hash.indexOf('?')) : '');
@@ -18711,16 +18789,7 @@ function getCalisthenicsExpertResponse(query) {
                 const ref = urlParams.get('ref');
                 if (ref && ref.trim()) {
                     const cleanRef = ref.trim();
-                    localStorage.setItem('calisthenics_pending_ref', cleanRef);
-                    document.cookie = 'calisthenics_pending_ref=' + encodeURIComponent(cleanRef) + '; max-age=604800; path=/; SameSite=Lax';
-                    try {
-                        if (window.location.protocol !== 'file:' && window.location.origin && window.location.origin !== 'null') {
-                            const cleanUrl = window.location.origin + window.location.pathname + (window.location.hash ? window.location.hash.split('?')[0] : '');
-                            window.history.replaceState({}, document.title, cleanUrl);
-                        }
-                    } catch(he) {
-                        console.warn("ReplaceState ignorato in ambiente locale:", he);
-                    }
+                    persistPendingReferralCode(cleanRef);
                     setTimeout(() => {
                         if (!currentUser && typeof showAppToast === 'function') {
                             showAppToast("🎁 Invito rilevato! Registrati o accedi per far ottenere +3.000 XP al tuo amico!", "info");
@@ -18763,11 +18832,16 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         // Elabora l'eventuale referral pendente applicando i controlli Anti-Abuso per singolo dispositivo.
-        // Funziona al 100% anche con regole Firestore restrittive (l'invitato registra l'invito sul proprio profilo
-        // e l'invitante riceve automaticamente i +3.000 XP sul proprio profilo in tempo reale!).
-        async function processPendingReferral(authUid) {
-            if (!authUid) return;
-            let pendingRef = getPendingReferralCode();
+        // Ordine deterministico e transaction-safe (nessun doppio accredito, nessuna perdita per regole Firestore restrittive).
+        async function processPendingReferral(authUid, manualRefInput = '') {
+            if (!authUid) return { ok: false, reason: 'not_logged_in' };
+            const isManual = !!(manualRefInput && String(manualRefInput).trim());
+            let pendingRef = isManual ? extractReferralCodeFromInput(manualRefInput) : getPendingReferralCode();
+
+            if (isManual && !pendingRef) {
+                if (typeof showAppToast === 'function') showAppToast("Codice o link di invito non valido.", "warning");
+                return { ok: false, reason: 'invalid_code' };
+            }
 
             try {
                 const fp = getDeviceFingerprint();
@@ -18779,46 +18853,77 @@ function getCalisthenicsExpertResponse(query) {
                 if (!pendingRef && myData.referredBy && !myData.referredBonusProcessed) {
                     pendingRef = String(myData.referredBy).trim();
                 }
-                if (!pendingRef) return;
+                if (!pendingRef) return { ok: false, reason: 'no_ref' };
 
                 const referrerUid = pendingRef.trim();
+
+                const showReferralFeedback = (title, htmlMsg, toastMsg, toastType = 'info') => {
+                    const modalEl = document.getElementById('custom-modal');
+                    const isModalBusy = modalEl && modalEl.classList.contains('active');
+                    if (isModalBusy || isManual) {
+                        if (typeof showAppToast === 'function') showAppToast(toastMsg, toastType);
+                    } else {
+                        setTimeout(() => {
+                            const mCheck = document.getElementById('custom-modal');
+                            if (mCheck && mCheck.classList.contains('active')) {
+                                if (typeof showAppToast === 'function') showAppToast(toastMsg, toastType);
+                            } else {
+                                openCustomModal(title, htmlMsg, "Ho Capito", false, () => {});
+                            }
+                        }, 800);
+                    }
+                };
 
                 // 1. Anti-Abuso: Non puoi invitare te stesso!
                 if (referrerUid === authUid) {
                     clearPendingReferralCode();
-                    setTimeout(() => {
-                        openCustomModal(
-                            "⚠️ Auto-Invito Rilevato",
-                            "Non puoi utilizzare il tuo stesso link di invito per accreditare XP al tuo account!<br><br>Invia il link a un amico su un altro telefono o computer per ricevere il bonus di <strong>+3.000 XP</strong>.",
-                            "Ho Capito",
-                            false,
-                            () => {}
-                        );
-                    }, 800);
-                    return;
+                    showReferralFeedback(
+                        "⚠️ Auto-Invito Rilevato",
+                        "Non puoi utilizzare il tuo stesso link di invito per accreditare XP al tuo account!<br><br>Invia il link a un amico su un altro telefono o computer per ricevere il bonus di <strong>+3.000 XP</strong>.",
+                        "⚠️ Non puoi usare il tuo stesso link di invito.",
+                        "warning"
+                    );
+                    return { ok: false, reason: 'self_invite' };
                 }
 
                 // 2. L'account invitato ha già completato un invito?
                 if (myData.referredBonusProcessed) {
                     clearPendingReferralCode();
-                    return;
+                    if (isManual && typeof showAppToast === 'function') {
+                        showAppToast("Hai già riscattato un invito amico su questo account.", "info");
+                    }
+                    return { ok: false, reason: 'already_processed' };
                 }
 
-                // 3. Verifica esistenza invitante e controllo dispositivo univoco
+                // 3. Verifica esistenza invitante (distinguendo errore di rete da utente inesistente!)
+                let referrerDoc = null;
+                try {
+                    referrerDoc = await db.collection("users").doc(referrerUid).get();
+                } catch (refReadErr) {
+                    console.warn("[Referral] Lettura invitante temporaneamente fallita, riproverò:", refReadErr);
+                    if (isManual && typeof showAppToast === 'function') {
+                        showAppToast("Impossibile verificare il codice in questo momento. Riprova tra poco.", "warning");
+                    }
+                    return { ok: false, reason: 'network_error' };
+                }
+
+                if (!referrerDoc || !referrerDoc.exists) {
+                    clearPendingReferralCode();
+                    if (isManual && typeof showAppToast === 'function') {
+                        showAppToast("Nessun atleta trovato con questo link o codice di invito.", "warning");
+                    }
+                    return { ok: false, reason: 'referrer_not_found' };
+                }
+
                 const safeGet = (ref) => ref.get().catch(() => ({ exists: false, data: () => ({}) }));
-                const [devDoc, referrerDoc, claimDevDoc] = await Promise.all([
+                const [devDoc, claimDevDoc] = await Promise.all([
                     safeGet(db.collection("deviceRegistrations").doc(fp.deviceId)),
-                    safeGet(db.collection("users").doc(referrerUid)),
                     safeGet(db.collection("referralClaims").doc(fp.deviceId))
                 ]);
 
-                if (!referrerDoc.exists) {
-                    clearPendingReferralCode();
-                    return;
-                }
-
                 const devUids = (devDoc.exists && devDoc.data().associatedUids) || [];
-                const referrerDevices = (referrerDoc.exists && referrerDoc.data().devices) || [];
+                const referrerData = referrerDoc.data() || {};
+                const referrerDevices = Array.isArray(referrerData.devices) ? referrerData.devices : [];
 
                 const isSameDeviceAsReferrer =
                     localKnownUids.includes(referrerUid) ||
@@ -18827,43 +18932,67 @@ function getCalisthenicsExpertResponse(query) {
 
                 if (isSameDeviceAsReferrer) {
                     clearPendingReferralCode();
-                    setTimeout(() => {
-                        openCustomModal(
-                            "🛡️ Stesso Dispositivo Rilevato",
-                            "Hai effettuato l'accesso dallo <strong>stesso dispositivo</strong> dell'account che ha inviato il link.<br><br>Per garantire l'onestà della classifica, il bonus di <strong>+3.000 XP</strong> viene accreditato solo quando un amico accede da un <strong>dispositivo differente</strong>.",
-                            "Ho Capito",
-                            false,
-                            () => {}
-                        );
-                    }, 800);
-                    return;
+                    showReferralFeedback(
+                        "🛡️ Stesso Dispositivo Rilevato",
+                        "Hai effettuato l'accesso dallo <strong>stesso dispositivo</strong> dell'account che ha inviato il link.<br><br>Per garantire l'onestà della classifica, il bonus di <strong>+3.000 XP</strong> viene accreditato solo quando un amico accede da un <strong>dispositivo differente</strong>.",
+                        "🛡️ Bonus non valido: stesso dispositivo dell'invitante.",
+                        "warning"
+                    );
+                    return { ok: false, reason: 'same_device' };
                 }
 
                 // 4. Questo dispositivo ha già riscattato un bonus invito?
                 if (claimDevDoc.exists && claimDevDoc.data().claimed && claimDevDoc.data().invitedUid !== authUid) {
                     clearPendingReferralCode();
-                    setTimeout(() => {
-                        openCustomModal(
-                            "🛡️ Dispositivo Già Registrato",
-                            "Questo dispositivo ha già riscattato un bonus di invito in precedenza (è consentito massimo 1 bonus invito per dispositivo).",
-                            "Ho Capito",
-                            false,
-                            () => {}
-                        );
-                    }, 800);
-                    return;
+                    showReferralFeedback(
+                        "🛡️ Dispositivo Già Registrato",
+                        "Questo dispositivo ha già riscattato un bonus di invito in precedenza (è consentito massimo 1 bonus invito per dispositivo).",
+                        "🛡️ Questo dispositivo ha già riscattato un invito in precedenza.",
+                        "warning"
+                    );
+                    return { ok: false, reason: 'device_already_claimed' };
                 }
 
-                const invitedNick = userNickname || (currentUser ? (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Un nuovo atleta')) : 'Un nuovo atleta');
+                const invitedNick = userNickname || myData.nickname || (currentUser ? (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Un nuovo atleta')) : 'Un nuovo atleta');
 
-                // STEP A (SEMPRE AUTORIZZATO): salva l'invito sul documento dell'utente invitato!
+                // STEP A: tenta prima l'accredito diretto atomico sull'invitante (via transaction per evitare doppi accrediti).
+                // Se le regole di sicurezza bloccano la scrittura su un altro utente, fallback garantito su STEP B (accredito lato invitante).
+                let creditedDirectly = false;
+                try {
+                    const refDocRef = db.collection("users").doc(referrerUid);
+                    await db.runTransaction(async (tx) => {
+                        const snap = await tx.get(refDocRef);
+                        if (!snap.exists) return;
+                        const rData = snap.data() || {};
+                        const claimedUids = Array.isArray(rData.claimedReferralUids) ? rData.claimedReferralUids : [];
+                        const claimedDevs = Array.isArray(rData.claimedReferralDeviceIds) ? rData.claimedReferralDeviceIds : [];
+                        const rDevices = Array.isArray(rData.devices) ? rData.devices : [];
+                        if (claimedUids.includes(authUid) || claimedDevs.includes(fp.deviceId) || rDevices.includes(fp.deviceId)) {
+                            return;
+                        }
+                        tx.set(refDocRef, {
+                            workoutXp: (Number(rData.workoutXp) || 0) + 3000,
+                            totalXp: (Number(rData.totalXp) || 0) + 3000,
+                            referralsCount: (Number(rData.referralsCount) || 0) + 1,
+                            claimedReferralUids: Array.from(new Set([...claimedUids, authUid])),
+                            claimedReferralDeviceIds: Array.from(new Set([...claimedDevs, fp.deviceId]))
+                        }, { merge: true });
+                    });
+                    creditedDirectly = true;
+                } catch (directErr) {
+                    creditedDirectly = false;
+                    console.log("[Referral] Accredito diretto delegato al profilo invitante (riscatto automatico real-time):", directErr && directErr.code ? directErr.code : 'queued');
+                }
+
+                // STEP B (SEMPRE AUTORIZZATO): salva l'invito sul documento dell'utente invitato!
+                // Se creditedDirectly === false, il listener real-time / verifica inviti dell'invitante accrediterà subito +3.000 XP sul proprio profilo.
                 await db.collection("users").doc(authUid).set({
                     referredBy: referrerUid,
                     referredDeviceId: fp.deviceId,
                     referredNick: invitedNick,
-                    referredBonusPending: true,
+                    referredBonusPending: !creditedDirectly,
                     referredBonusProcessed: true,
-                    referredBonusCreditedDirect: false,
+                    referredBonusCreditedDirect: creditedDirectly,
                     referredAtMs: Date.now(),
                     referredAt: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
@@ -18877,26 +19006,6 @@ function getCalisthenicsExpertResponse(query) {
                     invitedNick: invitedNick
                 }).catch(() => {});
 
-                // STEP B: prova anche l'accredito diretto immediato all'invitante;
-                // se le regole di sicurezza bloccano la scrittura su un altro utente, l'invitante riscatterà automaticamente i +3.000 XP appena apre l'app (o in tempo reale via listener!).
-                try {
-                    await db.collection("users").doc(referrerUid).set({
-                        workoutXp: firebase.firestore.FieldValue.increment(3000),
-                        totalXp: firebase.firestore.FieldValue.increment(3000),
-                        referralsCount: firebase.firestore.FieldValue.increment(1),
-                        claimedReferralUids: firebase.firestore.FieldValue.arrayUnion(authUid),
-                        claimedReferralDeviceIds: firebase.firestore.FieldValue.arrayUnion(fp.deviceId)
-                    }, { merge: true });
-
-                    // Accredito diretto riuscito -> segna per evitare doppio conteggio lato invitante
-                    await db.collection("users").doc(authUid).set({
-                        referredBonusCreditedDirect: true,
-                        referredBonusPending: false
-                    }, { merge: true });
-                } catch (directErr) {
-                    console.log("[Referral] Accredito diretto delegato al profilo invitante (verrà riscosso automaticamente):", directErr && directErr.code ? directErr.code : 'queued');
-                }
-
                 clearPendingReferralCode();
 
                 // Notifica Push all'invitante
@@ -18907,125 +19016,290 @@ function getCalisthenicsExpertResponse(query) {
                     data: { type: 'referralBonus' }
                 });
 
-                // Benvenuto all'utente invitato
-                const referrerName = (referrerDoc.data() && referrerDoc.data().nickname) || "un amico";
-                setTimeout(() => {
-                    openCustomModal(
-                        "🎉 Benvenuto nella Community!",
-                        `Ti sei unito con successo a Calisthenics Skill Tree tramite l'invito di <strong>${escapeHtml(referrerName)}</strong>!<br><br>Il tuo amico riceverà il bonus di <strong style="color:var(--unlocked);">+3.000 XP</strong> per averti invitato. Buon allenamento!`,
-                        "Inizia ad Allenarti! 🔥",
-                        false,
-                        () => {}
-                    );
-                }, 1200);
-
+                const referrerName = referrerData.nickname || referrerData.displayName || "un amico";
+                showReferralFeedback(
+                    "🎉 Benvenuto nella Community!",
+                    `Ti sei unito con successo a Calisthenics Skill Tree tramite l'invito di <strong>${escapeHtml(referrerName)}</strong>!<br><br>Il tuo amico riceverà il bonus di <strong style="color:var(--unlocked);">+3.000 XP</strong> per averti invitato. Buon allenamento!`,
+                    `🎉 Invito di ${referrerName} confermato! Il tuo amico riceverà +3.000 XP.`,
+                    "success"
+                );
+                if (isManual && typeof renderShareSection === 'function') renderShareSection();
+                return { ok: true, referrerName, creditedDirectly };
             } catch(err) {
                 console.error("Errore processPendingReferral:", err);
+                if (isManual && typeof showAppToast === 'function') {
+                    showAppToast("Errore durante l'applicazione dell'invito. Riprova tra poco.", "error");
+                }
+                return { ok: false, reason: 'exception', error: err };
             }
         }
 
+        async function applyManualReferralCodeFromUI() {
+            if (!currentUser) {
+                showAppToast("Accedi prima al tuo account per applicare un invito.", "warning");
+                return;
+            }
+            const inp = document.getElementById('manual-referral-code-input');
+            const btn = document.getElementById('btn-apply-manual-ref');
+            const rawVal = inp ? inp.value.trim() : '';
+            if (!rawVal) {
+                showAppToast("Incolla il link o il codice di invito del tuo amico.", "warning");
+                return;
+            }
+            if (btn) { btn.disabled = true; btn.innerText = 'Verifica...'; }
+            try {
+                await processPendingReferral(currentUser.uid, rawVal);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = 'Applica'; }
+            }
+        }
+        window.applyManualReferralCodeFromUI = applyManualReferralCodeFromUI;
+
         // ===============================================================
-        // RISCOSSIONE AUTOMATICA BONUS INVITO LATO INVITANTE (REAL-TIME)
+        // RISCOSSIONE AUTOMATICA BONUS INVITO LATO INVITANTE (REAL-TIME & TRANSACTION-SAFE)
         // Garantisce l'accredito dei +3.000 XP e del contatore anche quando
         // le regole di sicurezza consentono di modificare solo il proprio profilo!
         // ===============================================================
         let referralClaimUnsubscribe = null;
         let isClaimingReferralsInFlight = false;
+        let pendingReferralRescanUid = null;
+        let lastInvitedFriendsDiagnostics = []; // [{ uid, nickname, status: 'credited'|'same_device'|'dup_device' }]
 
         function stopReferralClaimListener() {
             if (referralClaimUnsubscribe) {
                 try { referralClaimUnsubscribe(); } catch(e) {}
                 referralClaimUnsubscribe = null;
             }
+            lastInvitedFriendsDiagnostics = [];
         }
 
         async function processInviterReferralSnapshot(myUid, snapshot) {
-            if (!myUid || !snapshot || snapshot.empty || isClaimingReferralsInFlight) return;
+            if (!myUid || !snapshot) return { creditedCount: 0, diagnostics: lastInvitedFriendsDiagnostics };
+            if (isClaimingReferralsInFlight) {
+                pendingReferralRescanUid = myUid;
+                return { creditedCount: 0, queued: true, diagnostics: lastInvitedFriendsDiagnostics };
+            }
             isClaimingReferralsInFlight = true;
             try {
-                const myDoc = await db.collection("users").doc(myUid).get();
-                const myData = (myDoc.exists ? myDoc.data() : {}) || {};
-                const claimedUids = new Set(Array.isArray(myData.claimedReferralUids) ? myData.claimedReferralUids : []);
-                const claimedDevIds = new Set(Array.isArray(myData.claimedReferralDeviceIds) ? myData.claimedReferralDeviceIds : []);
-                const myDevices = new Set(Array.isArray(myData.devices) ? myData.devices : []);
-                const myLocalDevId = getDeviceFingerprint().deviceId;
-                if (myLocalDevId) myDevices.add(myLocalDevId);
+                const candidateDocs = [];
+                if (Array.isArray(snapshot)) {
+                    snapshot.forEach(d => { if (d) candidateDocs.push(d); });
+                } else if (typeof snapshot.forEach === 'function') {
+                    snapshot.forEach(d => { if (d) candidateDocs.push(d); });
+                }
 
-                const newlyCreditedUids = [];
-                const newlyCreditedDevIds = [];
-                const newlyCreditedNames = [];
-                const syncOnlyUids = [];
+                const myLocalDevId = (typeof getDeviceFingerprint === 'function') ? getDeviceFingerprint().deviceId : '';
+                const myRef = db.collection("users").doc(myUid);
 
-                snapshot.forEach(uDoc => {
-                    if (!uDoc || uDoc.id === myUid) return;
-                    if (claimedUids.has(uDoc.id)) return;
-                    const uData = uDoc.data() || {};
-                    if (uData.referredBy !== myUid) return;
+                let creditedNames = [];
+                let creditedCount = 0;
+                let authoritativeWorkoutXp = null;
+                let diagnostics = [];
 
-                    // Se era già stato accreditato direttamente dal client dell'amico, traccia solo l'UID senza riaccreditare
-                    if (uData.referredBonusCreditedDirect === true) {
-                        syncOnlyUids.push(uDoc.id);
-                        return;
-                    }
+                const runClaimLogic = async (myData) => {
+                    const claimedUids = new Set(Array.isArray(myData.claimedReferralUids) ? myData.claimedReferralUids : []);
+                    const claimedDevIds = new Set(Array.isArray(myData.claimedReferralDeviceIds) ? myData.claimedReferralDeviceIds : []);
+                    const myDevices = new Set(Array.isArray(myData.devices) ? myData.devices : []);
+                    if (myLocalDevId) myDevices.add(myLocalDevId);
 
-                    // Anti-abuso: stesso dispositivo dell'invitante o dispositivo già riscosso
-                    const friendDevId = uData.referredDeviceId || uData.lastDeviceId || '';
-                    if (friendDevId && (myDevices.has(friendDevId) || claimedDevIds.has(friendDevId))) {
-                        return;
-                    }
+                    const newlyCreditedUids = [];
+                    const newlyCreditedDevIds = [];
+                    const newlyCreditedNamesLocal = [];
+                    const syncOnlyUids = [];
+                    const diagLocal = [];
 
-                    claimedUids.add(uDoc.id);
-                    if (friendDevId) {
-                        claimedDevIds.add(friendDevId);
-                        newlyCreditedDevIds.push(friendDevId);
-                    }
-                    newlyCreditedUids.push(uDoc.id);
-                    newlyCreditedNames.push(uData.nickname || uData.referredNick || 'un amico');
-                });
+                    candidateDocs.forEach(uDoc => {
+                        const docId = uDoc.id;
+                        if (!docId || docId === myUid) return;
+                        const uData = (typeof uDoc.data === 'function' ? uDoc.data() : uDoc.data) || {};
+                        if (uData.referredBy !== myUid) return;
 
-                if (newlyCreditedUids.length > 0) {
-                    const bonusXpToAdd = newlyCreditedUids.length * 3000;
-                    const allUidsToSave = [...newlyCreditedUids, ...syncOnlyUids];
-                    const updatePayload = {
-                        workoutXp: firebase.firestore.FieldValue.increment(bonusXpToAdd),
-                        totalXp: firebase.firestore.FieldValue.increment(bonusXpToAdd),
-                        referralsCount: firebase.firestore.FieldValue.increment(newlyCreditedUids.length),
-                        claimedReferralUids: firebase.firestore.FieldValue.arrayUnion(...allUidsToSave)
+                        const friendNick = uData.nickname || uData.referredNick || uData.displayName || 'Atleta invitato';
+
+                        if (claimedUids.has(docId)) {
+                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'credited' });
+                            return;
+                        }
+
+                        // Già accreditato direttamente dalla transazione del client dell'amico -> sincronizza solo la lista UID
+                        if (uData.referredBonusCreditedDirect === true) {
+                            syncOnlyUids.push(docId);
+                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'credited' });
+                            return;
+                        }
+
+                        const friendDevId = uData.referredDeviceId || uData.lastDeviceId || '';
+                        if (friendDevId && myDevices.has(friendDevId)) {
+                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'same_device' });
+                            return;
+                        }
+                        if (friendDevId && claimedDevIds.has(friendDevId)) {
+                            diagLocal.push({ uid: docId, nickname: friendNick, status: 'dup_device' });
+                            return;
+                        }
+
+                        claimedUids.add(docId);
+                        if (friendDevId) {
+                            claimedDevIds.add(friendDevId);
+                            newlyCreditedDevIds.push(friendDevId);
+                        }
+                        newlyCreditedUids.push(docId);
+                        newlyCreditedNamesLocal.push(friendNick);
+                        diagLocal.push({ uid: docId, nickname: friendNick, status: 'credited' });
+                    });
+
+                    return {
+                        newlyCreditedUids,
+                        newlyCreditedDevIds,
+                        newlyCreditedNamesLocal,
+                        syncOnlyUids,
+                        diagLocal,
+                        allClaimedUids: Array.from(new Set([...Array.from(claimedUids), ...syncOnlyUids])),
+                        allClaimedDevIds: Array.from(claimedDevIds)
                     };
-                    if (newlyCreditedDevIds.length > 0) {
-                        updatePayload.claimedReferralDeviceIds = firebase.firestore.FieldValue.arrayUnion(...newlyCreditedDevIds);
-                    }
-                    await db.collection("users").doc(myUid).set(updatePayload, { merge: true });
+                };
 
-                    userWorkoutXp = (userWorkoutXp || 0) + bonusXpToAdd;
+                if (typeof db.runTransaction === 'function') {
+                    await db.runTransaction(async (tx) => {
+                        const myDoc = await tx.get(myRef);
+                        const myData = (myDoc.exists ? myDoc.data() : {}) || {};
+                        const plan = await runClaimLogic(myData);
+                        diagnostics = plan.diagLocal;
+
+                        if (plan.newlyCreditedUids.length > 0) {
+                            const bonusXpToAdd = plan.newlyCreditedUids.length * 3000;
+                            const nextWorkoutXp = (Number(myData.workoutXp) || 0) + bonusXpToAdd;
+                            const nextTotalXp = (Number(myData.totalXp) || 0) + bonusXpToAdd;
+                            const nextCount = Math.max((Number(myData.referralsCount) || 0) + plan.newlyCreditedUids.length, plan.allClaimedUids.length);
+                            tx.set(myRef, {
+                                workoutXp: nextWorkoutXp,
+                                totalXp: nextTotalXp,
+                                referralsCount: nextCount,
+                                claimedReferralUids: plan.allClaimedUids,
+                                claimedReferralDeviceIds: plan.allClaimedDevIds
+                            }, { merge: true });
+                            creditedCount = plan.newlyCreditedUids.length;
+                            creditedNames = plan.newlyCreditedNamesLocal;
+                            authoritativeWorkoutXp = nextWorkoutXp;
+                        } else if (plan.syncOnlyUids.length > 0) {
+                            const nextCount = Math.max(Number(myData.referralsCount) || 0, plan.allClaimedUids.length);
+                            tx.set(myRef, {
+                                referralsCount: nextCount,
+                                claimedReferralUids: plan.allClaimedUids
+                            }, { merge: true });
+                        }
+                    });
+                } else {
+                    const myDoc = await myRef.get();
+                    const myData = (myDoc.exists ? myDoc.data() : {}) || {};
+                    const plan = await runClaimLogic(myData);
+                    diagnostics = plan.diagLocal;
+
+                    if (plan.newlyCreditedUids.length > 0) {
+                        const bonusXpToAdd = plan.newlyCreditedUids.length * 3000;
+                        const updatePayload = {
+                            workoutXp: firebase.firestore.FieldValue.increment(bonusXpToAdd),
+                            totalXp: firebase.firestore.FieldValue.increment(bonusXpToAdd),
+                            referralsCount: firebase.firestore.FieldValue.increment(plan.newlyCreditedUids.length),
+                            claimedReferralUids: firebase.firestore.FieldValue.arrayUnion(...plan.newlyCreditedUids, ...plan.syncOnlyUids)
+                        };
+                        if (plan.newlyCreditedDevIds.length > 0) {
+                            updatePayload.claimedReferralDeviceIds = firebase.firestore.FieldValue.arrayUnion(...plan.newlyCreditedDevIds);
+                        }
+                        await myRef.set(updatePayload, { merge: true });
+                        creditedCount = plan.newlyCreditedUids.length;
+                        creditedNames = plan.newlyCreditedNamesLocal;
+                        authoritativeWorkoutXp = (Number(myData.workoutXp) || 0) + bonusXpToAdd;
+                    } else if (plan.syncOnlyUids.length > 0) {
+                        await myRef.set({
+                            claimedReferralUids: firebase.firestore.FieldValue.arrayUnion(...plan.syncOnlyUids)
+                        }, { merge: true }).catch(() => {});
+                    }
+                }
+
+                lastInvitedFriendsDiagnostics = diagnostics;
+
+                if (creditedCount > 0) {
+                    const bonusXpToAdd = creditedCount * 3000;
+                    if (authoritativeWorkoutXp !== null) {
+                        userWorkoutXp = authoritativeWorkoutXp;
+                    } else {
+                        userWorkoutXp = (userWorkoutXp || 0) + bonusXpToAdd;
+                    }
                     try { localStorage.setItem(getWorkoutXpStorageKey(), String(userWorkoutXp)); } catch(e) {}
                     if (typeof updateUI === 'function') updateUI();
-                    if (typeof renderShareSection === 'function' && isShareSectionOpen) renderShareSection();
                     if (typeof showAppToast === 'function') {
-                        const who = newlyCreditedNames.length === 1 ? newlyCreditedNames[0] : `${newlyCreditedNames.length} amici`;
+                        const who = creditedNames.length === 1 ? creditedNames[0] : `${creditedNames.length} amici`;
                         showAppToast(`🎁 +${bonusXpToAdd.toLocaleString()} XP ricevuti per aver invitato ${who}!`, "success");
                     }
-                } else if (syncOnlyUids.length > 0) {
-                    await db.collection("users").doc(myUid).set({
-                        claimedReferralUids: firebase.firestore.FieldValue.arrayUnion(...syncOnlyUids)
-                    }, { merge: true }).catch(() => {});
                 }
+                return { creditedCount, diagnostics };
             } catch (err) {
                 console.warn("[Referral Claim] Errore accredito inviti:", err);
+                return { creditedCount: 0, error: err, diagnostics: lastInvitedFriendsDiagnostics };
             } finally {
                 isClaimingReferralsInFlight = false;
+                if (pendingReferralRescanUid) {
+                    const nextUid = pendingReferralRescanUid;
+                    pendingReferralRescanUid = null;
+                    setTimeout(() => { claimPendingReferralsForInviter(nextUid); }, 250);
+                }
             }
         }
 
-        async function claimPendingReferralsForInviter(myUid) {
-            if (!myUid || typeof db === 'undefined') return;
+        async function claimPendingReferralsForInviter(myUid, showManualFeedback = false) {
+            if (!myUid || typeof db === 'undefined') return { creditedCount: 0 };
+            let snap = null;
             try {
-                const snap = await db.collection("users").where("referredBy", "==", myUid).get();
-                await processInviterReferralSnapshot(myUid, snap);
+                snap = await db.collection("users").where("referredBy", "==", myUid).get();
             } catch (e) {
-                console.warn("[Referral Claim] Query inviti:", e);
+                console.warn("[Referral Claim] Query where('referredBy') fallita, eseguo fallback scansione users:", e);
+                try {
+                    const allSnap = await db.collection("users").get();
+                    const matched = [];
+                    allSnap.forEach(d => {
+                        const data = d.data() || {};
+                        if (data.referredBy === myUid) matched.push(d);
+                    });
+                    snap = matched;
+                } catch (e2) {
+                    console.warn("[Referral Claim] Fallback scansione users fallito:", e2);
+                    if (showManualFeedback && typeof showAppToast === 'function') {
+                        showAppToast("Impossibile verificare gli inviti in questo momento. Riprova tra poco.", "warning");
+                    }
+                    return { creditedCount: 0, error: e2 };
+                }
+            }
+            const res = await processInviterReferralSnapshot(myUid, snap);
+            if (showManualFeedback) {
+                if (res && res.creditedCount > 0) {
+                    // Toast già mostrato da processInviterReferralSnapshot
+                } else if (res && res.error) {
+                    showAppToast("Errore durante il controllo inviti. Riprova tra poco.", "warning");
+                } else {
+                    const blockedCount = (lastInvitedFriendsDiagnostics || []).filter(d => d.status !== 'credited').length;
+                    if (blockedCount > 0) {
+                        showAppToast(`Nessun nuovo bonus accreditabile (${blockedCount} invito rilevato dallo stesso dispositivo).`, "info");
+                    } else {
+                        showAppToast("Inviti aggiornati: nessun nuovo bonus in sospeso.", "info");
+                    }
+                }
+            }
+            return res;
+        }
+
+        async function refreshShareSectionWithFeedback() {
+            if (!currentUser) return;
+            const btn = document.getElementById('btn-refresh-referrals');
+            if (btn) { btn.disabled = true; btn.innerText = '⏳ Verifica...'; }
+            try {
+                await claimPendingReferralsForInviter(currentUser.uid, true);
+                await renderShareSection(true);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = '🔄 Verifica Inviti'; }
             }
         }
+        window.refreshShareSectionWithFeedback = refreshShareSectionWithFeedback;
 
         function startReferralClaimListener(myUid) {
             stopReferralClaimListener();
@@ -19033,10 +19307,14 @@ function getCalisthenicsExpertResponse(query) {
             try {
                 referralClaimUnsubscribe = db.collection("users")
                     .where("referredBy", "==", myUid)
-                    .onSnapshot((snap) => {
-                        processInviterReferralSnapshot(myUid, snap);
+                    .onSnapshot(async (snap) => {
+                        const res = await processInviterReferralSnapshot(myUid, snap);
+                        if (res && res.creditedCount > 0 && typeof renderShareSection === 'function' && isShareSectionOpen) {
+                            renderShareSection(true);
+                        }
                     }, (err) => {
                         console.warn("[Referral Listener]:", err);
+                        claimPendingReferralsForInviter(myUid);
                     });
             } catch (e) {
                 claimPendingReferralsForInviter(myUid);
@@ -19056,7 +19334,7 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         // Rendering contenuti Sezione Condividi
-        function renderShareSection() {
+        async function renderShareSection(skipClaimPass = false) {
             const container = document.getElementById('share-section-body');
             if (!container) return;
 
@@ -19073,15 +19351,52 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             const shareUrl = getShareInviteUrl();
-            if (typeof claimPendingReferralsForInviter === 'function' && !isClaimingReferralsInFlight) {
-                claimPendingReferralsForInviter(currentUser.uid);
+            if (!skipClaimPass && typeof claimPendingReferralsForInviter === 'function') {
+                await claimPendingReferralsForInviter(currentUser.uid).catch(() => {});
             }
 
-            db.collection("users").doc(currentUser.uid).get().then(doc => {
+            try {
+                const doc = await db.collection("users").doc(currentUser.uid).get();
                 const data = (doc.exists ? doc.data() : {}) || {};
                 const claimedLen = Array.isArray(data.claimedReferralUids) ? data.claimedReferralUids.length : 0;
                 const referralsCount = Math.max(data.referralsCount || 0, claimedLen);
                 const totalReferralXp = referralsCount * 3000;
+                const hasAlreadyRedeemedInvite = !!(data.referredBonusProcessed || data.referredBy);
+
+                let invitedListHtml = '';
+                if (Array.isArray(lastInvitedFriendsDiagnostics) && lastInvitedFriendsDiagnostics.length > 0) {
+                    const rowsHtml = lastInvitedFriendsDiagnostics.map(item => {
+                        let statusBadge = '<span style="color:#10b981; font-weight:700;">✅ +3.000 XP</span>';
+                        if (item.status === 'same_device') {
+                            statusBadge = '<span style="color:#f59e0b; font-weight:700;">🛡️ Stesso dispositivo</span>';
+                        } else if (item.status === 'dup_device') {
+                            statusBadge = '<span style="color:#f59e0b; font-weight:700;">🛡️ Dispositivo già usato</span>';
+                        }
+                        return `
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--line-color); font-size:0.78rem;">
+                                <span style="font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👤 ${escapeHtml(item.nickname)}</span>
+                                <span style="flex-shrink:0;">${statusBadge}</span>
+                            </div>
+                        `;
+                    }).join('');
+                    invitedListHtml = `
+                        <div style="margin-bottom:12px;">
+                            <div style="font-size:0.75rem; font-weight:700; color:var(--subtext); margin-bottom:6px;">📋 Stato inviti rilevati (${lastInvitedFriendsDiagnostics.length}):</div>
+                            <div style="display:flex; flex-direction:column; gap:5px; max-height:140px; overflow-y:auto;">${rowsHtml}</div>
+                        </div>
+                    `;
+                }
+
+                const manualCodeBoxHtml = !hasAlreadyRedeemedInvite ? `
+                    <div style="margin-bottom:12px; padding:10px 12px; border-radius:10px; background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.22);">
+                        <div style="font-size:0.78rem; font-weight:700; color:var(--text); margin-bottom:6px;">🎟️ Sei stato invitato da un amico?</div>
+                        <div style="font-size:0.72rem; color:var(--subtext); margin-bottom:8px;">Se il link si è aperto in un browser interno e il bonus non è partito, incolla qui il link o il codice invito del tuo amico:</div>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <input type="text" id="manual-referral-code-input" placeholder="Incolla link o codice invito..." style="flex:1; min-width:0; padding:7px 10px; border-radius:8px; border:1px solid var(--line-color); background:rgba(0,0,0,0.25); color:var(--text); font-size:0.78rem;">
+                            <button type="button" id="btn-apply-manual-ref" class="btn-confirm" onclick="applyManualReferralCodeFromUI()" style="padding:7px 12px; font-size:0.78rem; white-space:nowrap;">Applica</button>
+                        </div>
+                    </div>
+                ` : '';
 
                 container.innerHTML = `
                     <div class="share-card-banner">
@@ -19106,6 +19421,10 @@ function getCalisthenicsExpertResponse(query) {
                                     </button>
                                 </div>
                             </div>
+                            <div style="margin-top:6px; font-size:0.72rem; color:var(--subtext); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                                <span>Codice invito: <code style="color:var(--accent); font-weight:700;">${escapeHtml(currentUser.uid)}</code></span>
+                                <button type="button" id="btn-refresh-referrals" onclick="refreshShareSectionWithFeedback()" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:var(--accent); border-radius:6px; padding:3px 9px; font-size:0.72rem; font-weight:700; cursor:pointer;">🔄 Verifica Inviti</button>
+                            </div>
                         </div>
                     </div>
 
@@ -19120,6 +19439,9 @@ function getCalisthenicsExpertResponse(query) {
                         </div>
                     </div>
 
+                    ${invitedListHtml}
+                    ${manualCodeBoxHtml}
+
                     <div style="background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; padding: 8px 12px; font-size: 0.75rem; color: var(--subtext); display: flex; align-items: flex-start; gap: 8px;">
                         <span style="font-size: 1rem; line-height: 1;">🛡️</span>
                         <span>
@@ -19127,9 +19449,9 @@ function getCalisthenicsExpertResponse(query) {
                         </span>
                     </div>
                 `;
-            }).catch(err => {
+            } catch (err) {
                 console.error("Errore caricamento share section:", err);
-            });
+            }
         }
 
         // Copia link di invito negli appunti (con fallback affidabile iOS/WebView)
@@ -20338,7 +20660,8 @@ function getCalisthenicsExpertResponse(query) {
                 data = await res.json();
             }
 
-            let finalUrl = data.secure_url || data.url;
+            const rawSecureUrl = data.secure_url || data.url;
+            let finalUrl = rawSecureUrl;
 
             // Trasformazioni Cloudinary per garantire foto max 720p e video compatibili lato delivery
             if (finalUrl && typeof finalUrl === 'string') {
@@ -20351,7 +20674,9 @@ function getCalisthenicsExpertResponse(query) {
 
             return {
                 url: finalUrl,
+                rawUrl: rawSecureUrl,
                 publicId: data.public_id,
+                resourceType: data.resource_type || (mediaType === 'audio' ? 'raw' : (mediaType === 'video' ? 'video' : 'image')),
                 duration: data.duration ? Math.round(data.duration) : null,
                 format: data.format,
                 bytes: data.bytes || (fileOrBlob && fileOrBlob.size ? fileOrBlob.size : null)
@@ -20593,6 +20918,7 @@ function getCalisthenicsExpertResponse(query) {
                         text: '',
                         mediaUrl: uploadRes.url,
                         mediaPublicId: uploadRes.publicId || null,
+                        mediaResourceType: uploadRes.resourceType || 'raw',
                         mediaType: 'audio',
                         mediaDuration: recordedDuration,
                         bytes: audioBytes,
@@ -21864,6 +22190,7 @@ function getCalisthenicsExpertResponse(query) {
             if (payload.mediaType) msgDoc.mediaType = payload.mediaType;
             if (payload.mediaDuration) msgDoc.mediaDuration = payload.mediaDuration;
             if (payload.mediaPublicId) msgDoc.mediaPublicId = payload.mediaPublicId;
+            if (payload.mediaResourceType) msgDoc.mediaResourceType = payload.mediaResourceType;
 
             let previewText = msgText;
             if (payload.mediaType === 'audio') {
@@ -21974,6 +22301,7 @@ function getCalisthenicsExpertResponse(query) {
             let mediaType = null;
             let mediaDuration = null;
             let mediaPublicId = null;
+            let mediaResourceType = null;
             const mediaToSend = pendingChatMedia ? { ...pendingChatMedia } : null;
 
             if (input) input.disabled = true;
@@ -22004,6 +22332,7 @@ function getCalisthenicsExpertResponse(query) {
                     mediaType = mediaToSend.type;
                     mediaDuration = uploadRes.duration || null;
                     mediaPublicId = uploadRes.publicId || null;
+                    mediaResourceType = uploadRes.resourceType || (mediaType === 'video' ? 'video' : 'image');
                     mediaBytes = uploadRes.bytes || (mediaToSend.file ? mediaToSend.file.size : 0);
                 }
 
@@ -22013,6 +22342,7 @@ function getCalisthenicsExpertResponse(query) {
                     mediaType,
                     mediaDuration,
                     mediaPublicId,
+                    mediaResourceType,
                     bytes: mediaBytes,
                     fileSize: mediaBytes
                 });
@@ -23286,18 +23616,29 @@ function getCalisthenicsExpertResponse(query) {
                 "Sei sicuro di voler eliminare questo messaggio? L'azione è irreversibile.",
                 "Elimina",
                 true,
-                () => currentMessagesRef().doc(msgId).delete()
-                    .then(() => {
-                        // Chiudi istantaneamente tutte le notifiche della chat corrente
-                        dismissAppNotification(msgId);
-                        dismissAppNotification(convId);
-                        dismissAppNotification();
-                        if (isPrivateThread) {
-                            return refreshConversationPreview(convId);
-                        } else {
-                            dismissAppNotification('general');
-                        }
-                    })
+                async () => {
+                    const msgRef = currentMessagesRef().doc(msgId);
+                    let msgData = (typeof chatMessagesCache !== 'undefined' && chatMessagesCache[msgId]) ? chatMessagesCache[msgId] : null;
+                    if (!msgData) {
+                        try {
+                            const snap = await msgRef.get();
+                            if (snap.exists) msgData = snap.data();
+                        } catch (e) {}
+                    }
+                    await msgRef.delete();
+                    if (msgData && (msgData.mediaUrl || msgData.mediaPublicId) && typeof cleanMediaFromStorage === 'function') {
+                        cleanMediaFromStorage(msgData.mediaUrl, msgData.mediaType, msgData.mediaPublicId || null, msgData.mediaResourceType || '').catch(() => {});
+                    }
+                    // Chiudi istantaneamente tutte le notifiche della chat corrente
+                    dismissAppNotification(msgId);
+                    dismissAppNotification(convId);
+                    dismissAppNotification();
+                    if (isPrivateThread) {
+                        return refreshConversationPreview(convId);
+                    } else {
+                        dismissAppNotification('general');
+                    }
+                }
             );
         }
 
@@ -28863,702 +29204,143 @@ function getCalisthenicsExpertResponse(query) {
             } catch(e) {}
         }
 
-        const _CLOUDINARY_MEDIA_INVENTORY = [
-  {
-    "public_id": "chat_media/cmrvk2j3qsiyqyeclk1z",
-    "bytes": 9530832,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 1280,
-    "height": 720,
-    "created_at": "2026-09-19T12:35:51Z",
-    "display_name": "Video Project 5",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789821351/chat_media/cmrvk2j3qsiyqyeclk1z.mp4"
-  },
-  {
-    "public_id": "chat_media/cxjtwd3i088mbob7klwk",
-    "bytes": 8457543,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 464,
-    "height": 832,
-    "created_at": "2026-09-19T12:38:11Z",
-    "display_name": "WhatsApp Video 2026-09-19 at 12.34.49",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789821491/chat_media/cxjtwd3i088mbob7klwk.mp4"
-  },
-  {
-    "public_id": "chat_media/d6w8wnzprjyrhhv9xpij",
-    "bytes": 16044,
-    "resource_type": "video",
-    "format": "wav",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:09:50Z",
-    "display_name": "test_voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789132190/chat_media/d6w8wnzprjyrhhv9xpij.wav"
-  },
-  {
-    "public_id": "chat_media/dfcd8cjpszgjlqbokray",
-    "bytes": 15909326,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 1280,
-    "height": 720,
-    "created_at": "2026-09-19T12:08:14Z",
-    "display_name": "Video Project 4",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789819694/chat_media/dfcd8cjpszgjlqbokray.mp4"
-  },
-  {
-    "public_id": "chat_media/fuoihi0msx7hq99q8ihk",
-    "bytes": 32135,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:05:09Z",
-    "display_name": "voice_1789131904051",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789131909/chat_media/fuoihi0msx7hq99q8ihk.webm"
-  },
-  {
-    "public_id": "chat_media/g6fyfcew28y77azmcrav",
-    "bytes": 8457543,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 464,
-    "height": 832,
-    "created_at": "2026-09-19T15:00:46Z",
-    "display_name": "WhatsApp Video 2026-09-19 at 12.34.49",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789830046/chat_media/g6fyfcew28y77azmcrav.mp4"
-  },
-  {
-    "public_id": "chat_media/gyvrb6rtelnydpfczk1j",
-    "bytes": 16044,
-    "resource_type": "video",
-    "format": "wav",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:09:51Z",
-    "display_name": "test_voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789132191/chat_media/gyvrb6rtelnydpfczk1j.wav"
-  },
-  {
-    "public_id": "chat_media/ielpjxxlokk0ycvyjxhw",
-    "bytes": 9530832,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 1280,
-    "height": 720,
-    "created_at": "2026-09-19T12:35:07Z",
-    "display_name": "Video Project 5",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789821307/chat_media/ielpjxxlokk0ycvyjxhw.mp4"
-  },
-  {
-    "public_id": "chat_media/inbq4jk3sb9foagt7utl",
-    "bytes": 8457543,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 464,
-    "height": 832,
-    "created_at": "2026-09-19T12:44:48Z",
-    "display_name": "WhatsApp Video 2026-09-19 at 12.34.49",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789821888/chat_media/inbq4jk3sb9foagt7utl.mp4"
-  },
-  {
-    "public_id": "chat_media/j9b6t48baz4ji7ovekyy",
-    "bytes": 152759,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:14:29Z",
-    "display_name": "voice_1789132468148",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789132469/chat_media/j9b6t48baz4ji7ovekyy.webm"
-  },
-  {
-    "public_id": "chat_media/l6dx1i37sh4ievuhjvea",
-    "bytes": 8457543,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 464,
-    "height": 832,
-    "created_at": "2026-09-19T15:10:59Z",
-    "display_name": "WhatsApp Video 2026-09-19 at 12.34.49",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789830659/chat_media/l6dx1i37sh4ievuhjvea.mp4"
-  },
-  {
-    "public_id": "chat_media/lhgn2qy9rjc0o3p6mlyq",
-    "bytes": 1649218,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 746,
-    "height": 560,
-    "created_at": "2026-09-11T13:35:06Z",
-    "display_name": "Joy_560p",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789133706/chat_media/lhgn2qy9rjc0o3p6mlyq.webm"
-  },
-  {
-    "public_id": "chat_media/lwnrqkwpoq0mn37sm3nn",
-    "bytes": 9530832,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 1280,
-    "height": 720,
-    "created_at": "2026-09-19T12:34:57Z",
-    "display_name": "Video Project 5",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789821297/chat_media/lwnrqkwpoq0mn37sm3nn.mp4"
-  },
-  {
-    "public_id": "chat_media/mgiarji7wzlwemfidg4v",
-    "bytes": 8457543,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 464,
-    "height": 832,
-    "created_at": "2026-09-19T12:38:01Z",
-    "display_name": "WhatsApp Video 2026-09-19 at 12.34.49",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789821481/chat_media/mgiarji7wzlwemfidg4v.mp4"
-  },
-  {
-    "public_id": "chat_media/n3kf0klkdxqdunqaban9",
-    "bytes": 1665176,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 746,
-    "height": 560,
-    "created_at": "2026-09-11T13:37:45Z",
-    "display_name": "Joy_560p",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789133865/chat_media/n3kf0klkdxqdunqaban9.webm"
-  },
-  {
-    "public_id": "chat_media/n4rlhpnsdcmjxabsvvok",
-    "bytes": 16044,
-    "resource_type": "video",
-    "format": "wav",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:09:52Z",
-    "display_name": "test_voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789132192/chat_media/n4rlhpnsdcmjxabsvvok.wav"
-  },
-  {
-    "public_id": "chat_media/ni8ylavrbmwnnhypc8y5",
-    "bytes": 252676,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 560,
-    "height": 996,
-    "created_at": "2026-09-11T13:32:37Z",
-    "display_name": "IMG_2164_560p",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789133557/chat_media/ni8ylavrbmwnnhypc8y5.webm"
-  },
-  {
-    "public_id": "chat_media/nmrdxadadyur4sby1zne",
-    "bytes": 20511,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T12:24:31Z",
-    "display_name": "voice_1789129470987",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789129471/chat_media/nmrdxadadyur4sby1zne.webm"
-  },
-  {
-    "public_id": "chat_media/qn8xrzbbhjps9vktw6ud",
-    "bytes": 15909326,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 1280,
-    "height": 720,
-    "created_at": "2026-09-19T12:07:40Z",
-    "display_name": "Video Project 4",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789819660/chat_media/qn8xrzbbhjps9vktw6ud.mp4"
-  },
-  {
-    "public_id": "chat_media/s5fbpyu4lrpiwy3et4dx",
-    "bytes": 66001,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:14:43Z",
-    "display_name": "voice_1789132482439",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789132483/chat_media/s5fbpyu4lrpiwy3et4dx.webm"
-  },
-  {
-    "public_id": "chat_media/soj5jlbhvzetwj65gowi",
-    "bytes": 16044,
-    "resource_type": "video",
-    "format": "wav",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:09:53Z",
-    "display_name": "test_voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789132193/chat_media/soj5jlbhvzetwj65gowi.wav"
-  },
-  {
-    "public_id": "chat_media/ttu4povpvj2m12f6svq2",
-    "bytes": 62177,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T12:23:02Z",
-    "display_name": "voice_1789129382020",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789129382/chat_media/ttu4povpvj2m12f6svq2.webm"
-  },
-  {
-    "public_id": "chat_media/uqdbqw2sqbiy3ktbtrel",
-    "bytes": 16044,
-    "resource_type": "video",
-    "format": "wav",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:09:53Z",
-    "display_name": "test_voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789132193/chat_media/uqdbqw2sqbiy3ktbtrel.wav"
-  },
-  {
-    "public_id": "chat_media/w5zzwoqpvedtylfpzcwu",
-    "bytes": 36015,
-    "resource_type": "video",
-    "format": "webm",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:05:20Z",
-    "display_name": "voice_1789131919225",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789131920/chat_media/w5zzwoqpvedtylfpzcwu.webm"
-  },
-  {
-    "public_id": "chat_media/wyc6rwpy8ztqwqxxnh48",
-    "bytes": 4807344,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 1280,
-    "height": 720,
-    "created_at": "2026-09-20T09:56:13Z",
-    "display_name": "Video Project 4_30fps_720p",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789898173/chat_media/wyc6rwpy8ztqwqxxnh48.mp4"
-  },
-  {
-    "public_id": "chat_media/xojywhukvpzr46kfqsqd",
-    "bytes": 16044,
-    "resource_type": "video",
-    "format": "wav",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:09:54Z",
-    "display_name": "test_voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789132194/chat_media/xojywhukvpzr46kfqsqd.wav"
-  },
-  {
-    "public_id": "chat_media/yqx2fgvzb0wees112w6u",
-    "bytes": 1644,
-    "resource_type": "video",
-    "format": "wav",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T12:31:15Z",
-    "display_name": "voice_test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789129875/chat_media/yqx2fgvzb0wees112w6u.wav"
-  },
-  {
-    "public_id": "chat_media/yzqimgv11jsqe1tsprfp",
-    "bytes": 8457543,
-    "resource_type": "video",
-    "format": "mp4",
-    "width": 464,
-    "height": 832,
-    "created_at": "2026-09-19T15:11:50Z",
-    "display_name": "WhatsApp Video 2026-09-19 at 12.34.49",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/video/upload/v1789830710/chat_media/yzqimgv11jsqe1tsprfp.mp4"
-  },
-  {
-    "public_id": "chat_media/ld0ad3sp7t1zg9rhpkhm",
-    "bytes": 8306,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 244,
-    "height": 148,
-    "created_at": "2026-09-11T12:19:20Z",
-    "display_name": "download",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789129160/chat_media/ld0ad3sp7t1zg9rhpkhm.jpg"
-  },
-  {
-    "public_id": "chat_media/ldpmvjyonulk5jnlh3jl",
-    "bytes": 70,
-    "resource_type": "image",
-    "format": "png",
-    "width": 1,
-    "height": 1,
-    "created_at": "2026-09-11T12:23:18Z",
-    "display_name": "test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789129398/chat_media/ldpmvjyonulk5jnlh3jl.png"
-  },
-  {
-    "public_id": "chat_media/ltzbuibvvs5flrnoh0qp",
-    "bytes": 27268,
-    "resource_type": "image",
-    "format": "webp",
-    "width": 681,
-    "height": 450,
-    "created_at": "2026-09-19T10:20:17Z",
-    "display_name": "images",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789813217/chat_media/ltzbuibvvs5flrnoh0qp.webp"
-  },
-  {
-    "public_id": "chat_media/odsrffeqwft1l9dz6vnv",
-    "bytes": 136592,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 720,
-    "height": 960,
-    "created_at": "2026-09-11T13:33:03Z",
-    "display_name": "image",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789133583/chat_media/odsrffeqwft1l9dz6vnv.jpg"
-  },
-  {
-    "public_id": "chat_media/qdlkpotn6gflzzeazi9j",
-    "bytes": 8306,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 244,
-    "height": 148,
-    "created_at": "2026-09-11T13:02:22Z",
-    "display_name": "download",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789131742/chat_media/qdlkpotn6gflzzeazi9j.jpg"
-  },
-  {
-    "public_id": "chat_media/qj1b13wgqatyfuzmohjm",
-    "bytes": 83980,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 720,
-    "height": 1018,
-    "created_at": "2026-09-11T18:14:27Z",
-    "display_name": "Poster io non mando la mia vita in fumo (4)",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789150467/chat_media/qj1b13wgqatyfuzmohjm.jpg"
-  },
-  {
-    "public_id": "chat_media/ro3q3mmhyggrjmuybhcj",
-    "bytes": 98223,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 591,
-    "height": 1280,
-    "created_at": "2026-09-16T16:05:35Z",
-    "display_name": "IMG_2259",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789574735/chat_media/ro3q3mmhyggrjmuybhcj.jpg"
-  },
-  {
-    "public_id": "chat_media/rtiomne6stm78xylxyzi",
-    "bytes": 59820,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 512,
-    "height": 512,
-    "created_at": "2026-09-11T12:55:55Z",
-    "display_name": "favicon",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789131355/chat_media/rtiomne6stm78xylxyzi.jpg"
-  },
-  {
-    "public_id": "chat_media/tyxxcqpgkirb3spl7sjm",
-    "bytes": 81496,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 720,
-    "height": 960,
-    "created_at": "2026-09-11T15:35:28Z",
-    "display_name": "image",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789140928/chat_media/tyxxcqpgkirb3spl7sjm.jpg"
-  },
-  {
-    "public_id": "chat_media/uztzivk6tgqksud0chdp",
-    "bytes": 15275,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 448,
-    "height": 446,
-    "created_at": "2026-09-19T10:19:57Z",
-    "display_name": "images",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789813197/chat_media/uztzivk6tgqksud0chdp.jpg"
-  },
-  {
-    "public_id": "chat_media/wkl6ryogs0d9tu6iigpg",
-    "bytes": 56605,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 512,
-    "height": 512,
-    "created_at": "2026-09-16T16:05:15Z",
-    "display_name": "favicon",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789574715/chat_media/wkl6ryogs0d9tu6iigpg.jpg"
-  },
-  {
-    "public_id": "chat_media/z5cjttwd1bkoqyevxxqu",
-    "bytes": 59820,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 512,
-    "height": 512,
-    "created_at": "2026-09-11T12:56:15Z",
-    "display_name": "favicon",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789131375/chat_media/z5cjttwd1bkoqyevxxqu.jpg"
-  },
-  {
-    "public_id": "chat_media/zud5lixka84bzfrmewkw",
-    "bytes": 59820,
-    "resource_type": "image",
-    "format": "jpg",
-    "width": 512,
-    "height": 512,
-    "created_at": "2026-09-11T12:48:00Z",
-    "display_name": "favicon",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/image/upload/v1789130880/chat_media/zud5lixka84bzfrmewkw.jpg"
-  },
-  {
-    "public_id": "chat_media/disw3l8v44fscfhvws6e.wav",
-    "bytes": 16044,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:09:52Z",
-    "display_name": "test_voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132192/chat_media/disw3l8v44fscfhvws6e.wav"
-  },
-  {
-    "public_id": "chat_media/exhtkesuzyicytdicqeg.webm",
-    "bytes": 23,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:22Z",
-    "display_name": "voice_test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132222/chat_media/exhtkesuzyicytdicqeg.webm"
-  },
-  {
-    "public_id": "chat_media/kusscrokwbhj5qz30g6q.mp4",
-    "bytes": 22,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:19Z",
-    "display_name": "voice_test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132219/chat_media/kusscrokwbhj5qz30g6q.mp4"
-  },
-  {
-    "public_id": "chat_media/mbbm0vcijortrb99xq1d.ogg",
-    "bytes": 22,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:25Z",
-    "display_name": "voice_test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132225/chat_media/mbbm0vcijortrb99xq1d.ogg"
-  },
-  {
-    "public_id": "chat_media/melrveime3ubnxtdne5k.mp3",
-    "bytes": 22,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:24Z",
-    "display_name": "voice_test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132224/chat_media/melrveime3ubnxtdne5k.mp3"
-  },
-  {
-    "public_id": "chat_media/qjth19zkqyrdvqmqr1kp.webm",
-    "bytes": 22,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:23Z",
-    "display_name": "voice_test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132223/chat_media/qjth19zkqyrdvqmqr1kp.webm"
-  },
-  {
-    "public_id": "chat_media/test_tone_1789133019385.wav",
-    "bytes": 16044,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:23:40Z",
-    "display_name": "test_tone",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789133020/chat_media/test_tone_1789133019385.wav"
-  },
-  {
-    "public_id": "chat_media/vfydlevcyg7wkjebjuvo.m4a",
-    "bytes": 22,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:20Z",
-    "display_name": "voice_test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132220/chat_media/vfydlevcyg7wkjebjuvo.m4a"
-  },
-  {
-    "public_id": "chat_media/voice_1789132233830.webm",
-    "bytes": 18,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:34Z",
-    "display_name": "voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132234/chat_media/voice_1789132233830.webm"
-  },
-  {
-    "public_id": "chat_media/voice_1789132238931_webm.webm",
-    "bytes": 29,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:39Z",
-    "display_name": "voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132239/chat_media/voice_1789132238931_webm.webm"
-  },
-  {
-    "public_id": "chat_media/voice_1789132239835_mp4.mp4",
-    "bytes": 29,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:40Z",
-    "display_name": "voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132240/chat_media/voice_1789132239835_mp4.mp4"
-  },
-  {
-    "public_id": "chat_media/voice_1789132240499_m4a.m4a",
-    "bytes": 29,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:40Z",
-    "display_name": "voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132240/chat_media/voice_1789132240499_m4a.m4a"
-  },
-  {
-    "public_id": "chat_media/voice_1789132241394_mp3.mp3",
-    "bytes": 29,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:41Z",
-    "display_name": "voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132241/chat_media/voice_1789132241394_mp3.mp3"
-  },
-  {
-    "public_id": "chat_media/voice_1789132242219_ogg.ogg",
-    "bytes": 29,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:42Z",
-    "display_name": "voice",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132242/chat_media/voice_1789132242219_ogg.ogg"
-  },
-  {
-    "public_id": "chat_media/voice_1789132681171.webm",
-    "bytes": 76366,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:18:01Z",
-    "display_name": "voice_1789132681171",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132681/chat_media/voice_1789132681171.webm"
-  },
-  {
-    "public_id": "chat_media/voice_1789133002948.webm",
-    "bytes": 22,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:23:23Z",
-    "display_name": "voice_1789133002948",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789133003/chat_media/voice_1789133002948.webm"
-  },
-  {
-    "public_id": "chat_media/voice_1789133003982.m4a",
-    "bytes": 21,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:23:24Z",
-    "display_name": "voice_1789133003982",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789133004/chat_media/voice_1789133003982.m4a"
-  },
-  {
-    "public_id": "chat_media/voice_1789133004641.webm",
-    "bytes": 16,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:23:25Z",
-    "display_name": "voice_1789133004641",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789133005/chat_media/voice_1789133004641.webm"
-  },
-  {
-    "public_id": "chat_media/voice_1789133443964.wav",
-    "bytes": 155964,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:30:44Z",
-    "display_name": "voice_1789133443964",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789133444/chat_media/voice_1789133443964.wav"
-  },
-  {
-    "public_id": "chat_media/voice_1789133464693.wav",
-    "bytes": 130684,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:31:05Z",
-    "display_name": "voice_1789133464693",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789133465/chat_media/voice_1789133464693.wav"
-  },
-  {
-    "public_id": "chat_media/voice_1789140730603.wav",
-    "bytes": 213244,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T15:32:11Z",
-    "display_name": "voice_1789140730603",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789140731/chat_media/voice_1789140730603.wav"
-  },
-  {
-    "public_id": "chat_media/xrwnzgv9qqzqz31ltehd.aac",
-    "bytes": 22,
-    "resource_type": "raw",
-    "format": "",
-    "width": 0,
-    "height": 0,
-    "created_at": "2026-09-11T13:10:21Z",
-    "display_name": "voice_test",
-    "secure_url": "https://res.cloudinary.com/lk7buyra/raw/upload/v1789132221/chat_media/xrwnzgv9qqzqz31ltehd.aac"
-  }
-];
+        const _CLOUDINARY_MEDIA_INVENTORY = []; // Inventario statico obsoleto rimosso: i dati arrivano in tempo reale da Firestore + Bridge Live Cloudinary
 
+
+        // ====================================================================
+        // CLOUDINARY LIVE BRIDGE (CLOUDFLARE WORKER) + ELIMINAZIONE VERIFICATA
+        // ====================================================================
+        let _syncedCloudinaryBridgeUrl = null;
+        let liveCloudinaryUsage = null;       // Dati reali da GET /usage (Admin API via Bridge)
+        let liveCloudinaryResources = [];     // Lista reale asset da GET /resources (Admin API via Bridge)
+        let cachedStorageOrphans = [];        // Asset presenti su Cloudinary ma non più in Firestore
+
+        function getCloudinaryBridgeUrl() {
+            const raw = _syncedCloudinaryBridgeUrl || localStorage.getItem('calisthenics_cloudinary_bridge_url') || '';
+            return raw.trim().replace(/\/+$/, '');
+        }
+
+        async function loadCloudinaryBridgeUrlFromCloud() {
+            if (typeof db === 'undefined' || !db) return getCloudinaryBridgeUrl();
+            try {
+                const doc = await db.collection("appConfig").doc("cloudinaryBridge").get();
+                if (doc.exists) {
+                    const data = doc.data() || {};
+                    const url = (data.url || '').trim().replace(/\/+$/, '');
+                    _syncedCloudinaryBridgeUrl = url;
+                    try {
+                        if (url) localStorage.setItem('calisthenics_cloudinary_bridge_url', url);
+                        else localStorage.removeItem('calisthenics_cloudinary_bridge_url');
+                    } catch(e) {}
+                    return url;
+                }
+            } catch (e) {}
+            return getCloudinaryBridgeUrl();
+        }
+
+        async function saveCloudinaryBridgeUrl(url) {
+            const clean = (url || '').trim().replace(/\/+$/, '');
+            if (clean && !/^https?:\/\//i.test(clean)) {
+                showAppToast("Inserisci un URL valido che inizi con https://", "warning");
+                return false;
+            }
+            _syncedCloudinaryBridgeUrl = clean;
+            try {
+                if (clean) localStorage.setItem('calisthenics_cloudinary_bridge_url', clean);
+                else localStorage.removeItem('calisthenics_cloudinary_bridge_url');
+            } catch (e) {}
+            if (typeof db !== 'undefined' && db && currentUser && typeof isSuperAdminUser === 'function' && isSuperAdminUser(currentUser)) {
+                try {
+                    await db.collection("appConfig").doc("cloudinaryBridge").set({
+                        url: clean,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                } catch (e) {}
+            }
+            return true;
+        }
+
+        async function getFounderAuthHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            try {
+                const u = (typeof auth !== 'undefined' && auth && auth.currentUser) ? auth.currentUser : currentUser;
+                if (u && typeof u.getIdToken === 'function') {
+                    const token = await u.getIdToken();
+                    if (token) headers['Authorization'] = 'Bearer ' + token;
+                }
+            } catch (e) {}
+            return headers;
+        }
+
+        async function fetchLiveCloudinaryUsage() {
+            const bridge = getCloudinaryBridgeUrl();
+            if (!bridge) {
+                liveCloudinaryUsage = null;
+                return null;
+            }
+            try {
+                const headers = await getFounderAuthHeaders();
+                const resp = await fetch(`${bridge}/usage`, { method: 'GET', headers });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                if (data && (data.storage || data.credits || data.plan)) {
+                    liveCloudinaryUsage = {
+                        ...data,
+                        fetchedAt: Date.now()
+                    };
+                    return liveCloudinaryUsage;
+                }
+            } catch (err) {
+                console.warn('[Cloudinary Bridge /usage]:', err);
+            }
+            return null;
+        }
+
+        async function fetchLiveCloudinaryResources() {
+            const bridge = getCloudinaryBridgeUrl();
+            if (!bridge) {
+                liveCloudinaryResources = [];
+                return [];
+            }
+            try {
+                const headers = await getFounderAuthHeaders();
+                const resp = await fetch(`${bridge}/resources`, { method: 'GET', headers });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                const list = Array.isArray(data && data.resources) ? data.resources : (Array.isArray(data) ? data : []);
+                liveCloudinaryResources = list;
+                return list;
+            } catch (err) {
+                console.warn('[Cloudinary Bridge /resources]:', err);
+            }
+            return [];
+        }
+
+        async function saveCloudinaryBridgeFromUI() {
+            const inp = document.getElementById('cld-bridge-url-input');
+            const url = inp ? inp.value.trim() : '';
+            const ok = await saveCloudinaryBridgeUrl(url);
+            if (!ok) return;
+            if (!url) {
+                liveCloudinaryUsage = null;
+                liveCloudinaryResources = [];
+                cachedStorageOrphans = [];
+                showAppToast("Bridge Cloudinary scollegato. Attiva modalità Firestore + Probe Diretto.", "info");
+                await loadAdminStorageData(true);
+                renderAdminPanel();
+                return;
+            }
+            showAppToast("🔌 Verifica connessione con il Bridge Cloudinary in corso...", "info");
+            const usage = await fetchLiveCloudinaryUsage();
+            if (usage) {
+                showAppToast("🟢 Bridge Cloudinary collegato! Dati reali e eliminazione server-side attivi.", "success");
+                await loadAdminStorageData(true);
+                renderAdminPanel();
+            } else {
+                showAppToast("⚠️ URL salvato, ma il Bridge non ha risposto correttamente. Controlla che il Worker sia online e configurato.", "warning");
+            }
+        }
+        window.saveCloudinaryBridgeFromUI = saveCloudinaryBridgeFromUI;
 
         function setCloudinaryCredentials(apiKey, apiSecret) {
             if (apiKey !== undefined) localStorage.setItem('calisthenics_cloudinary_api_key', (apiKey || '').trim());
@@ -29575,7 +29357,10 @@ function getCalisthenicsExpertResponse(query) {
         function updateCloudinaryConfigUI() {
             const badge = document.getElementById('cld-keys-status-badge');
             if (badge) {
-                badge.innerHTML = '<span style="font-size:0.75rem; font-weight:800; color:#10b981; background:rgba(16,185,129,0.15); border:1px solid #10b981; padding:3px 8px; border-radius:6px;">🟢 API Cloudinary Connessa (Eliminazione Server Attiva)</span>';
+                const hasBridge = !!getCloudinaryBridgeUrl();
+                badge.innerHTML = hasBridge
+                    ? '<span style="font-size:0.75rem; font-weight:800; color:#10b981; background:rgba(16,185,129,0.15); border:1px solid #10b981; padding:3px 8px; border-radius:6px;">🟢 Bridge Live Cloudinary Attivo (Admin API Reale)</span>'
+                    : '<span style="font-size:0.75rem; font-weight:800; color:#f59e0b; background:rgba(245,158,11,0.15); border:1px solid #f59e0b; padding:3px 8px; border-radius:6px;">🟡 Modalità Diretta (Collega Bridge per dati reali 100%)</span>';
             }
         }
 
@@ -29583,6 +29368,29 @@ function getCalisthenicsExpertResponse(query) {
             const enc = new TextEncoder();
             const buf = await crypto.subtle.digest('SHA-1', enc.encode(str));
             return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Identifica SOLO veri segmenti di trasformazione Cloudinary (evita di tagliare cartelle come ai_verifications/ o ch_media/)
+        const _CLD_TRANSFORM_PREFIX_RE = /^(?:c|w|h|q|f|vc|ac|so|eo|fl|g|t|b|e|l|u|a|r|dpr|ar|bo|co|du|fps|br|sp|pg|dn|cs|dl|o|x|y|z|if|af|vs|ki|al)_/;
+        function isCloudinaryTransformSegment(seg) {
+            if (!seg) return false;
+            if (/^v\d+$/.test(seg)) return true;
+            const tokens = seg.split(',');
+            return tokens.length > 0 && tokens.every(tok => _CLD_TRANSFORM_PREFIX_RE.test(tok));
+        }
+
+        // Restituisce l'URL originale SENZA trasformazioni (c_limit/f_mp4/ecc.) così il probe HEAD legge i byte REALI salvati su Cloudinary
+        function getUntransformedCloudinaryUrl(url) {
+            if (!url || typeof url !== 'string' || !url.includes('cloudinary.com')) return url;
+            const [basePart] = url.split('?');
+            const m = basePart.match(/^(https?:\/\/[^/]+\/[^/]+\/(?:image|video|raw)\/upload\/)(.+)$/i);
+            if (!m) return basePart;
+            const prefix = m[1];
+            const parts = m[2].split('/').filter(Boolean);
+            while (parts.length > 1 && !/^v\d+$/.test(parts[0]) && isCloudinaryTransformSegment(parts[0])) {
+                parts.shift();
+            }
+            return prefix + parts.join('/');
         }
 
         function submitCloudinaryDestroyForm(actionUrl, params) {
@@ -29614,29 +29422,70 @@ function getCalisthenicsExpertResponse(query) {
             }, 6000);
         }
 
+        async function verifyCloudinaryAssetGone(mediaUrl) {
+            if (!mediaUrl || !mediaUrl.includes('cloudinary.com')) return false;
+            try {
+                const rawUrl = getUntransformedCloudinaryUrl(mediaUrl);
+                const sep = rawUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${rawUrl}${sep}_cb=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+                return (res.status === 404 || res.status === 410);
+            } catch (e) {
+                return false;
+            }
+        }
+
         async function deleteAssetFromCloudinary(publicId, resourceType, mediaUrl) {
             const mLower = (mediaUrl || '').toLowerCase();
             const typeLower = (resourceType || '').toLowerCase();
             let rType = 'image';
-            if (typeLower === 'raw' || typeLower === 'audio' || mLower.includes('/raw/upload/') || mLower.includes('voice_') || /\.(wav|ogg|m4a|mp3|aac)(\?.*)?$/i.test(mLower)) {
+            if (typeLower === 'raw' || mLower.includes('/raw/upload/')) {
                 rType = 'raw';
-            } else if (typeLower === 'video' || mLower.includes('/video/upload/') || /\.(mp4|webm|mov|mkv|3gp|m4v)(\?.*)?$/i.test(mLower)) {
+            } else if (typeLower === 'video' || mLower.includes('/video/upload/')) {
+                rType = 'video';
+            } else if (typeLower === 'audio' || mLower.includes('voice_') || /\.(wav|ogg|m4a|mp3|aac)(\?.*)?$/i.test(mLower)) {
+                rType = mLower.includes('/video/upload/') ? 'video' : 'raw';
+            } else if (/\.(mp4|webm|mov|mkv|3gp|m4v)(\?.*)?$/i.test(mLower)) {
                 rType = 'video';
             }
 
             if (!publicId && mediaUrl) {
                 publicId = extractCloudinaryPublicId(mediaUrl, rType);
             }
-            if (!publicId) return { success: false, reason: 'Nessun publicId trovato' };
+            if (!publicId) return { success: false, verified: false, reason: 'Nessun publicId trovato' };
 
-            markCloudinaryAssetDeleted(publicId);
+            // PRIORITÀ 1: Eliminazione Server-Side tramite Bridge Cloudflare Worker (100% garantita, zero CORS!)
+            const bridgeUrl = getCloudinaryBridgeUrl();
+            if (bridgeUrl) {
+                try {
+                    const headers = await getFounderAuthHeaders();
+                    const bResp = await fetch(`${bridgeUrl}/delete`, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify({
+                            public_id: publicId,
+                            resource_type: rType,
+                            media_url: mediaUrl || ''
+                        })
+                    });
+                    const bData = await bResp.json().catch(() => ({}));
+                    if (bResp.ok && (bData.result === 'ok' || bData.result === 'not found' || bData.success === true)) {
+                        markCloudinaryAssetDeleted(publicId);
+                        console.log(`[Cloudinary Bridge Delete] (${rType}) ${publicId} ->`, bData.result || 'ok');
+                        return { success: true, verified: true, viaBridge: true, result: bData.result || 'ok' };
+                    }
+                    console.warn('[Cloudinary Bridge Delete] Risposta non confermata:', bResp.status, bData);
+                } catch (bErr) {
+                    console.warn('[Cloudinary Bridge Delete] Errore connessione bridge, tento fallback diretto:', bErr);
+                }
+            }
 
+            // PRIORITÀ 2: Chiamata firmata diretta a Upload API /destroy
             const apiKey = getCloudinaryApiKey();
             const apiSecret = getCloudinaryApiSecret();
 
             if (!apiKey || !apiSecret) {
-                console.warn('[Cloudinary Delete] Chiavi API non configurate: rimosso dal database locale.');
-                return { success: false, reason: 'missing_keys' };
+                console.warn('[Cloudinary Delete] Chiavi API non configurate.');
+                return { success: false, verified: false, reason: 'missing_keys' };
             }
 
             const attemptDestroy = async (targetType, targetPubId) => {
@@ -29654,20 +29503,15 @@ function getCalisthenicsExpertResponse(query) {
 
                 const resp = await fetch(destroyUrl, { method: 'POST', body: params });
                 const data = await resp.json().catch(() => ({}));
-                return { ok: resp.ok, result: data && data.result, data, destroyUrl, paramsObj: {
-                    public_id: targetPubId,
-                    timestamp: String(timestamp),
-                    api_key: apiKey,
-                    signature: signature,
-                    invalidate: 'true'
-                }};
+                return { ok: resp.ok, status: resp.status, result: data && data.result, data };
             };
 
             try {
                 const firstTry = await attemptDestroy(rType, publicId);
                 console.log(`[Cloudinary Destroy] (${rType}) ${publicId} ->`, firstTry.result || firstTry.data);
                 if (firstTry.result === 'ok') {
-                    return { success: true, result: 'ok' };
+                    markCloudinaryAssetDeleted(publicId);
+                    return { success: true, verified: true, result: 'ok' };
                 }
 
                 // Se 'not found', ritenta sugli altri resource_type (gestendo l'estensione per 'raw')
@@ -29677,17 +29521,22 @@ function getCalisthenicsExpertResponse(query) {
                         const altPubId = mediaUrl ? (extractCloudinaryPublicId(mediaUrl, altT) || publicId) : publicId;
                         const altRes = await attemptDestroy(altT, altPubId).catch(() => null);
                         if (altRes && altRes.result === 'ok') {
+                            markCloudinaryAssetDeleted(publicId);
+                            markCloudinaryAssetDeleted(altPubId);
                             console.log(`[Cloudinary Destroy] Rimosso via tipo alternativo (${altT}): ${altPubId}`);
-                            return { success: true, result: 'ok' };
+                            return { success: true, verified: true, result: 'ok' };
                         }
                     }
-                    // Già eliminato su Cloudinary
-                    return { success: true, result: 'not found' };
+                    // Conferma tramite HEAD che il file non esista più su Cloudinary
+                    const gone = await verifyCloudinaryAssetGone(mediaUrl);
+                    if (gone) markCloudinaryAssetDeleted(publicId);
+                    return { success: gone, verified: gone, result: gone ? 'not found' : 'mismatch_public_id' };
                 }
 
-                return { success: firstTry.ok, result: firstTry.result };
+                return { success: false, verified: false, result: firstTry.result || `http_${firstTry.status}` };
             } catch (err) {
-                console.warn('[Cloudinary Destroy] Fetch bloccata/errore di rete, attivo fallback iframe dedicato:', err);
+                // PRIORITÀ 3: Fallback iframe POST + verifica REALE via HEAD 404 (non mente mai!)
+                console.warn('[Cloudinary Destroy] Fetch bloccata da CORS/rete, tento POST iframe + verifica HEAD:', err);
                 try {
                     const timestamp = Math.floor(Date.now() / 1000);
                     const strToSign = `invalidate=true&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
@@ -29700,31 +29549,43 @@ function getCalisthenicsExpertResponse(query) {
                         signature: signature,
                         invalidate: 'true'
                     });
-                    return { success: true, viaFallback: true };
+                    await new Promise(r => setTimeout(r, 1300));
+                    const confirmedGone = await verifyCloudinaryAssetGone(mediaUrl);
+                    if (confirmedGone) {
+                        markCloudinaryAssetDeleted(publicId);
+                        return { success: true, verified: true, viaFallback: true, result: 'verified_404' };
+                    }
+                    return { success: false, verified: false, viaFallback: true, result: 'cors_unverified' };
                 } catch (fbErr) {
-                    return { success: false, error: fbErr };
+                    return { success: false, verified: false, error: fbErr, result: 'fallback_error' };
                 }
             }
         }
 
-        async function cleanMediaFromStorage(mediaUrl, mediaType, knownPublicId = null) {
-            if (!mediaUrl && !knownPublicId) return;
+        async function cleanMediaFromStorage(mediaUrl, mediaType, knownPublicId = null, knownResourceType = '') {
+            if (!mediaUrl && !knownPublicId) return { success: true, verified: true, skipped: true };
             try {
                 if (mediaUrl && mediaUrl.startsWith('blob:')) {
                     try { URL.revokeObjectURL(mediaUrl); } catch(e) {}
+                    return { success: true, verified: true, localOnly: true };
+                }
+                if (mediaUrl && mediaUrl.startsWith('data:')) {
+                    return { success: true, verified: true, localOnly: true };
                 }
                 if (knownPublicId || (mediaUrl && mediaUrl.includes('cloudinary.com'))) {
                     const mLower = (mediaUrl || '').toLowerCase();
-                    const inferredType = (mediaType === 'audio' || mLower.includes('/raw/upload/')) ? 'raw'
-                        : ((mediaType === 'video' || mLower.includes('/video/upload/')) ? 'video' : 'image');
+                    const inferredType = knownResourceType || ((mediaType === 'audio' || mLower.includes('/raw/upload/'))
+                        ? (mLower.includes('/video/upload/') ? 'video' : 'raw')
+                        : ((mediaType === 'video' || mLower.includes('/video/upload/')) ? 'video' : 'image'));
                     const pubId = knownPublicId || extractCloudinaryPublicId(mediaUrl, inferredType);
                     if (pubId) {
-                        markCloudinaryAssetDeleted(pubId);
-                        await deleteAssetFromCloudinary(pubId, inferredType, mediaUrl);
+                        return await deleteAssetFromCloudinary(pubId, inferredType, mediaUrl);
                     }
                 }
+                return { success: false, verified: false, reason: 'not_cloudinary' };
             } catch(e) {
                 console.warn('[Storage Cleanup Error]:', e);
+                return { success: false, verified: false, error: e };
             }
         }
 
@@ -29737,8 +29598,8 @@ function getCalisthenicsExpertResponse(query) {
                 const isRaw = resourceType === 'raw' || clean.includes('/raw/upload/');
                 let pathAfterUpload = clean.substring(uploadIdx + 8);
                 const parts = pathAfterUpload.split('/').filter(Boolean);
-                // Rimuove solo trasformazioni (es. f_mp4,vc_h264 / c_limit,w_1280) e numero versione (/^v\d+$/)
-                while (parts.length > 1 && (/^v\d+$/.test(parts[0]) || parts[0].includes(',') || /^[a-z]{1,3}_/.test(parts[0]))) {
+                // Rimuove SOLO vere trasformazioni Cloudinary e versione (/^v\d+$/), preservando sempre le cartelle (es. chat_media/, ai_verifications/)
+                while (parts.length > 1 && isCloudinaryTransformSegment(parts[0])) {
                     parts.shift();
                 }
                 pathAfterUpload = parts.join('/');
@@ -29831,7 +29692,7 @@ function getCalisthenicsExpertResponse(query) {
                 container.innerHTML = html;
                 loadAdminUsersList();
             } else if (adminActiveTab === 'storage') {
-                html += renderAdminStorageSectionHtml();
+                html += `<div id="admin-storage-root-wrap">${renderAdminStorageSectionHtml()}</div>`;
                 container.innerHTML = html;
                 loadAdminStorageData();
             }
@@ -29978,29 +29839,36 @@ function getCalisthenicsExpertResponse(query) {
             hydrateAdminVideoPlayers(listEl);
         }
 
-        function adminDeleteVerification(vId) {
+        async function adminDeleteVerification(vId) {
             if (!isSuperAdminUser(currentUser)) {
                 showAppToast("Permesso negato: solo il Founder (Occhionero) può eliminare le verifiche.", "error");
                 return;
             }
-            if (!confirm("Vuoi eliminare definitivamente questa richiesta e il relativo video dal registro verifiche e dallo storage?")) return;
+            if (!confirm("Vuoi eliminare definitivamente questa richiesta e il relativo video dal registro verifiche e da Cloudinary?")) return;
 
-            const docRef = db.collection("aiVerifications").doc(vId);
-            docRef.get().then(docSnap => {
+            try {
+                const docRef = db.collection("aiVerifications").doc(vId);
+                const docSnap = await docRef.get();
                 const data = docSnap.exists ? docSnap.data() : null;
-                return docRef.delete().then(() => {
-                    if (data && data.mediaUrl) {
-                        cleanMediaFromStorage(data.mediaUrl, data.mediaType);
-                    }
-                    cachedAdminVerifications = cachedAdminVerifications.filter(item => item.id !== vId);
-                    showAppToast("Richiesta e video eliminati dallo storage.", "success");
-                    const searchInput = document.getElementById('admin-verif-search-input');
-                    const curQuery = searchInput ? searchInput.value : '';
-                    filterAdminVerificationsList(curQuery);
-                });
-            }).catch(err => {
+                let cldRes = { verified: true, skipped: true };
+                if (data && (data.mediaUrl || data.mediaPublicId)) {
+                    cldRes = await cleanMediaFromStorage(data.mediaUrl, data.mediaType, data.mediaPublicId || null, data.mediaResourceType || '');
+                }
+                await docRef.delete();
+                cachedAdminVerifications = cachedAdminVerifications.filter(item => item.id !== vId);
+                cachedStorageVerifications = cachedStorageVerifications.filter(item => item.id !== vId);
+                if (cldRes && cldRes.verified) {
+                    showAppToast("✅ Verifica e video eliminati da Cloudinary e Firestore!", "success");
+                } else {
+                    showAppToast("⚠️ Record rimosso da Firestore, ma Cloudinary non ha confermato l'eliminazione dal browser. Collega il Bridge Cloudinary nel Monitor Storage.", "warning");
+                }
+                const searchInput = document.getElementById('admin-verif-search-input');
+                const curQuery = searchInput ? searchInput.value : '';
+                filterAdminVerificationsList(curQuery);
+                if (getCloudinaryBridgeUrl()) fetchLiveCloudinaryUsage().catch(() => {});
+            } catch (err) {
                 showAppToast("Errore durante l'eliminazione: " + err.message, "error");
-            });
+            }
         }
 
         async function adminDeleteAllVerifications() {
@@ -30008,51 +29876,64 @@ function getCalisthenicsExpertResponse(query) {
                 showAppToast("Permesso negato: solo il Founder (Occhionero) può svuotare il registro verifiche.", "error");
                 return;
             }
-            if (!confirm("⚠️ ATTENZIONE: Sei sicuro di voler eliminare TUTTI i record e i video dal registro verifiche AI?\n\nQuesta operazione libererà lo storage di tutti i video archiviati e NON può essere annullata.")) {
+            if (!confirm("⚠️ ATTENZIONE: Sei sicuro di voler eliminare TUTTI i record e i video dal registro verifiche AI?\n\nQuesta operazione libererà lo storage su Cloudinary e Firestore e NON può essere annullata.")) {
                 return;
             }
 
             try {
-                showAppToast("Svuotamento registro e storage in corso...", "info");
+                showAppToast("Svuotamento registro e Cloudinary in corso...", "info");
                 const snap = await db.collection("aiVerifications").get();
                 if (snap.empty) {
                     showAppToast("Il registro verifiche è già vuoto.", "info");
                     return;
                 }
 
-                const batchSize = 450;
-                let batch = db.batch();
-                let count = 0;
-                let totalDeleted = 0;
+                let cldConfirmed = 0;
+                let cldUnverified = 0;
+                const docs = snap.docs || [];
 
-                for (const doc of snap.docs) {
-                    const data = doc.data();
-                    if (data && data.mediaUrl) {
-                        cleanMediaFromStorage(data.mediaUrl, data.mediaType);
-                    }
-                    batch.delete(doc.ref);
-                    count++;
-                    totalDeleted++;
-
-                    if (count >= batchSize) {
-                        await batch.commit();
-                        batch = db.batch();
-                        count = 0;
-                    }
+                // 1. Elimina prima i file da Cloudinary con await reale in blocchi di 4
+                for (let i = 0; i < docs.length; i += 4) {
+                    const chunk = docs.slice(i, i + 4);
+                    const results = await Promise.all(chunk.map(doc => {
+                        const data = doc.data();
+                        if (data && (data.mediaUrl || data.mediaPublicId)) {
+                            return cleanMediaFromStorage(data.mediaUrl, data.mediaType, data.mediaPublicId || null, data.mediaResourceType || '').catch(() => ({ verified: false }));
+                        }
+                        return Promise.resolve({ skipped: true });
+                    }));
+                    results.forEach(r => {
+                        if (r && !r.skipped) {
+                            if (r.verified) cldConfirmed++;
+                            else cldUnverified++;
+                        }
+                    });
                 }
 
-                if (count > 0) {
+                // 2. Elimina tutti i record da Firestore
+                let totalDeleted = 0;
+                for (let i = 0; i < docs.length; i += 400) {
+                    const slice = docs.slice(i, i + 400);
+                    const batch = db.batch();
+                    slice.forEach(doc => batch.delete(doc.ref));
                     await batch.commit();
+                    totalDeleted += slice.length;
                 }
 
                 cachedAdminVerifications = [];
-                showAppToast(`Svuotamento completato: eliminati ${totalDeleted} record e liberato lo storage!`, "success");
+                cachedStorageVerifications = [];
+                if (cldUnverified > 0) {
+                    showAppToast(`⚠️ Rimossi ${totalDeleted} record da Firestore (${cldConfirmed} confermati su Cloudinary, ${cldUnverified} non confermati — collega il Bridge Cloudinary).`, "warning");
+                } else {
+                    showAppToast(`✅ Svuotamento completato: ${totalDeleted} record e ${cldConfirmed} media eliminati da Cloudinary e Firestore!`, "success");
+                }
                 const listEl = document.getElementById('admin-verif-list-container');
                 if (listEl) {
                     listEl.innerHTML = '<p style="color:var(--subtext); font-size:0.8rem; text-align:center; padding:20px 0;">Registro verifiche e storage completamente svuotati.</p>';
                 }
                 const countEl = document.getElementById('admin-verif-count-info');
                 if (countEl) countEl.style.display = 'none';
+                if (getCloudinaryBridgeUrl()) fetchLiveCloudinaryUsage().catch(() => {});
             } catch (err) {
                 console.error("Errore eliminazione totale:", err);
                 showAppToast("Errore durante l'eliminazione: " + err.message, "error");
@@ -30484,24 +30365,49 @@ function getCalisthenicsExpertResponse(query) {
 
         function recalculateStorageStats() {
             let verifBytes = 0;
+            const seenPubIds = new Set();
             cachedStorageVerifications.forEach(v => {
+                if (v && v.missingOnCloudinary) return;
+                const pid = v && (v.publicId || v.mediaPublicId || (v.mediaUrl && v.mediaUrl.includes('cloudinary.com') ? extractCloudinaryPublicId(v.mediaUrl, v.mediaResourceType || v.mediaType) : ''));
+                if (pid) seenPubIds.add(pid);
                 verifBytes += getMediaSizeEstimate(v);
             });
 
             let chatBytes = 0;
             cachedStorageChatMedia.forEach(m => {
+                if (m && m.missingOnCloudinary) return;
+                const pid = m && (m.publicId || m.mediaPublicId || (m.mediaUrl && m.mediaUrl.includes('cloudinary.com') ? extractCloudinaryPublicId(m.mediaUrl, m.mediaResourceType || m.mediaType) : ''));
+                if (pid && seenPubIds.has(pid)) return; // Evita doppio conteggio se lo stesso asset è anche in Verifiche AI
+                if (pid) seenPubIds.add(pid);
                 chatBytes += getMediaSizeEstimate(m);
+            });
+
+            let orphanBytes = 0;
+            (cachedStorageOrphans || []).forEach(o => {
+                orphanBytes += getMediaSizeEstimate(o);
             });
 
             storageStats.verifBytes = verifBytes;
             storageStats.chatBytes = chatBytes;
-            storageStats.totalBytes = verifBytes + chatBytes;
+            storageStats.orphanBytes = orphanBytes;
+            storageStats.trackedTotalBytes = verifBytes + chatBytes + orphanBytes;
             storageStats.verifCount = cachedStorageVerifications.length;
             storageStats.chatCount = cachedStorageChatMedia.length;
+            storageStats.orphanCount = (cachedStorageOrphans || []).length;
+
+            // Se abbiamo i dati reali dalla Cloudinary Admin API (via Bridge), usiamo ESATTAMENTE i dati reali di Cloudinary!
+            const hasLiveUsage = !!(liveCloudinaryUsage && (liveCloudinaryUsage.storage || liveCloudinaryUsage.credits));
+            const liveStorageBytes = hasLiveUsage && liveCloudinaryUsage.storage ? (Number(liveCloudinaryUsage.storage.usage) || 0) : null;
+            const liveCreditsUsed = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.usage) || 0) : null;
+            const liveCreditsLimit = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.limit) || 25) : 25;
+
+            storageStats.totalBytes = (liveStorageBytes !== null) ? liveStorageBytes : storageStats.trackedTotalBytes;
 
             const totalBytes = storageStats.totalBytes;
             const maxBytes = storageStats.maxBytes || (25.0 * 1024 * 1024 * 1024);
-            const pct = Math.min(100, Math.max(0, (totalBytes / maxBytes) * 100));
+            const pct = (liveCreditsUsed !== null && liveCreditsLimit > 0)
+                ? Math.min(100, Math.max(0, (liveCreditsUsed / liveCreditsLimit) * 100))
+                : Math.min(100, Math.max(0, (totalBytes / maxBytes) * 100));
             const pctFormatted = pct.toFixed(2);
 
             let barColor = '#10b981';
@@ -30519,7 +30425,9 @@ function getCalisthenicsExpertResponse(query) {
                 badgeEl.style.color = barColor;
                 badgeEl.style.borderColor = barColor;
                 badgeEl.style.background = `${barColor}22`;
-                badgeEl.innerText = `${pctFormatted}% pieno`;
+                badgeEl.innerText = (liveCreditsUsed !== null)
+                    ? `${liveCreditsUsed.toFixed(2)} / ${liveCreditsLimit} crediti (${pctFormatted}%)`
+                    : `${pctFormatted}% stimato`;
             }
 
             const barEl = document.getElementById('storage-gauge-bar');
@@ -30531,34 +30439,54 @@ function getCalisthenicsExpertResponse(query) {
 
             const usedEl = document.getElementById('storage-gauge-used-text');
             if (usedEl) {
-                usedEl.innerHTML = `${formatStorageBytes(totalBytes)} <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">/ 25.0 GB</span>`;
+                usedEl.innerHTML = (liveStorageBytes !== null)
+                    ? `${formatStorageBytes(liveStorageBytes)} <span style="font-size:0.72rem; color:#10b981; font-weight:700;">(Reale Cloudinary)</span>`
+                    : `${formatStorageBytes(totalBytes)} <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(Media Firestore)</span>`;
             }
 
             const verifEl = document.getElementById('storage-gauge-verif-text');
             if (verifEl) {
-                verifEl.innerHTML = `${storageStats.verifCount} file <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(~${formatStorageBytes(verifBytes)})</span>`;
+                verifEl.innerHTML = `${storageStats.verifCount} file <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(${formatStorageBytes(verifBytes)})</span>`;
             }
 
             const chatEl = document.getElementById('storage-gauge-chat-text');
             if (chatEl) {
-                chatEl.innerHTML = `${storageStats.chatCount} file <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(~${formatStorageBytes(chatBytes)})</span>`;
+                chatEl.innerHTML = `${storageStats.chatCount} file <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(${formatStorageBytes(chatBytes)})</span>`;
             }
 
             const freeEl = document.getElementById('storage-gauge-free-text');
             if (freeEl) {
-                freeEl.innerText = formatStorageBytes(Math.max(0, maxBytes - totalBytes));
+                if (liveCreditsUsed !== null) {
+                    const leftCredits = Math.max(0, liveCreditsLimit - liveCreditsUsed);
+                    const totalObjs = (liveCloudinaryUsage && typeof liveCloudinaryUsage.resources === 'number') ? liveCloudinaryUsage.resources : null;
+                    freeEl.innerHTML = `${leftCredits.toFixed(2)} crediti` + (totalObjs !== null ? ` <span style="font-size:0.7rem; color:var(--subtext); font-weight:500;">(${totalObjs} file cloud)</span>` : '');
+                } else {
+                    freeEl.innerText = formatStorageBytes(Math.max(0, maxBytes - totalBytes));
+                }
             }
 
             const countVerifSubtab = document.getElementById('subtab-count-verif');
             if (countVerifSubtab) countVerifSubtab.innerText = cachedStorageVerifications.length;
             const countChatSubtab = document.getElementById('subtab-count-chat');
             if (countChatSubtab) countChatSubtab.innerText = cachedStorageChatMedia.length;
+            const countOrphansSubtab = document.getElementById('subtab-count-orphans');
+            if (countOrphansSubtab) countOrphansSubtab.innerText = (cachedStorageOrphans || []).length;
         }
 
         function renderAdminStorageSectionHtml() {
-            const totalBytes = storageStats.totalBytes || 0;
+            const hasLiveUsage = !!(liveCloudinaryUsage && (liveCloudinaryUsage.storage || liveCloudinaryUsage.credits));
+            const liveStorageBytes = hasLiveUsage && liveCloudinaryUsage.storage ? (Number(liveCloudinaryUsage.storage.usage) || 0) : null;
+            const liveCreditsUsed = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.usage) || 0) : null;
+            const liveCreditsLimit = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.limit) || 25) : 25;
+            const liveBandwidthBytes = hasLiveUsage && liveCloudinaryUsage.bandwidth ? (Number(liveCloudinaryUsage.bandwidth.usage) || 0) : null;
+            const liveResourcesCount = hasLiveUsage && typeof liveCloudinaryUsage.resources === 'number' ? liveCloudinaryUsage.resources : null;
+            const bridgeUrl = getCloudinaryBridgeUrl();
+
+            const totalBytes = (liveStorageBytes !== null) ? liveStorageBytes : (storageStats.totalBytes || 0);
             const maxBytes = storageStats.maxBytes || (25.0 * 1024 * 1024 * 1024);
-            const pct = Math.min(100, Math.max(0, (totalBytes / maxBytes) * 100));
+            const pct = (liveCreditsUsed !== null && liveCreditsLimit > 0)
+                ? Math.min(100, Math.max(0, (liveCreditsUsed / liveCreditsLimit) * 100))
+                : Math.min(100, Math.max(0, (totalBytes / maxBytes) * 100));
             const pctFormatted = pct.toFixed(2);
 
             let barColor = '#10b981';
@@ -30571,36 +30499,49 @@ function getCalisthenicsExpertResponse(query) {
                 barGlow = 'rgba(245, 158, 11, 0.5)';
             }
 
+            const syncStatusPill = hasLiveUsage
+                ? `<span style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#10b981; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.4); border-radius:999px; padding:2px 9px;">🟢 Sync Reale Cloudinary Admin API</span>`
+                : `<span style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#f59e0b; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.4); border-radius:999px; padding:2px 9px;">🟡 Modalità Firestore + Probe HEAD</span>`;
+
             return `
                 <div style="font-size:0.82rem; color:var(--subtext); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        ${getSvgShield('founder', 15)} <span><strong>Esclusiva Founder (Occhionero)</strong>: Monitoraggio e pulizia storage Cloudinary & Firestore.</span>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        ${getSvgShield('founder', 15)} <span><strong>Esclusiva Founder (Occhionero)</strong></span>
+                        ${syncStatusPill}
                     </div>
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                         <button type="button" onclick="refreshStorageData(true)" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.4); color:#38bdf8; border-radius:8px; padding:5px 10px; font-size:0.75rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s;">
-                            ${getSvgRefresh(13, '#38bdf8')} <span>Ricalcola Spazio</span>
+                            ${getSvgRefresh(13, '#38bdf8')} <span>Aggiorna Dati</span>
                         </button>
                         <button type="button" onclick="triggerManual90DayRetentionCleanup()" style="background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); color:#fbbf24; border-radius:8px; padding:5px 10px; font-size:0.75rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s;" title="Elimina subito tutti i file multimediali più vecchi di 90 giorni">
                             🧹 <span>Pulisci Media &gt;90gg</span>
                         </button>
+                        <a href="https://console.cloudinary.com/console/" target="_blank" rel="noopener noreferrer" style="background:rgba(255,255,255,0.06); border:1px solid var(--line-color); color:var(--text); border-radius:8px; padding:5px 10px; font-size:0.75rem; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                            🌐 Console Cloudinary
+                        </a>
                     </div>
                 </div>
 
                 <!-- BOX GAUGE STORAGE -->
-                <div style="background:rgba(255,255,255,0.03); border:1px solid var(--line-color); border-radius:14px; padding:14px 16px; margin-bottom:16px;">
+                <div style="background:rgba(255,255,255,0.03); border:1px solid var(--line-color); border-radius:14px; padding:14px 16px; margin-bottom:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
                         <div style="display:flex; align-items:center; gap:8px;">
                             <span style="display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:rgba(56,189,248,0.15); color:#38bdf8;">
                                 ${getSvgDatabase(18, '#38bdf8')}
                             </span>
                             <div>
-                                <div style="font-size:0.92rem; font-weight:800; color:var(--text);">Spazio Storage Cloudinary &amp; Firestore (Reale)</div>
-                                <div style="font-size:0.72rem; color:var(--subtext);">Provider: <strong>Cloudinary</strong> (Media 720p Collegato in Tempo Reale) + <strong>Firestore</strong> (DB) &bull; Quota Free: <strong>25.0 GB</strong></div>
+                                <div style="font-size:0.92rem; font-weight:800; color:var(--text);">${hasLiveUsage ? 'Spazio & Crediti Reali Cloudinary' : 'Media Tracciati (Firestore + Verifica Cloudinary)'}</div>
+                                <div style="font-size:0.72rem; color:var(--subtext);">
+                                    ${hasLiveUsage
+                                        ? `Piano: <strong>${escapeHtml(liveCloudinaryUsage.plan || 'Free')}</strong> &bull; File su Cloudinary: <strong>${liveResourcesCount !== null ? liveResourcesCount : '-'}</strong>` + (liveBandwidthBytes !== null ? ` &bull; Banda 30gg: <strong>${formatStorageBytes(liveBandwidthBytes)}</strong>` : '')
+                                        : `Cloud: <strong>${escapeHtml(CLOUDINARY_CLOUD_NAME)}</strong> &bull; Conta i file reali presenti in Firestore (verifica dimensioni originali su Cloudinary)`
+                                    }
+                                </div>
                             </div>
                         </div>
                         <div style="text-align:right;">
-                            <span id="storage-gauge-pct-badge" style="display:inline-block; font-size:0.85rem; font-weight:800; padding:3px 8px; border-radius:6px; background:${barColor}22; color:${barColor}; border:1px solid ${barColor};">
-                                ${pctFormatted}% pieno
+                            <span id="storage-gauge-pct-badge" style="display:inline-block; font-size:0.82rem; font-weight:800; padding:3px 8px; border-radius:6px; background:${barColor}22; color:${barColor}; border:1px solid ${barColor};">
+                                ${liveCreditsUsed !== null ? `${liveCreditsUsed.toFixed(2)} / ${liveCreditsLimit} crediti (${pctFormatted}%)` : `${pctFormatted}% stimato`}
                             </span>
                         </div>
                     </div>
@@ -30613,46 +30554,66 @@ function getCalisthenicsExpertResponse(query) {
                     <!-- GRIGLIA METRICHE -->
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;">
                         <div style="background:rgba(255,255,255,0.02); border:1px solid var(--line-color); border-radius:10px; padding:8px 10px;">
-                            <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">Occupato / Limite</div>
+                            <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">${hasLiveUsage ? 'Storage Reale' : 'Media Tracciati'}</div>
                             <div id="storage-gauge-used-text" style="font-size:0.92rem; font-weight:800; color:var(--text); margin-top:2px;">
-                                ${formatStorageBytes(totalBytes)} <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">/ 25.0 GB</span>
+                                ${formatStorageBytes(totalBytes)} <span style="font-size:0.72rem; color:${hasLiveUsage ? '#10b981' : 'var(--subtext)'}; font-weight:${hasLiveUsage ? '700' : '500'};">${hasLiveUsage ? '(Reale Cloudinary)' : '(Media Firestore)'}</span>
                             </div>
                         </div>
                         <div style="background:rgba(255,255,255,0.02); border:1px solid var(--line-color); border-radius:10px; padding:8px 10px;">
                             <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">📹 Verifiche AI</div>
                             <div id="storage-gauge-verif-text" style="font-size:0.92rem; font-weight:800; color:#10b981; margin-top:2px;">
-                                ${storageStats.verifCount} file <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(~${formatStorageBytes(storageStats.verifBytes)})</span>
+                                ${storageStats.verifCount} file <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(${formatStorageBytes(storageStats.verifBytes)})</span>
                             </div>
                         </div>
                         <div style="background:rgba(255,255,255,0.02); border:1px solid var(--line-color); border-radius:10px; padding:8px 10px;">
                             <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">💬 Media Chat</div>
                             <div id="storage-gauge-chat-text" style="font-size:0.92rem; font-weight:800; color:#38bdf8; margin-top:2px;">
-                                ${storageStats.chatCount} file <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(~${formatStorageBytes(storageStats.chatBytes)})</span>
+                                ${storageStats.chatCount} file <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(${formatStorageBytes(storageStats.chatBytes)})</span>
                             </div>
                         </div>
                         <div style="background:rgba(255,255,255,0.02); border:1px solid var(--line-color); border-radius:10px; padding:8px 10px;">
-                            <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">Spazio Libero</div>
+                            <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">${hasLiveUsage ? 'Crediti Residui' : 'Quota Piano Free'}</div>
                             <div id="storage-gauge-free-text" style="font-size:0.92rem; font-weight:800; color:#a7f3d0; margin-top:2px;">
-                                ${formatStorageBytes(Math.max(0, maxBytes - totalBytes))}
+                                ${hasLiveUsage ? `${Math.max(0, liveCreditsLimit - liveCreditsUsed).toFixed(2)} crediti` : formatStorageBytes(Math.max(0, maxBytes - totalBytes))}
                             </div>
                         </div>
                     </div>
                 </div>
-                <!-- CREDENZIALI CLOUDINARY FOUNDER (INTEGRATE IN BACKGROUND - NO POPUP) -->
+
+                <!-- CONFIGURAZIONE BRIDGE LIVE CLOUDINARY (CLOUDFLARE WORKER) -->
+                <details style="margin-bottom:14px; background:rgba(56,189,248,0.05); border:1px solid rgba(56,189,248,0.25); border-radius:12px; padding:10px 12px;" ${!bridgeUrl ? 'open' : ''}>
+                    <summary style="cursor:pointer; font-size:0.78rem; font-weight:800; color:var(--text); display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none;">
+                        <span>🔌 Bridge Live Cloudinary (Cloudflare Worker) — ${bridgeUrl ? '✅ Collegato' : '⚙️ Da configurare per sync 100% reale'}</span>
+                        <span style="font-size:0.72rem; color:var(--accent);">Mostra/Nascondi</span>
+                    </summary>
+                    <div style="margin-top:8px; font-size:0.74rem; color:var(--subtext); line-height:1.45;">
+                        Cloudinary blocca dal browser (CORS) la lettura diretta di <code>/usage</code>, lista file orfani e spesso <code>/destroy</code>. Collegando il file <code>cloudinary-worker.js</code> gratuito su <strong>Cloudflare Workers</strong>, il Monitor leggerà i <strong>byte e crediti esatti</strong> del tuo account Cloudinary e garantirà l'eliminazione server-side confermata al 100%.
+                    </div>
+                    <div style="display:flex; gap:6px; align-items:center; margin-top:8px; flex-wrap:wrap;">
+                        <input type="url" id="cld-bridge-url-input" value="${escapeHtml(bridgeUrl)}" placeholder="https://calisthenics-cloudinary.tuo-nome.workers.dev" style="flex:1; min-width:200px; padding:7px 10px; border-radius:8px; border:1px solid var(--line-color); background:rgba(0,0,0,0.3); color:var(--text); font-size:0.78rem;">
+                        <button type="button" class="btn-confirm" onclick="saveCloudinaryBridgeFromUI()" style="padding:7px 12px; font-size:0.76rem; white-space:nowrap;">💾 Salva &amp; Testa</button>
+                    </div>
+                </details>
+
                 <div style="display:none !important;" aria-hidden="true">
-                    <div id="cld-keys-status-badge">🟢 API Cloudinary Connessa</div>
+                    <div id="cld-keys-status-badge">${hasLiveUsage ? '🟢 Bridge Live Cloudinary Attivo' : '🟡 Modalità Diretta'}</div>
                     <input type="text" id="cld-api-key-input" value="${getCloudinaryApiKey()}">
                     <input type="password" id="cld-api-secret-input" value="${getCloudinaryApiSecret()}">
                 </div>
-                
-                <!-- SOTTO-NAVIGAZIONE CATEGORIE: VERIFICHE AI vs MEDIA CHAT -->
-                <div style="display:flex; gap:8px; margin-bottom:12px; border-bottom:1px solid var(--line-color); padding-bottom:8px;">
+
+                <!-- SOTTO-NAVIGAZIONE CATEGORIE: VERIFICHE AI vs MEDIA CHAT vs ORFANI CLOUDINARY -->
+                <div style="display:flex; gap:8px; margin-bottom:12px; border-bottom:1px solid var(--line-color); padding-bottom:8px; flex-wrap:wrap;">
                     <button type="button" id="subtab-btn-verif" class="admin-tab-btn ${storageActiveSubTab === 'verifications' ? 'active' : ''}" onclick="switchStorageSubTab('verifications')" style="${storageActiveSubTab === 'verifications' ? 'background:rgba(16,185,129,0.18); border-color:#10b981; color:#10b981;' : ''}">
                         📹 Verifiche AI (<span id="subtab-count-verif">${cachedStorageVerifications.length}</span>)
                     </button>
                     <button type="button" id="subtab-btn-chat" class="admin-tab-btn ${storageActiveSubTab === 'chat' ? 'active' : ''}" onclick="switchStorageSubTab('chat')" style="${storageActiveSubTab === 'chat' ? 'background:rgba(56,189,248,0.18); border-color:#38bdf8; color:#38bdf8;' : ''}">
                         💬 Media Chat (<span id="subtab-count-chat">${cachedStorageChatMedia.length}</span>)
                     </button>
+                    ${(bridgeUrl || (cachedStorageOrphans && cachedStorageOrphans.length > 0)) ? `
+                    <button type="button" id="subtab-btn-orphans" class="admin-tab-btn ${storageActiveSubTab === 'orphans' ? 'active' : ''}" onclick="switchStorageSubTab('orphans')" style="${storageActiveSubTab === 'orphans' ? 'background:rgba(245,158,11,0.18); border-color:#f59e0b; color:#fbbf24;' : ''}">
+                        ☁️ File Orfani Cloudinary (<span id="subtab-count-orphans">${(cachedStorageOrphans || []).length}</span>)
+                    </button>
+                    ` : ''}
                 </div>
 
                 <!-- CONTENITORE CONTENUTO SOTTO-TAB -->
@@ -30662,8 +30623,54 @@ function getCalisthenicsExpertResponse(query) {
             `;
         }
 
+        function renderStorageOrphansListHtml(list) {
+            if (!list || list.length === 0) {
+                return '<p style="color:var(--subtext); font-size:0.82rem; text-align:center; padding:24px 0;">✅ Nessun file orfano su Cloudinary: tutti i file presenti sul cloud sono allineati con Firestore!</p>';
+            }
+            return list.map(o => {
+                const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) : 'Data n/d';
+                const sizeStr = formatStorageBytes(o.bytes || 0);
+                const mType = o.mediaType || 'image';
+                const badge = mType === 'video' ? '📹 Video' : (mType === 'audio' ? '🎙️ Audio/Raw' : '📸 Foto');
+                return `
+                    <div class="admin-verif-item" id="storage-item-orphan-${escapeHtml(o.id)}" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:space-between; margin-bottom:10px; padding:10px; border-radius:10px; background:rgba(245,158,11,0.04); border:1px solid rgba(245,158,11,0.25);">
+                        <div style="flex:1; min-width:200px;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                                <strong style="font-size:0.84rem; color:var(--text); word-break:break-all;">${escapeHtml(o.publicId)}</strong>
+                                <span style="font-size:0.7rem; padding:1px 6px; border-radius:4px; background:rgba(245,158,11,0.14); color:#fbbf24; border:1px solid rgba(245,158,11,0.35);">${badge}</span>
+                            </div>
+                            <div style="font-size:0.72rem; color:var(--subtext); display:flex; gap:10px; flex-wrap:wrap;">
+                                <span>📅 ${dateStr}</span>
+                                <span>💾 Reale Cloudinary: <strong>${sizeStr}</strong></span>
+                                ${o.mediaUrl ? `<a href="${escapeHtml(o.mediaUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:700;">Apri file ↗</a>` : ''}
+                            </div>
+                        </div>
+                        <button type="button" onclick="adminDeleteSingleStorageMedia('orphans', '${escapeJsAttr(o.id)}')" style="background:rgba(239,68,68,0.12); border:1px solid #ef4444; color:#f87171; border-radius:8px; padding:7px 12px; font-size:0.76rem; font-weight:700; cursor:pointer;">
+                            🗑️ Elimina da Cloudinary
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderStorageCurrentSubTabHtml() {
-            if (storageActiveSubTab === 'verifications') {
+            if (storageActiveSubTab === 'orphans') {
+                return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+                        <div style="font-size:0.78rem; color:var(--subtext); flex:1;">
+                            File presenti fisicamente su Cloudinary ma non più collegati ad alcun messaggio o verifica su Firestore.
+                        </div>
+                        ${(cachedStorageOrphans && cachedStorageOrphans.length > 0) ? `
+                        <button type="button" class="btn-cancel" onclick="adminPurgeStorageCategory('orphans')" style="padding:9px 14px; font-size:0.82rem; font-weight:800; background:rgba(239,68,68,0.15); border:1px solid #ef4444; color:#f87171; border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                            🗑️ <span>Elimina Tutti gli Orfani</span>
+                        </button>
+                        ` : ''}
+                    </div>
+                    <div id="admin-storage-orphans-list" style="max-height:420px; overflow-y:auto;">
+                        ${renderStorageOrphansListHtml(cachedStorageOrphans)}
+                    </div>
+                `;
+            } else if (storageActiveSubTab === 'verifications') {
                 return `
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
                         <div style="flex:1; min-width:200px; position:relative;">
@@ -30867,27 +30874,30 @@ function getCalisthenicsExpertResponse(query) {
         async function triggerRealMediaSizeProbing(forceAll = false) {
             const allItems = [...cachedStorageVerifications, ...cachedStorageChatMedia];
             const toProbe = allItems.filter(item => item && item.mediaUrl && !item.mediaUrl.startsWith('data:') && (forceAll || !item._probed));
-            let removedGhostCount = 0;
+            let changedAny = false;
 
             const probeOne = async (item) => {
                 item._probed = true;
-                const probeUrl = sanitizeCloudinaryMediaUrl(item.mediaUrl, item.mediaType);
+                // Usa sempre l'URL ORIGINALE non trasformato così Content-Length corrisponde allo spazio REALE su Cloudinary!
+                const probeUrl = getUntransformedCloudinaryUrl(item.mediaUrl);
                 try {
                     const res = await fetch(probeUrl, { method: 'HEAD' });
                     if (res.status === 404 || res.status === 410) {
-                        // File già eliminato fisicamente da Cloudinary: rimuovilo dal conteggio e sincronizza
-                        const pubId = item.publicId || item.mediaPublicId || extractCloudinaryPublicId(item.mediaUrl, item.mediaType);
+                        // File già eliminato fisicamente da Cloudinary: azzera i byte per riflettere lo spazio reale
+                        const pubId = item.publicId || item.mediaPublicId || extractCloudinaryPublicId(item.mediaUrl, item.mediaResourceType || item.mediaType);
                         if (pubId) markCloudinaryAssetDeleted(pubId);
-                        if (item.colType === 'cloudinary') {
-                            cachedStorageChatMedia = cachedStorageChatMedia.filter(x => x.id !== item.id);
-                            removedGhostCount++;
-                        } else {
-                            item.bytes = 0;
-                            item.fileSize = 0;
-                        }
+                        item.bytes = 0;
+                        item.fileSize = 0;
+                        item.missingOnCloudinary = true;
+                        changedAny = true;
+                        const badgeVerif = document.getElementById(`storage-size-verif-${item.id}`);
+                        if (badgeVerif) badgeVerif.innerText = '0 B (già rimosso su Cloudinary)';
+                        const badgeChat = document.getElementById(`storage-size-chat-${item.id}`);
+                        if (badgeChat) badgeChat.innerText = '0 B (già rimosso su Cloudinary)';
                         return;
                     }
                     if (res.ok) {
+                        item.missingOnCloudinary = false;
                         const cl = res.headers.get('content-length');
                         if (cl) {
                             const parsedBytes = parseInt(cl, 10);
@@ -30897,12 +30907,12 @@ function getCalisthenicsExpertResponse(query) {
                                 item.fileSize = parsedBytes;
 
                                 const badgeVerif = document.getElementById(`storage-size-verif-${item.id}`);
-                                if (badgeVerif) badgeVerif.innerText = `~${formatStorageBytes(parsedBytes)}`;
+                                if (badgeVerif) badgeVerif.innerText = formatStorageBytes(parsedBytes);
                                 const badgeChat = document.getElementById(`storage-size-chat-${item.id}`);
-                                if (badgeChat) badgeChat.innerText = `~${formatStorageBytes(parsedBytes)}`;
+                                if (badgeChat) badgeChat.innerText = formatStorageBytes(parsedBytes);
 
                                 if (changed) {
-                                    recalculateStorageStats();
+                                    changedAny = true;
                                     try {
                                         if (item.docRef) {
                                             item.docRef.update({ bytes: parsedBytes, fileSize: parsedBytes }).catch(() => {});
@@ -30919,26 +30929,37 @@ function getCalisthenicsExpertResponse(query) {
                 }
             };
 
-            // Scansiona a blocchi di 6 per non saturare connessioni mobile
             const chunkSize = 6;
             for (let i = 0; i < toProbe.length; i += chunkSize) {
                 await Promise.all(toProbe.slice(i, i + chunkSize).map(probeOne));
             }
 
-            if (removedGhostCount > 0) {
+            if (changedAny) {
                 recalculateStorageStats();
-                const subtabContainer = document.getElementById('admin-storage-subtab-container');
-                if (subtabContainer) {
-                    subtabContainer.innerHTML = renderStorageCurrentSubTabHtml();
-                }
             }
         }
-    
+
         async function loadAdminStorageData(forceRefresh = false) {
             if (typeof db === 'undefined') return;
 
             try {
-                // 1. CARICAMENTO VERIFICHE AI (Senza filtri restrittivi di indice per recuperare tutti i record)
+                // Carica eventuale URL del Bridge Cloudinary sincronizzato su Firestore
+                await loadCloudinaryBridgeUrlFromCloud();
+
+                // 0. Se il Bridge Cloudflare Worker è collegato, interroga IN PARALLELO i dati REALI da Cloudinary Admin API (/usage + /resources)
+                const bridgeUrl = getCloudinaryBridgeUrl();
+                let liveResourcesPromise = Promise.resolve([]);
+                let liveUsagePromise = Promise.resolve(null);
+                if (bridgeUrl) {
+                    liveUsagePromise = fetchLiveCloudinaryUsage();
+                    liveResourcesPromise = fetchLiveCloudinaryResources();
+                } else {
+                    liveCloudinaryUsage = null;
+                    liveCloudinaryResources = [];
+                    cachedStorageOrphans = [];
+                }
+
+                // 1. CARICAMENTO VERIFICHE AI (Firestore reale)
                 if (forceRefresh || cachedStorageVerifications.length === 0) {
                     cachedStorageVerifications = [];
                     let verifDocs = [];
@@ -30955,7 +30976,7 @@ function getCalisthenicsExpertResponse(query) {
                     verifDocs.forEach(doc => {
                         const data = doc.data();
                         const mUrl = data && (data.mediaUrl || data.videoUrl || data.imageUrl);
-                        if (data && mUrl) {
+                        if (data && mUrl && !data.mediaExpired) {
                             cachedStorageVerifications.push({
                                 id: doc.id,
                                 mediaUrl: mUrl,
@@ -30971,11 +30992,11 @@ function getCalisthenicsExpertResponse(query) {
                     });
                 }
 
-                // 2. CARICAMENTO MEDIA CHAT: GENERALE, PRIVATE, GRUPPI E CACHE LOCALE
+                // 2. CARICAMENTO MEDIA CHAT: GENERALE, PRIVATE E GRUPPI (Firestore reale — zero inventario statico!)
                 if (forceRefresh || cachedStorageChatMedia.length === 0) {
                     cachedStorageChatMedia = [];
 
-                    // 2a. Messaggi Chat Generale (chatMessages)
+                    // 2a. Chat Generale (chatMessages)
                     try {
                         let chatDocs = [];
                         try {
@@ -31005,7 +31026,7 @@ function getCalisthenicsExpertResponse(query) {
                         console.warn("[Storage Monitor] Scansione chatMessages:", genErr);
                     }
 
-                    // 2b. Messaggi Chat Private e Gruppi (conversations/{convId}/messages)
+                    // 2b. Chat Private e Gruppi (conversations/{convId}/messages)
                     try {
                         let convFoundViaGroup = false;
                         if (typeof db.collectionGroup === 'function') {
@@ -31028,15 +31049,15 @@ function getCalisthenicsExpertResponse(query) {
                                 });
                                 convFoundViaGroup = true;
                             } catch(cgErr) {
-                                console.warn("[Storage Monitor] collectionGroup messages non indicizzato, eseguo fallback su conversations:", cgErr);
+                                console.warn("[Storage Monitor] collectionGroup messages fallback su conversations:", cgErr);
                             }
                         }
 
                         if (!convFoundViaGroup) {
-                            const convsSnap = await db.collection("conversations").limit(100).get();
+                            const convsSnap = await db.collection("conversations").limit(150).get();
                             for (const cDoc of convsSnap.docs) {
                                 try {
-                                    const mSnap = await cDoc.ref.collection("messages").limit(100).get();
+                                    const mSnap = await cDoc.ref.collection("messages").limit(200).get();
                                     mSnap.forEach(mDoc => {
                                         const mData = mDoc.data();
                                         const mUrl = mData && (mData.mediaUrl || mData.imageUrl || mData.videoUrl || mData.audioUrl || mData.fileUrl || mData.imageBase64);
@@ -31059,82 +31080,6 @@ function getCalisthenicsExpertResponse(query) {
                         console.warn("[Storage Monitor] Scansione conversazioni private:", privErr);
                     }
 
-                    // 2c. Controllo cache locale messaggi attivi in memoria
-                    if (typeof chatMessagesCache !== 'undefined' && chatMessagesCache) {
-                        Object.keys(chatMessagesCache).forEach(id => {
-                            const m = chatMessagesCache[id];
-                            const mUrl = m && (m.mediaUrl || m.imageUrl || m.videoUrl || m.audioUrl || m.fileUrl || m.imageBase64);
-                            if (m && mUrl && !m.mediaExpired) {
-                                if (!cachedStorageChatMedia.some(x => x.id === id)) {
-                                    cachedStorageChatMedia.push({
-                                        id: id,
-                                        colType: 'cache',
-                                        docRef: db.collection("chatMessages").doc(id),
-                                        mediaUrl: mUrl,
-                                        ...m
-                                    });
-                                }
-                            }
-                        });
-                    }
-
-                    // 2d. SINCRONIZZAZIONE DIRETTA CON GLI ASSET REALI DI CLOUDINARY (esclude eliminati su tutti i dispositivi e scaduti >90gg)
-                    try {
-                        const deletedIds = (typeof loadDeletedCloudinaryPublicIdsFromCloud === 'function')
-                            ? await loadDeletedCloudinaryPublicIdsFromCloud()
-                            : ((typeof getDeletedCloudinaryPublicIds === 'function') ? getDeletedCloudinaryPublicIds() : []);
-                        const retentionThresholdMs = Date.now() - MEDIA_RETENTION_MS;
-                        if (typeof _CLOUDINARY_MEDIA_INVENTORY !== 'undefined' && Array.isArray(_CLOUDINARY_MEDIA_INVENTORY)) {
-                            _CLOUDINARY_MEDIA_INVENTORY.forEach(asset => {
-                                if (!asset || !asset.public_id) return;
-                                if (deletedIds.includes(asset.public_id)) return;
-                                if (typeof isMediaTimestampOlderThanRetention === 'function' && isMediaTimestampOlderThanRetention(asset.created_at, retentionThresholdMs)) return;
-
-                                const existing = cachedStorageChatMedia.find(x => 
-                                    (x.publicId === asset.public_id) || 
-                                    (x.mediaUrl && x.mediaUrl.includes(asset.public_id))
-                                );
-
-                                if (existing) {
-                                    if (asset.bytes && asset.bytes > 0) {
-                                        existing.bytes = asset.bytes;
-                                        existing.fileSize = asset.bytes;
-                                    }
-                                    if (asset.width) existing.width = asset.width;
-                                    if (asset.height) existing.height = asset.height;
-                                } else {
-                                    const mType = asset.resource_type === 'video' ? 'video' : (asset.resource_type === 'raw' ? 'audio' : 'image');
-                                    const cDate = asset.created_at ? new Date(asset.created_at).getTime() : Date.now();
-                                    let nickName = 'Foto Chat';
-                                    if (mType === 'video') {
-                                        nickName = 'Video 720p 30FPS';
-                                    } else if (mType === 'audio') {
-                                        nickName = 'Nota Vocale';
-                                    }
-
-                                    cachedStorageChatMedia.push({
-                                        id: 'cld_' + asset.public_id.replace(/[^a-zA-Z0-9_-]/g, '_'),
-                                        colType: 'cloudinary',
-                                        publicId: asset.public_id,
-                                        mediaUrl: sanitizeCloudinaryMediaUrl(asset.secure_url, mType),
-                                        mediaType: mType,
-                                        bytes: asset.bytes,
-                                        fileSize: asset.bytes,
-                                        width: asset.width || 0,
-                                        height: asset.height || 0,
-                                        nickname: nickName,
-                                        text: asset.display_name || asset.public_id.split('/').pop(),
-                                        createdAt: cDate,
-                                        timestamp: cDate
-                                    });
-                                }
-                            });
-                        }
-                    } catch(cldSyncErr) {
-                        console.warn("[Storage Monitor] Sincronizzazione inventario Cloudinary:", cldSyncErr);
-                    }
-
-                    // Ordina tutti i media chat dal più recente
                     cachedStorageChatMedia.sort((a, b) => {
                         const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : (a.createdAt || a.timestamp || 0);
                         const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : (b.createdAt || b.timestamp || 0);
@@ -31142,15 +31087,80 @@ function getCalisthenicsExpertResponse(query) {
                     });
                 }
 
-                recalculateStorageStats();
+                // 3. SINCRONIZZAZIONE REALE CON CLOUDINARY ADMIN API (se il Bridge è collegato)
+                const [, liveResources] = await Promise.all([liveUsagePromise, liveResourcesPromise]);
+                if (Array.isArray(liveResources) && liveResources.length > 0) {
+                    const liveByPublicId = new Map();
+                    liveResources.forEach(asset => {
+                        if (asset && asset.public_id) liveByPublicId.set(asset.public_id, asset);
+                    });
 
-                const subtabContainer = document.getElementById('admin-storage-subtab-container');
-                if (subtabContainer) {
-                    subtabContainer.innerHTML = renderStorageCurrentSubTabHtml();
+                    const matchedPublicIds = new Set();
+                    const syncExactBytes = (list) => {
+                        list.forEach(item => {
+                            if (!item) return;
+                            const pid = item.publicId || item.mediaPublicId || (item.mediaUrl && item.mediaUrl.includes('cloudinary.com') ? extractCloudinaryPublicId(item.mediaUrl, item.mediaResourceType || item.mediaType) : null);
+                            if (pid && liveByPublicId.has(pid)) {
+                                const realAsset = liveByPublicId.get(pid);
+                                matchedPublicIds.add(pid);
+                                item.publicId = pid;
+                                item.mediaPublicId = pid;
+                                item.mediaResourceType = realAsset.resource_type || item.mediaResourceType || '';
+                                item.missingOnCloudinary = false;
+                                if (typeof realAsset.bytes === 'number' && realAsset.bytes >= 0) {
+                                    item.bytes = realAsset.bytes;
+                                    item.fileSize = realAsset.bytes;
+                                    item._probed = true;
+                                }
+                            } else if (pid && item.mediaUrl && item.mediaUrl.includes('cloudinary.com')) {
+                                // Non più presente nell'elenco reale di Cloudinary!
+                                item.bytes = 0;
+                                item.fileSize = 0;
+                                item.missingOnCloudinary = true;
+                                item._probed = true;
+                            }
+                        });
+                    };
+
+                    syncExactBytes(cachedStorageVerifications);
+                    syncExactBytes(cachedStorageChatMedia);
+
+                    // Identifica i file ORFANI reali presenti su Cloudinary ma non collegati ad alcun documento Firestore
+                    cachedStorageOrphans = liveResources
+                        .filter(asset => asset && asset.public_id && !matchedPublicIds.has(asset.public_id))
+                        .map(asset => {
+                            const mType = asset.resource_type === 'video' ? 'video' : (asset.resource_type === 'raw' ? 'audio' : 'image');
+                            return {
+                                id: 'orphan_' + asset.public_id.replace(/[^a-zA-Z0-9_-]/g, '_'),
+                                colType: 'orphan',
+                                publicId: asset.public_id,
+                                mediaPublicId: asset.public_id,
+                                mediaResourceType: asset.resource_type || mType,
+                                mediaType: mType,
+                                mediaUrl: asset.secure_url || '',
+                                bytes: asset.bytes || 0,
+                                fileSize: asset.bytes || 0,
+                                createdAt: asset.created_at ? new Date(asset.created_at).getTime() : 0
+                            };
+                        })
+                        .sort((a, b) => (b.bytes || 0) - (a.bytes || 0));
                 }
 
-                // Avvia scansione in background delle dimensioni reali HTTP HEAD da Cloudinary
-                triggerRealMediaSizeProbing();
+                recalculateStorageStats();
+
+                // Se il tab storage è visibile, aggiorna l'intero pannello (inclusi badge live Cloudinary e subtab Orfani) senza rilanciare loadAdminStorageData
+                if (adminActiveTab === 'storage') {
+                    const rootWrap = document.getElementById('admin-storage-root-wrap');
+                    if (rootWrap) {
+                        rootWrap.innerHTML = renderAdminStorageSectionHtml();
+                    }
+                    recalculateStorageStats();
+                }
+
+                // Se non abbiamo il Bridge live, esegui il probe HEAD sulle dimensioni originali reali da Cloudinary CDN
+                if (!bridgeUrl) {
+                    triggerRealMediaSizeProbing(forceRefresh);
+                }
             } catch(err) {
                 console.warn("Errore caricamento dati storage:", err);
             }
@@ -31170,7 +31180,7 @@ function getCalisthenicsExpertResponse(query) {
             const sec = secEl ? secEl.value.trim() : '';
 
             setCloudinaryCredentials(key, sec);
-            showAppToast("Credenziali Cloudinary salvate con successo! L'eliminazione fisica permanente è attiva.", "success");
+            showAppToast("Credenziali Cloudinary salvate.", "success");
             triggerRealMediaSizeProbing(true);
         }
 
@@ -31178,31 +31188,39 @@ function getCalisthenicsExpertResponse(query) {
             return true;
         }
 
-                function switchStorageSubTab(subTab) {
+        function switchStorageSubTab(subTab) {
             storageActiveSubTab = subTab;
             const btnVerif = document.getElementById('subtab-btn-verif');
             const btnChat = document.getElementById('subtab-btn-chat');
-            if (btnVerif && btnChat) {
-                if (subTab === 'verifications') {
-                    btnVerif.className = 'admin-tab-btn active';
-                    btnVerif.style.background = 'rgba(16,185,129,0.18)';
-                    btnVerif.style.borderColor = '#10b981';
-                    btnVerif.style.color = '#10b981';
-                    btnChat.className = 'admin-tab-btn';
-                    btnChat.style.background = '';
-                    btnChat.style.borderColor = '';
-                    btnChat.style.color = '';
-                } else {
-                    btnChat.className = 'admin-tab-btn active';
-                    btnChat.style.background = 'rgba(56,189,248,0.18)';
-                    btnChat.style.borderColor = '#38bdf8';
-                    btnChat.style.color = '#38bdf8';
-                    btnVerif.className = 'admin-tab-btn';
-                    btnVerif.style.background = '';
-                    btnVerif.style.borderColor = '';
-                    btnVerif.style.color = '';
-                }
+            const btnOrphans = document.getElementById('subtab-btn-orphans');
+            const resetBtn = (b) => {
+                if (!b) return;
+                b.className = 'admin-tab-btn';
+                b.style.background = '';
+                b.style.borderColor = '';
+                b.style.color = '';
+            };
+            resetBtn(btnVerif);
+            resetBtn(btnChat);
+            resetBtn(btnOrphans);
+
+            if (subTab === 'verifications' && btnVerif) {
+                btnVerif.className = 'admin-tab-btn active';
+                btnVerif.style.background = 'rgba(16,185,129,0.18)';
+                btnVerif.style.borderColor = '#10b981';
+                btnVerif.style.color = '#10b981';
+            } else if (subTab === 'orphans' && btnOrphans) {
+                btnOrphans.className = 'admin-tab-btn active';
+                btnOrphans.style.background = 'rgba(245,158,11,0.18)';
+                btnOrphans.style.borderColor = '#f59e0b';
+                btnOrphans.style.color = '#fbbf24';
+            } else if (btnChat) {
+                btnChat.className = 'admin-tab-btn active';
+                btnChat.style.background = 'rgba(56,189,248,0.18)';
+                btnChat.style.borderColor = '#38bdf8';
+                btnChat.style.color = '#38bdf8';
             }
+
             const container = document.getElementById('admin-storage-subtab-container');
             if (container) {
                 try {
@@ -31220,19 +31238,20 @@ function getCalisthenicsExpertResponse(query) {
                 return;
             }
 
-            const itemDesc = category === 'verifications' ? "questo video di verifica" : "questo allegato chat";
-            if (!confirm(`Sei sicuro di voler eliminare definitivamente ${itemDesc} per liberare spazio dallo storage?`)) return;
+            const itemDesc = category === 'verifications'
+                ? "questo video di verifica"
+                : (category === 'orphans' ? "questo file orfano da Cloudinary" : "questo allegato chat");
+            if (!confirm(`Sei sicuro di voler eliminare definitivamente ${itemDesc} per liberare spazio su Cloudinary?`)) return;
 
             verifyCloudinaryConfigBeforeDelete();
 
             try {
+                let cldRes = { verified: true, skipped: true };
+
                 if (category === 'verifications') {
                     const item = cachedStorageVerifications.find(x => x.id === id);
-                    if (item && item.mediaUrl) {
-                        await cleanMediaFromStorage(item.mediaUrl, item.mediaType);
-                    }
-                    if (item && item.publicId) {
-                        markCloudinaryAssetDeleted(item.publicId);
+                    if (item && (item.mediaUrl || item.publicId || item.mediaPublicId)) {
+                        cldRes = await cleanMediaFromStorage(item.mediaUrl, item.mediaType, item.publicId || item.mediaPublicId || null, item.mediaResourceType || '');
                     }
                     try {
                         await db.collection("aiVerifications").doc(id).delete();
@@ -31243,25 +31262,24 @@ function getCalisthenicsExpertResponse(query) {
                     }
                 } else if (category === 'chat') {
                     const item = cachedStorageChatMedia.find(x => x.id === id);
-                    if (item && item.mediaUrl) {
-                        await cleanMediaFromStorage(item.mediaUrl, item.mediaType);
-                    }
-                    if (item && item.publicId) {
-                        markCloudinaryAssetDeleted(item.publicId);
+                    if (item && (item.mediaUrl || item.publicId || item.mediaPublicId)) {
+                        cldRes = await cleanMediaFromStorage(item.mediaUrl, item.mediaType, item.publicId || item.mediaPublicId || null, item.mediaResourceType || '');
                     }
                     try {
                         if (item && item.docRef) {
                             await item.docRef.update({
                                 mediaUrl: firebase.firestore.FieldValue.delete(),
                                 mediaPublicId: firebase.firestore.FieldValue.delete(),
+                                mediaResourceType: firebase.firestore.FieldValue.delete(),
                                 mediaType: firebase.firestore.FieldValue.delete(),
                                 mediaExpired: true,
                                 mediaExpiredAt: firebase.firestore.FieldValue.serverTimestamp()
                             });
-                        } else if (item && item.colType !== 'cloudinary') {
+                        } else if (item && item.colType !== 'cloudinary' && item.colType !== 'orphan') {
                             await db.collection("chatMessages").doc(id).update({
                                 mediaUrl: firebase.firestore.FieldValue.delete(),
                                 mediaPublicId: firebase.firestore.FieldValue.delete(),
+                                mediaResourceType: firebase.firestore.FieldValue.delete(),
                                 mediaType: firebase.firestore.FieldValue.delete(),
                                 mediaExpired: true,
                                 mediaExpiredAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -31269,6 +31287,19 @@ function getCalisthenicsExpertResponse(query) {
                         }
                     } catch(fsErr) {}
                     cachedStorageChatMedia = cachedStorageChatMedia.filter(x => x.id !== id);
+                } else if (category === 'orphans') {
+                    const item = (cachedStorageOrphans || []).find(x => x.id === id);
+                    if (item) {
+                        cldRes = await deleteAssetFromCloudinary(item.publicId, item.mediaResourceType || item.mediaType, item.mediaUrl);
+                        if (cldRes && cldRes.verified) {
+                            cachedStorageOrphans = cachedStorageOrphans.filter(x => x.id !== id);
+                        }
+                    }
+                }
+
+                // Se il Bridge è collegato, rileggi subito lo spazio reale aggiornato da Cloudinary!
+                if (getCloudinaryBridgeUrl()) {
+                    await fetchLiveCloudinaryUsage();
                 }
 
                 recalculateStorageStats();
@@ -31278,7 +31309,21 @@ function getCalisthenicsExpertResponse(query) {
                     subtabContainer.innerHTML = renderStorageCurrentSubTabHtml();
                 }
 
-                showAppToast("File eliminato fisicamente con successo! Spazio liberato.", "success");
+                if (cldRes && cldRes.verified) {
+                    showAppToast(
+                        category === 'orphans'
+                            ? "✅ File orfano eliminato fisicamente da Cloudinary! Spazio liberato."
+                            : "✅ File eliminato fisicamente da Cloudinary e Firestore! Spazio liberato.",
+                        "success"
+                    );
+                } else {
+                    showAppToast(
+                        category === 'orphans'
+                            ? "⚠️ Cloudinary non ha confermato l'eliminazione. Verifica il Bridge Cloudflare Worker."
+                            : "⚠️ Rimosso da Firestore, ma il browser non ha potuto confermare la rimozione su Cloudinary (CORS). Collega il Bridge Cloudinary qui sopra per garanzia 100%.",
+                        "warning"
+                    );
+                }
             } catch(err) {
                 console.error("Errore eliminazione file storage:", err);
                 showAppToast("Errore durante l'eliminazione: " + err.message, "error");
@@ -31291,33 +31336,43 @@ function getCalisthenicsExpertResponse(query) {
                 return;
             }
 
-            const categoryName = category === 'verifications' ? "TUTTI i video delle Verifiche AI" : "TUTTI i file multimediali della Chat";
+            const categoryName = category === 'verifications'
+                ? "TUTTI i video delle Verifiche AI"
+                : (category === 'orphans' ? "TUTTI i file orfani su Cloudinary" : "TUTTI i file multimediali della Chat");
             if (!confirm(`⚠️ ATTENZIONE: Sei sicuro di voler eliminare ${categoryName}?\n\nQuesta operazione rimuoverà definitivamente i file multimediali e libererà lo storage di Cloudinary e Firestore.`)) {
                 return;
             }
 
             try {
-                showAppToast(`Svuotamento ${category === 'verifications' ? 'video verifiche' : 'media chat'} in corso...`, "info");
+                showAppToast(`Svuotamento ${category === 'verifications' ? 'video verifiche' : (category === 'orphans' ? 'file orfani Cloudinary' : 'media chat')} in corso...`, "info");
 
                 let deletedCount = 0;
+                let cldConfirmed = 0;
+                let cldUnverified = 0;
+
+                const tallyRes = (r) => {
+                    if (r && !r.skipped) {
+                        if (r.verified) cldConfirmed++;
+                        else cldUnverified++;
+                    }
+                };
 
                 if (category === 'verifications') {
                     const snap = await db.collection("aiVerifications").get();
                     const docs = snap.docs || [];
 
-                    // 1. Elimina i media da Cloudinary in blocchi di 4 (con await reale)
                     for (let i = 0; i < docs.length; i += 4) {
                         const chunk = docs.slice(i, i + 4);
-                        await Promise.all(chunk.map(doc => {
+                        const results = await Promise.all(chunk.map(doc => {
                             const data = doc.data();
                             if (data && (data.mediaUrl || data.mediaPublicId)) {
-                                return cleanMediaFromStorage(data.mediaUrl, data.mediaType, data.mediaPublicId).catch(() => {});
+                                return cleanMediaFromStorage(data.mediaUrl, data.mediaType, data.mediaPublicId || null, data.mediaResourceType || '').catch(() => ({ verified: false }));
                             }
-                            return Promise.resolve();
+                            return Promise.resolve({ skipped: true });
                         }));
+                        results.forEach(tallyRes);
                     }
 
-                    // 2. Elimina i record da Firestore con batch realmente attesi
                     for (let i = 0; i < docs.length; i += 400) {
                         const slice = docs.slice(i, i + 400);
                         const batch = db.batch();
@@ -31331,19 +31386,18 @@ function getCalisthenicsExpertResponse(query) {
                 } else if (category === 'chat') {
                     const itemsToPurge = [...cachedStorageChatMedia];
 
-                    // 1. Elimina i media fisicamente da Cloudinary in blocchi di 4
                     for (let i = 0; i < itemsToPurge.length; i += 4) {
                         const chunk = itemsToPurge.slice(i, i + 4);
-                        await Promise.all(chunk.map(item => {
+                        const results = await Promise.all(chunk.map(item => {
                             if (item.mediaUrl || item.publicId || item.mediaPublicId) {
-                                return cleanMediaFromStorage(item.mediaUrl, item.mediaType, item.publicId || item.mediaPublicId).catch(() => {});
+                                return cleanMediaFromStorage(item.mediaUrl, item.mediaType, item.publicId || item.mediaPublicId || null, item.mediaResourceType || '').catch(() => ({ verified: false }));
                             }
-                            return Promise.resolve();
+                            return Promise.resolve({ skipped: true });
                         }));
+                        results.forEach(tallyRes);
                     }
 
-                    // 2. Aggiorna i documenti Firestore con batch realmente attesi
-                    const docItems = itemsToPurge.filter(it => it && it.docRef && it.colType !== 'cloudinary');
+                    const docItems = itemsToPurge.filter(it => it && it.docRef && it.colType !== 'cloudinary' && it.colType !== 'orphan');
                     for (let i = 0; i < docItems.length; i += 400) {
                         const slice = docItems.slice(i, i + 400);
                         const batch = db.batch();
@@ -31351,6 +31405,7 @@ function getCalisthenicsExpertResponse(query) {
                             batch.update(item.docRef, {
                                 mediaUrl: firebase.firestore.FieldValue.delete(),
                                 mediaPublicId: firebase.firestore.FieldValue.delete(),
+                                mediaResourceType: firebase.firestore.FieldValue.delete(),
                                 mediaType: firebase.firestore.FieldValue.delete(),
                                 mediaExpired: true,
                                 mediaExpiredAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -31361,6 +31416,25 @@ function getCalisthenicsExpertResponse(query) {
 
                     deletedCount = itemsToPurge.length;
                     cachedStorageChatMedia = [];
+                } else if (category === 'orphans') {
+                    const orphansToPurge = [...(cachedStorageOrphans || [])];
+                    const remaining = [];
+                    for (let i = 0; i < orphansToPurge.length; i += 4) {
+                        const chunk = orphansToPurge.slice(i, i + 4);
+                        const results = await Promise.all(chunk.map(o =>
+                            deleteAssetFromCloudinary(o.publicId, o.mediaResourceType || o.mediaType, o.mediaUrl).catch(() => ({ verified: false }))
+                        ));
+                        results.forEach((r, idx) => {
+                            tallyRes(r);
+                            if (r && r.verified) deletedCount++;
+                            else remaining.push(chunk[idx]);
+                        });
+                    }
+                    cachedStorageOrphans = remaining;
+                }
+
+                if (getCloudinaryBridgeUrl()) {
+                    await fetchLiveCloudinaryUsage();
                 }
 
                 recalculateStorageStats();
@@ -31370,7 +31444,11 @@ function getCalisthenicsExpertResponse(query) {
                     subtabContainer.innerHTML = renderStorageCurrentSubTabHtml();
                 }
 
-                showAppToast(`Storage ${category === 'verifications' ? 'verifiche' : 'chat'} svuotato (${deletedCount} file eliminati)!`, "success");
+                if (cldUnverified > 0) {
+                    showAppToast(`⚠️ Elaborati ${deletedCount} file (${cldConfirmed} confermati su Cloudinary, ${cldUnverified} non confermati dal browser — collega il Bridge Cloudinary).`, "warning");
+                } else {
+                    showAppToast(`✅ Svuotamento completato: ${deletedCount} file eliminati fisicamente da Cloudinary!`, "success");
+                }
             } catch(err) {
                 console.error("Errore svuotamento storage:", err);
                 showAppToast("Errore durante lo svuotamento: " + err.message, "error");
@@ -32246,6 +32324,7 @@ function getCalisthenicsExpertResponse(query) {
                 const patchObj = {
                     mediaUrl: playableUrl,
                     mediaPublicId: upRes.publicId || null,
+                    mediaResourceType: upRes.resourceType || (mediaType === 'video' ? 'video' : 'image'),
                     bytes: upRes.bytes || fallbackBytes || 0,
                     fileSize: upRes.bytes || fallbackBytes || 0
                 };
