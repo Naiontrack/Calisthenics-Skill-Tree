@@ -3690,16 +3690,59 @@
         /* BADGE RANK IN CHAT                        */
         /* ========================================== */
         .chat-rank-tag {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
             font-size: 0.68rem;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--accent);
             background: rgba(56, 189, 248, 0.12);
             border: 1px solid var(--border-glow);
-            border-radius: 6px;
-            padding: 1px 6px;
+            border-radius: 999px;
+            padding: 2px 7px 2px 4px;
             line-height: 1.2;
             vertical-align: middle;
+        }
+        .chat-rank-badge-icon {
+            width: 16px;
+            height: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .chat-rank-badge-icon svg {
+            width: 16px;
+            height: 16px;
+            display: block;
+        }
+        .chat-media-save-row {
+            display: flex;
+            justify-content: flex-end;
+            width: 100%;
+            margin-top: 6px;
+        }
+        .chat-media-save-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            background: rgba(15, 23, 42, 0.72);
+            color: #e2e8f0;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+        }
+        .chat-media-save-btn:hover {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+        .chat-media-save-btn:active {
+            transform: scale(0.96);
         }
 
         /* ========================================== */
@@ -7667,7 +7710,7 @@
                         <h3 class="leaderboard-title" style="margin:0; border-bottom:none; padding-bottom:0; display:flex; align-items:center; gap:8px;">
                             <svg class="ui-svg-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" style="filter:drop-shadow(0 0 4px rgba(45, 212, 191, 0.75));"><defs><linearGradient id="my-wkt-clip" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" stroke="url(#my-wkt-clip)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(45, 212, 191, 0.12)"/><rect x="8" y="2" width="8" height="4" rx="1" stroke="url(#my-wkt-clip)" stroke-width="2" fill="rgba(14, 165, 233, 0.3)"/></svg> I Miei Allenamenti <span id="workouts-count-badge" class="workouts-count-badge">(0)</span>
                         </h3>
-                        <span class="collapsible-icon" id="workouts-toggle-icon">▼ Espandi</span>
+                        <span class="collapsible-icon" id="workouts-toggle-icon">▲ Riduci</span>
                     </div>
                     <button class="btn-confirm" id="new-workout-btn" onclick="openNewWorkoutModal()" style="display:inline-flex; align-items:center; gap:6px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" style="filter:drop-shadow(0 0 5px rgba(255, 255, 255, 0.95)); vertical-align:-2px;"><defs><linearGradient id="btn-plus-wkt" x1="0%" y1="0%" x2="100%" y2="100%" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#ffffff"/></linearGradient></defs><rect x="10.5" y="4" width="3" height="16" rx="1.5" fill="#ffffff"/><rect x="4" y="10.5" width="16" height="3" rx="1.5" fill="#ffffff"/></svg> Nuovo Allenamento</button>
                 </div>
@@ -8196,8 +8239,9 @@
     <!-- MODAL LIGHTBOX FOTO CHAT A SCHERMO INTERO -->
     <div id="chat-media-lightbox" class="chat-media-lightbox-overlay" onclick="closeChatMediaLightbox(event)" style="display:none;">
         <button class="chat-lightbox-close-btn" onclick="closeChatMediaLightbox(event)" aria-label="Chiudi visualizzatore">✕</button>
-        <div class="chat-lightbox-container" onclick="event.stopPropagation()">
+        <div class="chat-lightbox-container" onclick="event.stopPropagation()" style="display:flex; flex-direction:column; align-items:center; gap:12px;">
             <img id="chat-lightbox-img" src="" alt="Foto chat ingrandita">
+            <button type="button" id="chat-lightbox-save-btn" class="chat-media-save-btn" onclick="downloadCurrentLightboxImage(event)" style="padding:8px 16px; font-size:0.84rem; background:rgba(15,23,42,0.88); border-color:var(--accent);">⬇️ Salva sul dispositivo</button>
         </div>
     </div>
 
@@ -8518,7 +8562,7 @@ let currentUser = null;
 
         let userRankCache = {}; // uid -> nome grado (es. "Oro (Intermedio)")
         let isProfileSectionOpen = true;
-        let isWorkoutsSectionOpen = false;
+        let isWorkoutsSectionOpen = true;
         let currentSkillSearchQuery = '';
 
         function toggleProfileSection() {
@@ -11629,6 +11673,9 @@ let currentUser = null;
                             .catch(() => {})
                             .finally(() => {
                                 registerCurrentDevice(user.uid);
+                                if (typeof startReferralClaimListener === 'function') {
+                                    startReferralClaimListener(user.uid);
+                                }
                             });
                         updateAppPresence(true);
 
@@ -11741,6 +11788,7 @@ let currentUser = null;
                     renderEventsFooter();
                 }
                 stopChatInvitesListener();
+                stopReferralClaimListener();
                 stopAiChatCloudSync();
                 loadAiChatHistory(true);
                 if (userProfileListenerUnsubscribe) {
@@ -11857,6 +11905,15 @@ let currentUser = null;
                 stopWorkoutsListener();
                 stopChallengesListeners();
                 stopChatInvitesListener();
+                if (typeof stopReferralClaimListener === 'function') stopReferralClaimListener();
+                if (userProfileListenerUnsubscribe) {
+                    try { userProfileListenerUnsubscribe(); } catch (e) {}
+                    userProfileListenerUnsubscribe = null;
+                }
+                if (userProfileUnsubscribe) {
+                    try { userProfileUnsubscribe(); } catch (e) {}
+                    userProfileUnsubscribe = null;
+                }
                 window.OneSignalDeferred = window.OneSignalDeferred || [];
                 window.OneSignalDeferred.push(async function(OneSignal) {
                     try { await OneSignal.logout(); } catch(e) {}
@@ -11919,6 +11976,45 @@ let currentUser = null;
                 }
             }
             return current;
+        }
+
+        const userRankObjCache = {}; // uid -> oggetto rank completo { name, tierId, tierColor, iconSvg }
+        const fetchedLiveChatRankUids = new Set();
+
+        function findRankByName(rankName) {
+            if (!rankName || typeof rankName !== 'string') return null;
+            const norm = rankName.trim().toLowerCase();
+            return ranks.find(r => r.name.toLowerCase() === norm || norm.startsWith(r.name.split(' ')[0].toLowerCase())) || null;
+        }
+
+        function buildChatRankTagInnerHtml(rankObj, fallbackLabel) {
+            const label = (rankObj && rankObj.name) || fallbackLabel || '';
+            if (!label) return '';
+            const iconHtml = (rankObj && rankObj.iconSvg)
+                ? `<span class="chat-rank-badge-icon rank-badge-wrap rank-tier-${rankObj.tierId || 'bronze'}">${rankObj.iconSvg}</span>`
+                : '';
+            return `${iconHtml}<span>${escapeHtml(label)}</span>`;
+        }
+
+        function applyChatRankStyleToEl(el, rankObj) {
+            if (!el) return;
+            if (rankObj && rankObj.tierColor) {
+                el.style.color = rankObj.tierColor;
+                el.style.borderColor = rankObj.tierColor + '66';
+                el.style.background = rankObj.tierColor + '1f';
+            }
+        }
+
+        function refreshChatRankBadgesForUid(uid, rankObj) {
+            if (!uid || !rankObj) return;
+            userRankCache[uid] = rankObj.name;
+            userRankObjCache[uid] = rankObj;
+            const inner = buildChatRankTagInnerHtml(rankObj, rankObj.name);
+            document.querySelectorAll(`.chat-rank-tag[data-uid="${uid}"]`).forEach(el => {
+                el.innerHTML = inner;
+                el.style.display = 'inline-flex';
+                applyChatRankStyleToEl(el, rankObj);
+            });
         }
 
         // XP totali del giocatore: quelli guadagnati dall'albero delle skill
@@ -12025,7 +12121,7 @@ let currentUser = null;
                     const xp = u.xp;
                     const nick = u.nick;
                     const rank = getCurrentRank(xp);
-                    userRankCache[u.id] = rank.name;
+                    refreshChatRankBadgesForUid(u.id, rank);
                     const isMe = u.isMe;
 
                     let badgeMini = '';
@@ -12085,6 +12181,9 @@ let currentUser = null;
 function updateUI() {
             const currentXp = getTotalXp();
             const currentRank = getCurrentRank(currentXp);
+            if (currentUser && currentUser.uid && typeof refreshChatRankBadgesForUid === 'function') {
+                refreshChatRankBadgesForUid(currentUser.uid, currentRank);
+            }
             
             let rankIndex = ranks.indexOf(currentRank);
             let nextRank = ranks[rankIndex + 1] || currentRank;
@@ -12844,7 +12943,7 @@ function updateUI() {
                 return "⚠️ Finestra popup bloccata dal browser. Consenti i popup per questo sito e riprova.";
             }
             if (code === "auth/unauthorized-domain") {
-                return "⚠️ <strong>Dominio non autorizzato per Google OAuth:</strong><br>Stai aprendo l'app da file locale (<code>file:///</code>). Google blocca i popup OAuth locali.<br>💡 Usa <strong>Email e Password</strong> qui sotto per accedere o registrarti subito!";
+                return "⚠️ <strong>Accesso Google non disponibile da questa finestra:</strong><br>Usa <strong>Email e Password</strong> qui sotto per accedere o registrarti subito!";
             }
             if (code === "auth/user-not-found") {
                 return "❌ Nessun account trovato con questa email. Clicca su 'Registrati qui' in basso per crearlo!";
@@ -12856,10 +12955,10 @@ function updateUI() {
                 return "⚠️ Questa email è già registrata. Clicca su 'Accedi qui' in basso per entrare.";
             }
             if (code === "auth/invalid-credential" || msg.includes("userinfo") || msg.includes("401") || code === "auth/internal-error" || msg.includes("500") || msg.includes("Server Error")) {
-                return "⚠️ <strong>Accesso Google non riuscito (" + (code || '500 Server Error') + "):</strong><br>Google Cloud o Firebase richiede configurazione per il provider Google.<br>💡 <strong>Accesso Immediato:</strong> Usa <strong>Email e Password</strong> qui sotto (funziona al 100% istantaneamente).";
+                return "⚠️ <strong>Accesso Google momentaneamente non disponibile.</strong><br>💡 Puoi accedere subito con <strong>Email e Password</strong> qui sotto.";
             }
             if (code === "auth/operation-not-allowed") {
-                return "⚠️ Questo metodo di accesso non è abilitato nella console Firebase Authentication.";
+                return "⚠️ Questo metodo di accesso non è al momento disponibile. Usa Email e Password qui sotto.";
             }
             return msg || "Errore di autenticazione.";
         }
@@ -12985,6 +13084,31 @@ function updateUI() {
                     // SE L'ACCOUNT È STATO CREATO O ACCEDE CON EMAIL & PASSWORD:
                     // L'ACCESSO NON DEVE FUNZIONARE FINCHÉ L'EMAIL NON È VERIFICATA!
                     if (isEmailPasswordUser(user) && !user.emailVerified) {
+                        // Salva subito l'eventuale invito amico sul profilo del nuovo account prima del signOut,
+                        // così il bonus non va mai perso se l'utente apre il link di verifica email in un altro browser o nella PWA!
+                        if (!isLogin && typeof getPendingReferralCode === 'function') {
+                            const pendingRefAtSignup = getPendingReferralCode();
+                            if (pendingRefAtSignup && pendingRefAtSignup !== user.uid) {
+                                try {
+                                    const fpSignup = getDeviceFingerprint();
+                                    const knownSignupUids = getLocalKnownDeviceUids();
+                                    if (!knownSignupUids.includes(pendingRefAtSignup)) {
+                                        await db.collection("users").doc(user.uid).set({
+                                            email: user.email || '',
+                                            referredBy: pendingRefAtSignup,
+                                            referredDeviceId: fpSignup.deviceId,
+                                            referredBonusPending: true,
+                                            referredBonusCreditedDirect: false,
+                                            referredAtMs: Date.now(),
+                                            referredAt: firebase.firestore.FieldValue.serverTimestamp()
+                                        }, { merge: true });
+                                    }
+                                } catch (refSignupErr) {
+                                    console.warn("Salvataggio invito in fase di registrazione:", refSignupErr);
+                                }
+                            }
+                        }
+
                         // 1. Invia subito la mail di verifica e ATTENDI la conferma di invio prima di disconnettere
                         try {
                             await user.sendEmailVerification();
@@ -13528,6 +13652,20 @@ function updateUI() {
             return div.innerHTML;
         }
 
+        function escapeJsAttr(str) {
+            return String(str == null ? '' : str)
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\r/g, '\\r')
+                .replace(/\n/g, '\\n')
+                .replace(/\u2028/g, '\\u2028')
+                .replace(/\u2029/g, '\\u2029')
+                .replace(/</g, '\\x3c')
+                .replace(/>/g, '\\x3e')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;');
+        }
+
         // ==========================================
         // CALCOLO BMI
         // ==========================================
@@ -13844,7 +13982,7 @@ function updateUI() {
                         <span style="font-size: 0.72rem; color: #ea4335; font-weight: 700; background: rgba(234,67,53,0.12); padding: 3px 10px; border-radius: 999px;">Google Sign-In</span>
                     </div>
                     <p style="font-size: 0.82rem; color: var(--subtext); margin: 0; line-height: 1.4;">
-                        ℹ️ Hai effettuato l'accesso con <strong>Google</strong> (${currentUser.email || ''}). La tua password è gestita e protetta direttamente dai server sicuri di Google.
+                        ℹ️ Hai effettuato l'accesso con <strong>Google</strong> (${escapeHtml(currentUser.email || '')}). La tua password è gestita in sicurezza direttamente dal tuo account Google.
                     </p>
                 </div>
                 `;
@@ -13893,7 +14031,7 @@ function updateUI() {
                         <input type="number" id="profile-height-input" min="120" max="220" placeholder="es. 175" value="${height}">
                     </div>
                     <div class="auth-form-group">
-                        <label>${window.APP_ICONS ? window.APP_ICONS.scale : '⚖️'} Peso in kg (facoltativo, 40-130)</label>
+                        <label>${window.APP_ICONS ? window.APP_ICONS.scale : '⚖️'} Peso in kg (facoltativo, 40-140)</label>
                         <input type="number" id="profile-weight-input" min="40" max="140" placeholder="es. 70" value="${weight}">
                     </div>
                 </div>
@@ -14019,7 +14157,7 @@ function updateUI() {
             }).catch((err) => {
                 console.error("Errore salvataggio profilo:", err);
                 if (errEl) {
-                    errEl.innerText = "❌ Errore durante il salvataggio su server. Riprova più tardi.";
+                    errEl.innerText = "❌ Errore durante il salvataggio. Riprova tra poco.";
                 }
             });
         }
@@ -18131,7 +18269,7 @@ function getCalisthenicsExpertResponse(query) {
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 if (banner) {
-                    banner.innerHTML = "⚠️ Fotocamera non disponibile nel browser.<br><small>Assicurati di usare HTTPS o un server locale e di aver concesso i permessi per la videocamera.</small>";
+                    banner.innerHTML = "⚠️ Fotocamera non disponibile.<br><small>Assicurati di aver concesso i permessi per la videocamera nelle impostazioni del dispositivo.</small>";
                 }
                 return;
             }
@@ -18624,52 +18762,57 @@ function getCalisthenicsExpertResponse(query) {
             }
         }
 
-        // Elabora l'eventuale referral pendente applicando i controlli Anti-Cheat affidabili per singolo dispositivo
+        // Elabora l'eventuale referral pendente applicando i controlli Anti-Abuso per singolo dispositivo.
+        // Funziona al 100% anche con regole Firestore restrittive (l'invitato registra l'invito sul proprio profilo
+        // e l'invitante riceve automaticamente i +3.000 XP sul proprio profilo in tempo reale!).
         async function processPendingReferral(authUid) {
             if (!authUid) return;
-            const pendingRef = getPendingReferralCode();
-            if (!pendingRef) return;
-
-            const referrerUid = pendingRef.trim();
-
-            // 1. Anti-Cheat: Non puoi invitare te stesso!
-            if (referrerUid === authUid) {
-                console.log("[AntiCheat Referral] Tentativo di auto-invito con lo stesso account ignorato.");
-                clearPendingReferralCode();
-                setTimeout(() => {
-                    openCustomModal(
-                        "⚠️ Auto-Invito Rilevato",
-                        "Non puoi utilizzare il tuo stesso link di invito per accreditare XP al tuo account!<br><br>Invia il link a un amico su un altro telefono o computer per ricevere il bonus di <strong>+3.000 XP</strong>.",
-                        "Ho Capito",
-                        false,
-                        () => {}
-                    );
-                }, 800);
-                return;
-            }
+            let pendingRef = getPendingReferralCode();
 
             try {
                 const fp = getDeviceFingerprint();
                 const localKnownUids = getLocalKnownDeviceUids();
-
-                // 2. Anti-Cheat: L'account invitato ha già ricevuto un bonus?
                 const myUserDoc = await db.collection("users").doc(authUid).get();
-                if (myUserDoc.exists && myUserDoc.data().referredBonusProcessed) {
-                    console.log("[AntiCheat Referral] Questo account ha già usufruito di un invito.");
+                const myData = (myUserDoc.exists ? myUserDoc.data() : {}) || {};
+
+                // Recupera eventuale invito già salvato in fase di registrazione email (prima della verifica)
+                if (!pendingRef && myData.referredBy && !myData.referredBonusProcessed) {
+                    pendingRef = String(myData.referredBy).trim();
+                }
+                if (!pendingRef) return;
+
+                const referrerUid = pendingRef.trim();
+
+                // 1. Anti-Abuso: Non puoi invitare te stesso!
+                if (referrerUid === authUid) {
+                    clearPendingReferralCode();
+                    setTimeout(() => {
+                        openCustomModal(
+                            "⚠️ Auto-Invito Rilevato",
+                            "Non puoi utilizzare il tuo stesso link di invito per accreditare XP al tuo account!<br><br>Invia il link a un amico su un altro telefono o computer per ricevere il bonus di <strong>+3.000 XP</strong>.",
+                            "Ho Capito",
+                            false,
+                            () => {}
+                        );
+                    }, 800);
+                    return;
+                }
+
+                // 2. L'account invitato ha già completato un invito?
+                if (myData.referredBonusProcessed) {
                     clearPendingReferralCode();
                     return;
                 }
 
-                // 3. Verifica esistenza invitante e controllo dispositivo univoco (deviceId, NON hwHash generico per evitare falsi positivi tra iPhone uguali!)
+                // 3. Verifica esistenza invitante e controllo dispositivo univoco
                 const safeGet = (ref) => ref.get().catch(() => ({ exists: false, data: () => ({}) }));
                 const [devDoc, referrerDoc, claimDevDoc] = await Promise.all([
                     safeGet(db.collection("deviceRegistrations").doc(fp.deviceId)),
-                    db.collection("users").doc(referrerUid).get(),
+                    safeGet(db.collection("users").doc(referrerUid)),
                     safeGet(db.collection("referralClaims").doc(fp.deviceId))
                 ]);
 
                 if (!referrerDoc.exists) {
-                    console.log("[AntiCheat Referral] Utente invitante inesistente.");
                     clearPendingReferralCode();
                     return;
                 }
@@ -18683,12 +18826,11 @@ function getCalisthenicsExpertResponse(query) {
                     referrerDevices.includes(fp.deviceId);
 
                 if (isSameDeviceAsReferrer) {
-                    console.warn("[AntiCheat Referral] Rilevato stesso dispositivo fisico dell'invitante. Bonus bloccato per prevenire cheat.");
                     clearPendingReferralCode();
                     setTimeout(() => {
                         openCustomModal(
-                            "🛡️ Anti-Cheat: Stesso Dispositivo",
-                            "Hai effettuato l'accesso dallo <strong>stesso dispositivo (computer o smartphone)</strong> dell'account che ha inviato il link.<br><br>Per garantire l'onestà della classifica ed evitare profili duplicati, il bonus di <strong>+3.000 XP</strong> viene accreditato solo quando un amico accede da un <strong>dispositivo reale differente</strong>.",
+                            "🛡️ Stesso Dispositivo Rilevato",
+                            "Hai effettuato l'accesso dallo <strong>stesso dispositivo</strong> dell'account che ha inviato il link.<br><br>Per garantire l'onestà della classifica, il bonus di <strong>+3.000 XP</strong> viene accreditato solo quando un amico accede da un <strong>dispositivo differente</strong>.",
                             "Ho Capito",
                             false,
                             () => {}
@@ -18697,14 +18839,13 @@ function getCalisthenicsExpertResponse(query) {
                     return;
                 }
 
-                // 4. Anti-Cheat: Questo dispositivo ha già reclamato un bonus referral? (Max 1 per dispositivo univoco)
-                if (claimDevDoc.exists && claimDevDoc.data().claimed) {
-                    console.warn("[AntiCheat Referral] Questo dispositivo ha già riscattato un bonus invito in precedenza. 1 bonus per dispositivo.");
+                // 4. Questo dispositivo ha già riscattato un bonus invito?
+                if (claimDevDoc.exists && claimDevDoc.data().claimed && claimDevDoc.data().invitedUid !== authUid) {
                     clearPendingReferralCode();
                     setTimeout(() => {
                         openCustomModal(
                             "🛡️ Dispositivo Già Registrato",
-                            "Questo dispositivo ha già riscattato un bonus di invito in precedenza (è consentito massimo 1 bonus invito per dispositivo reale).",
+                            "Questo dispositivo ha già riscattato un bonus di invito in precedenza (è consentito massimo 1 bonus invito per dispositivo).",
                             "Ho Capito",
                             false,
                             () => {}
@@ -18713,71 +18854,65 @@ function getCalisthenicsExpertResponse(query) {
                     return;
                 }
 
-                // Tutti i controlli Anti-Cheat sono superati con successo!
-                const invitedNick = userNickname || (currentUser ? (currentUser.displayName || currentUser.email) : 'Un nuovo atleta');
-                const batch = db.batch();
+                const invitedNick = userNickname || (currentUser ? (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Un nuovo atleta')) : 'Un nuovo atleta');
 
-                // Accredita +3.000 XP all'invitante
-                batch.set(db.collection("users").doc(referrerUid), {
-                    workoutXp: firebase.firestore.FieldValue.increment(3000),
-                    totalXp: firebase.firestore.FieldValue.increment(3000),
-                    referralsCount: firebase.firestore.FieldValue.increment(1)
+                // STEP A (SEMPRE AUTORIZZATO): salva l'invito sul documento dell'utente invitato!
+                await db.collection("users").doc(authUid).set({
+                    referredBy: referrerUid,
+                    referredDeviceId: fp.deviceId,
+                    referredNick: invitedNick,
+                    referredBonusPending: true,
+                    referredBonusProcessed: true,
+                    referredBonusCreditedDirect: false,
+                    referredAtMs: Date.now(),
+                    referredAt: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
 
-                // Registra il dispositivo univoco per bloccare ulteriori utilizzi
-                batch.set(db.collection("referralClaims").doc(fp.deviceId), {
+                // Best-effort registrazione claim dispositivo
+                db.collection("referralClaims").doc(fp.deviceId).set({
                     claimed: true,
                     claimedAt: firebase.firestore.FieldValue.serverTimestamp(),
                     referrerUid: referrerUid,
                     invitedUid: authUid,
-                    invitedNick: invitedNick,
-                    hwHash: fp.hwHash
-                });
+                    invitedNick: invitedNick
+                }).catch(() => {});
 
-                // Segna l'account invitato come elaborato
-                batch.set(db.collection("users").doc(authUid), {
-                    referredBy: referrerUid,
-                    referredBonusProcessed: true,
-                    referredAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
-
+                // STEP B: prova anche l'accredito diretto immediato all'invitante;
+                // se le regole di sicurezza bloccano la scrittura su un altro utente, l'invitante riscatterà automaticamente i +3.000 XP appena apre l'app (o in tempo reale via listener!).
                 try {
-                    await batch.commit();
-                } catch (batchErr) {
-                    console.warn("[Referral] Batch commit fallito, eseguo accredito separato di fallback:", batchErr);
                     await db.collection("users").doc(referrerUid).set({
                         workoutXp: firebase.firestore.FieldValue.increment(3000),
                         totalXp: firebase.firestore.FieldValue.increment(3000),
-                        referralsCount: firebase.firestore.FieldValue.increment(1)
+                        referralsCount: firebase.firestore.FieldValue.increment(1),
+                        claimedReferralUids: firebase.firestore.FieldValue.arrayUnion(authUid),
+                        claimedReferralDeviceIds: firebase.firestore.FieldValue.arrayUnion(fp.deviceId)
                     }, { merge: true });
+
+                    // Accredito diretto riuscito -> segna per evitare doppio conteggio lato invitante
                     await db.collection("users").doc(authUid).set({
-                        referredBy: referrerUid,
-                        referredBonusProcessed: true,
-                        referredAt: firebase.firestore.FieldValue.serverTimestamp()
+                        referredBonusCreditedDirect: true,
+                        referredBonusPending: false
                     }, { merge: true });
-                    db.collection("referralClaims").doc(fp.deviceId).set({
-                        claimed: true,
-                        claimedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        referrerUid: referrerUid,
-                        invitedUid: authUid
-                    }).catch(() => {});
+                } catch (directErr) {
+                    console.log("[Referral] Accredito diretto delegato al profilo invitante (verrà riscosso automaticamente):", directErr && directErr.code ? directErr.code : 'queued');
                 }
+
                 clearPendingReferralCode();
 
                 // Notifica Push all'invitante
                 dispatchBackgroundPush({
                     targetUids: [referrerUid],
                     title: "🎁 Bonus Invito Amico! (+3.000 XP)",
-                    body: `${invitedNick} si è unito a Calisthenics Tree dal tuo link su un nuovo dispositivo! Hai guadagnato +3.000 XP!`,
+                    body: `${invitedNick} si è unito a Calisthenics Tree dal tuo link! Hai guadagnato +3.000 XP!`,
                     data: { type: 'referralBonus' }
                 });
 
                 // Benvenuto all'utente invitato
-                const referrerName = referrerDoc.data().nickname || "un amico";
+                const referrerName = (referrerDoc.data() && referrerDoc.data().nickname) || "un amico";
                 setTimeout(() => {
                     openCustomModal(
                         "🎉 Benvenuto nella Community!",
-                        `Ti sei unito con successo a Calisthenics Skill Tree tramite l'invito di <strong>${escapeHtml(referrerName)}</strong>!<br><br>Il tuo amico ha ricevuto il bonus di <strong style="color:var(--unlocked);">+3.000 XP</strong> per averti invitato da un nuovo dispositivo. Buon allenamento!`,
+                        `Ti sei unito con successo a Calisthenics Skill Tree tramite l'invito di <strong>${escapeHtml(referrerName)}</strong>!<br><br>Il tuo amico riceverà il bonus di <strong style="color:var(--unlocked);">+3.000 XP</strong> per averti invitato. Buon allenamento!`,
                         "Inizia ad Allenarti! 🔥",
                         false,
                         () => {}
@@ -18786,6 +18921,125 @@ function getCalisthenicsExpertResponse(query) {
 
             } catch(err) {
                 console.error("Errore processPendingReferral:", err);
+            }
+        }
+
+        // ===============================================================
+        // RISCOSSIONE AUTOMATICA BONUS INVITO LATO INVITANTE (REAL-TIME)
+        // Garantisce l'accredito dei +3.000 XP e del contatore anche quando
+        // le regole di sicurezza consentono di modificare solo il proprio profilo!
+        // ===============================================================
+        let referralClaimUnsubscribe = null;
+        let isClaimingReferralsInFlight = false;
+
+        function stopReferralClaimListener() {
+            if (referralClaimUnsubscribe) {
+                try { referralClaimUnsubscribe(); } catch(e) {}
+                referralClaimUnsubscribe = null;
+            }
+        }
+
+        async function processInviterReferralSnapshot(myUid, snapshot) {
+            if (!myUid || !snapshot || snapshot.empty || isClaimingReferralsInFlight) return;
+            isClaimingReferralsInFlight = true;
+            try {
+                const myDoc = await db.collection("users").doc(myUid).get();
+                const myData = (myDoc.exists ? myDoc.data() : {}) || {};
+                const claimedUids = new Set(Array.isArray(myData.claimedReferralUids) ? myData.claimedReferralUids : []);
+                const claimedDevIds = new Set(Array.isArray(myData.claimedReferralDeviceIds) ? myData.claimedReferralDeviceIds : []);
+                const myDevices = new Set(Array.isArray(myData.devices) ? myData.devices : []);
+                const myLocalDevId = getDeviceFingerprint().deviceId;
+                if (myLocalDevId) myDevices.add(myLocalDevId);
+
+                const newlyCreditedUids = [];
+                const newlyCreditedDevIds = [];
+                const newlyCreditedNames = [];
+                const syncOnlyUids = [];
+
+                snapshot.forEach(uDoc => {
+                    if (!uDoc || uDoc.id === myUid) return;
+                    if (claimedUids.has(uDoc.id)) return;
+                    const uData = uDoc.data() || {};
+                    if (uData.referredBy !== myUid) return;
+
+                    // Se era già stato accreditato direttamente dal client dell'amico, traccia solo l'UID senza riaccreditare
+                    if (uData.referredBonusCreditedDirect === true) {
+                        syncOnlyUids.push(uDoc.id);
+                        return;
+                    }
+
+                    // Anti-abuso: stesso dispositivo dell'invitante o dispositivo già riscosso
+                    const friendDevId = uData.referredDeviceId || uData.lastDeviceId || '';
+                    if (friendDevId && (myDevices.has(friendDevId) || claimedDevIds.has(friendDevId))) {
+                        return;
+                    }
+
+                    claimedUids.add(uDoc.id);
+                    if (friendDevId) {
+                        claimedDevIds.add(friendDevId);
+                        newlyCreditedDevIds.push(friendDevId);
+                    }
+                    newlyCreditedUids.push(uDoc.id);
+                    newlyCreditedNames.push(uData.nickname || uData.referredNick || 'un amico');
+                });
+
+                if (newlyCreditedUids.length > 0) {
+                    const bonusXpToAdd = newlyCreditedUids.length * 3000;
+                    const allUidsToSave = [...newlyCreditedUids, ...syncOnlyUids];
+                    const updatePayload = {
+                        workoutXp: firebase.firestore.FieldValue.increment(bonusXpToAdd),
+                        totalXp: firebase.firestore.FieldValue.increment(bonusXpToAdd),
+                        referralsCount: firebase.firestore.FieldValue.increment(newlyCreditedUids.length),
+                        claimedReferralUids: firebase.firestore.FieldValue.arrayUnion(...allUidsToSave)
+                    };
+                    if (newlyCreditedDevIds.length > 0) {
+                        updatePayload.claimedReferralDeviceIds = firebase.firestore.FieldValue.arrayUnion(...newlyCreditedDevIds);
+                    }
+                    await db.collection("users").doc(myUid).set(updatePayload, { merge: true });
+
+                    userWorkoutXp = (userWorkoutXp || 0) + bonusXpToAdd;
+                    try { localStorage.setItem(getWorkoutXpStorageKey(), String(userWorkoutXp)); } catch(e) {}
+                    if (typeof updateUI === 'function') updateUI();
+                    if (typeof renderShareSection === 'function' && isShareSectionOpen) renderShareSection();
+                    if (typeof showAppToast === 'function') {
+                        const who = newlyCreditedNames.length === 1 ? newlyCreditedNames[0] : `${newlyCreditedNames.length} amici`;
+                        showAppToast(`🎁 +${bonusXpToAdd.toLocaleString()} XP ricevuti per aver invitato ${who}!`, "success");
+                    }
+                } else if (syncOnlyUids.length > 0) {
+                    await db.collection("users").doc(myUid).set({
+                        claimedReferralUids: firebase.firestore.FieldValue.arrayUnion(...syncOnlyUids)
+                    }, { merge: true }).catch(() => {});
+                }
+            } catch (err) {
+                console.warn("[Referral Claim] Errore accredito inviti:", err);
+            } finally {
+                isClaimingReferralsInFlight = false;
+            }
+        }
+
+        async function claimPendingReferralsForInviter(myUid) {
+            if (!myUid || typeof db === 'undefined') return;
+            try {
+                const snap = await db.collection("users").where("referredBy", "==", myUid).get();
+                await processInviterReferralSnapshot(myUid, snap);
+            } catch (e) {
+                console.warn("[Referral Claim] Query inviti:", e);
+            }
+        }
+
+        function startReferralClaimListener(myUid) {
+            stopReferralClaimListener();
+            if (!myUid || typeof db === 'undefined') return;
+            try {
+                referralClaimUnsubscribe = db.collection("users")
+                    .where("referredBy", "==", myUid)
+                    .onSnapshot((snap) => {
+                        processInviterReferralSnapshot(myUid, snap);
+                    }, (err) => {
+                        console.warn("[Referral Listener]:", err);
+                    });
+            } catch (e) {
+                claimPendingReferralsForInviter(myUid);
             }
         }
 
@@ -18819,10 +19073,14 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             const shareUrl = getShareInviteUrl();
+            if (typeof claimPendingReferralsForInviter === 'function' && !isClaimingReferralsInFlight) {
+                claimPendingReferralsForInviter(currentUser.uid);
+            }
 
             db.collection("users").doc(currentUser.uid).get().then(doc => {
                 const data = (doc.exists ? doc.data() : {}) || {};
-                const referralsCount = data.referralsCount || 0;
+                const claimedLen = Array.isArray(data.claimedReferralUids) ? data.claimedReferralUids.length : 0;
+                const referralsCount = Math.max(data.referralsCount || 0, claimedLen);
                 const totalReferralXp = referralsCount * 3000;
 
                 container.innerHTML = `
@@ -18865,7 +19123,7 @@ function getCalisthenicsExpertResponse(query) {
                     <div style="background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; padding: 8px 12px; font-size: 0.75rem; color: var(--subtext); display: flex; align-items: flex-start; gap: 8px;">
                         <span style="font-size: 1rem; line-height: 1;">🛡️</span>
                         <span>
-                            <strong>Protezione Anti-Cheat:</strong> Il sistema riconosce l'impronta hardware univoca dei dispositivi. Il bonus viene erogato solo per accessi provenienti da dispositivi differenti mai associati al tuo profilo.
+                            <strong>Sistema Anti-Abuso:</strong> il bonus viene accreditato solo per amici reali che si registrano da un nuovo dispositivo non ancora associato al tuo account.
                         </span>
                     </div>
                 `;
@@ -18912,7 +19170,7 @@ function getCalisthenicsExpertResponse(query) {
         // Condivisione nativa tramite Web Share API (WhatsApp, Telegram, etc.)
         async function triggerNativeShare() {
             if (!currentUser) {
-                alert("Accedi o registrati per condividere il tuo link di invito!");
+                showAppToast("Accedi o registrati per condividere il tuo link di invito!", "warning");
                 return;
             }
             const shareUrl = getShareInviteUrl();
@@ -19235,11 +19493,11 @@ function getCalisthenicsExpertResponse(query) {
                 "📦 Cosa significa «Media 90gg»?",
                 `<div style="text-align:left; font-size:0.86rem; line-height:1.5; color:var(--text);">
                     <p style="margin:0 0 10px 0;">
-                        Per mantenere l'app sempre veloce, gratuita e con spazio cloud disponibile per tutta la community, tutti i file multimediali inviati nelle chat (<strong>foto, video e note vocali</strong>) seguono la politica di conservazione a <strong>90 giorni</strong>:
+                        Per mantenere l'app sempre veloce e gratuita per tutta la community, tutti i file multimediali inviati nelle chat (<strong>foto, video e note vocali</strong>) restano disponibili per <strong>90 giorni</strong>:
                     </p>
                     <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.28); border-radius:10px; padding:10px 12px; margin-bottom:10px;">
                         <div style="margin-bottom:6px;">📅 <strong>Durata:</strong> ogni allegato resta visibile e scaricabile per <strong>90 giorni</strong> dall'invio.</div>
-                        <div style="margin-bottom:6px;">🧹 <strong>Pulizia automatica:</strong> superati i 90 giorni, il file viene eliminato automaticamente dal cloud (Cloudinary) per liberare spazio.</div>
+                        <div style="margin-bottom:6px;">🧹 <strong>Pulizia automatica:</strong> superati i 90 giorni, il file viene rimosso automaticamente per liberare spazio.</div>
                         <div>💬 <strong>Messaggi sempre salvi:</strong> i testi delle conversazioni non vengono mai cancellati; al posto dell'allegato rimosso apparirà l'avviso <em>«⏳ Media scaduto»</em>.</div>
                     </div>
                     <div style="font-size:0.78rem; color:var(--subtext);">
@@ -19575,6 +19833,7 @@ function getCalisthenicsExpertResponse(query) {
                 let animId = null;
                 let drawTimer = null;
                 let stallWatchdog = null;
+                let startupWatchdog = null;
                 let lastObservedTime = -1;
                 let timeoutId = setTimeout(() => {
                     if (!finished) {
@@ -19583,10 +19842,22 @@ function getCalisthenicsExpertResponse(query) {
                         console.warn("Compressione video: timeout iniziale raggiunto, utilizzo file originale.");
                         resolve(file);
                     }
-                }, 15000);
+                }, 10000);
+
+                // Watchdog assoluto di avvio (6s): se la riproduzione non supera 0.05s, evita il blocco a 0%
+                startupWatchdog = setTimeout(() => {
+                    if (!finished && (!video.currentTime || video.currentTime < 0.05)) {
+                        finished = true;
+                        try { if (recorder && recorder.state === 'recording') recorder.stop(); } catch(e) {}
+                        cleanup();
+                        console.warn("Compressione video: avvio bloccato a 0%, utilizzo file originale.");
+                        resolve(file);
+                    }
+                }, 6000);
 
                 function cleanup() {
                     clearTimeout(timeoutId);
+                    if (startupWatchdog) { clearTimeout(startupWatchdog); startupWatchdog = null; }
                     if (stallWatchdog) { clearInterval(stallWatchdog); stallWatchdog = null; }
                     if (drawTimer) { clearInterval(drawTimer); drawTimer = null; }
                     if (animId) { cancelAnimationFrame(animId); animId = null; }
@@ -19876,41 +20147,19 @@ function getCalisthenicsExpertResponse(query) {
                     console.warn("Compressione foto non riuscita, uso file originale:", e);
                 }
             } else if (type === 'video') {
-                // Se il video è già <= 14 MB, evita la ricodifica lenta in tempo reale (preserva audio e qualità 100%, zero bug su mobile)
-                const COMPRESS_THRESHOLD_BYTES = 14 * 1024 * 1024;
-                if (file.size > COMPRESS_THRESHOLD_BYTES) {
-                    chatMediaProcessingState = {
-                        type: 'video',
-                        label: '⏳ Compressione video...',
-                        pct: 0
-                    };
-                    renderChatPendingMediaBar();
-                    try {
-                        processedFile = await compressVideoClientSide(file, 1280, 720, 24, (ratio) => {
-                            if (myToken !== chatMediaSelectionToken) return;
-                            chatMediaProcessingState = {
-                                type: 'video',
-                                label: '⏳ Compressione video...',
-                                pct: Math.min(99, Math.round(ratio * 100))
-                            };
-                            renderChatPendingMediaBar();
-                        }, 13.5 * 1024 * 1024);
-                    } catch (e) {
-                        console.warn("Compressione video non riuscita, uso file originale:", e);
-                        processedFile = file;
-                    }
-                }
+                // Invio diretto rapido senza ricodifica lenta lato browser (evita il blocco a 0% su mobile/desktop, preserva 100% dell'audio e supporta tutti i formati)
+                processedFile = file;
             }
 
             // Se l'utente ha cambiato chat o annullato nel frattempo, interrompi
             if (myToken !== chatMediaSelectionToken) return;
             chatMediaProcessingState = null;
 
-            // Limite massimo post-compressione: 40 MB (Cloudinary ottimizza automaticamente a 720p H.264)
-            const MAX_CHAT_MEDIA_BYTES = 40 * 1024 * 1024;
+            // Limite massimo allegato chat: 60 MB
+            const MAX_CHAT_MEDIA_BYTES = 60 * 1024 * 1024;
             if (processedFile.size > MAX_CHAT_MEDIA_BYTES) {
                 const sizeStr = formatFileSize(processedFile.size);
-                chatMediaErrorMessage = `Video troppo grande (${sizeStr}). Limite massimo chat: 40 MB. Accorcia o riduci la qualità del video.`;
+                chatMediaErrorMessage = `Video troppo grande (${sizeStr}). Limite massimo chat: 60 MB. Accorcia il video e riprova.`;
                 showAppToast(chatMediaErrorMessage, "warning");
                 if (pendingChatMedia && pendingChatMedia.previewUrl) {
                     try { URL.revokeObjectURL(pendingChatMedia.previewUrl); } catch (e) {}
@@ -20061,7 +20310,7 @@ function getCalisthenicsExpertResponse(query) {
                         } else {
                             const errMsg = (parsed && parsed.error && parsed.error.message)
                                 ? parsed.error.message
-                                : `Errore durante il caricamento su Cloudinary (HTTP ${xhr.status})`;
+                                : 'Errore durante il caricamento del file. Riprova tra poco.';
                             reject(new Error(errMsg));
                         }
                     };
@@ -20077,7 +20326,7 @@ function getCalisthenicsExpertResponse(query) {
                 });
 
                 if (!res.ok) {
-                    let errMsg = 'Errore durante il caricamento su Cloudinary';
+                    let errMsg = 'Errore durante il caricamento del file. Riprova tra poco.';
                     try {
                         const errJson = await res.json();
                         if (errJson && errJson.error && errJson.error.message) {
@@ -20360,11 +20609,84 @@ function getCalisthenicsExpertResponse(query) {
             try { voiceMediaRecorder.stop(); } catch (e) { cancelVoiceRecording(); }
         }
 
-        // Visualizzatore Lightbox foto chat
+        // Visualizzatore Lightbox foto chat + Salvataggio media su dispositivo
+        let currentLightboxMediaUrl = '';
+
+        function getCloudinaryAttachmentUrl(url, mediaType) {
+            if (!url || typeof url !== 'string') return url;
+            const clean = url.trim();
+            if (!clean.includes('cloudinary.com')) return clean;
+            if (mediaType === 'video' || clean.includes('/video/upload/')) {
+                const playable = (typeof getPlayableCloudinaryVideoUrl === 'function') ? getPlayableCloudinaryVideoUrl(clean) : clean;
+                return playable.replace('/video/upload/', '/video/upload/fl_attachment/');
+            }
+            if (clean.includes('/image/upload/')) {
+                return clean.replace('/image/upload/', '/image/upload/fl_attachment/');
+            }
+            return clean;
+        }
+
+        async function downloadChatMedia(url, mediaType, customName) {
+            if (!url) return;
+            const isVideo = mediaType === 'video';
+            const ext = isVideo ? 'mp4' : 'jpg';
+            const fileName = customName || `calisthenics_${isVideo ? 'video' : 'foto'}_${Date.now()}.${ext}`;
+            const fetchUrl = isVideo && typeof getPlayableCloudinaryVideoUrl === 'function'
+                ? getPlayableCloudinaryVideoUrl(url)
+                : url;
+
+            if (typeof showAppToast === 'function') {
+                showAppToast(isVideo ? "⬇️ Salvataggio video in corso..." : "⬇️ Salvataggio foto in corso...", "info");
+            }
+
+            try {
+                const resp = await fetch(fetchUrl, { mode: 'cors' });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const blob = await resp.blob();
+                const typedBlob = blob.type ? blob : new Blob([blob], { type: isVideo ? 'video/mp4' : 'image/jpeg' });
+                const blobUrl = URL.createObjectURL(typedBlob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fileName;
+                a.rel = 'noopener noreferrer';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    try { document.body.removeChild(a); } catch (e) {}
+                    try { URL.revokeObjectURL(blobUrl); } catch (e) {}
+                }, 4000);
+                if (typeof showAppToast === 'function') {
+                    showAppToast(isVideo ? "✅ Video salvato sul dispositivo!" : "✅ Foto salvata sul dispositivo!", "success");
+                }
+            } catch (err) {
+                console.warn("Fallback download diretto:", err);
+                const fallbackUrl = getCloudinaryAttachmentUrl(url, mediaType);
+                const a = document.createElement('a');
+                a.href = fallbackUrl;
+                a.download = fileName;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} }, 1000);
+            }
+        }
+        window.downloadChatMedia = downloadChatMedia;
+
+        function downloadCurrentLightboxImage(e) {
+            if (e) e.stopPropagation();
+            if (currentLightboxMediaUrl) {
+                downloadChatMedia(currentLightboxMediaUrl, 'image');
+            }
+        }
+        window.downloadCurrentLightboxImage = downloadCurrentLightboxImage;
+
         function openChatMediaLightbox(url) {
             const lightbox = document.getElementById('chat-media-lightbox');
             const img = document.getElementById('chat-lightbox-img');
             if (!lightbox || !img) return;
+            currentLightboxMediaUrl = url || '';
             img.src = url;
             lightbox.style.display = 'flex';
         }
@@ -20375,6 +20697,7 @@ function getCalisthenicsExpertResponse(query) {
             const img = document.getElementById('chat-lightbox-img');
             if (lightbox) lightbox.style.display = 'none';
             if (img) img.src = '';
+            currentLightboxMediaUrl = '';
         }
 
         document.addEventListener('keydown', (e) => {
@@ -21279,8 +21602,8 @@ function getCalisthenicsExpertResponse(query) {
                             <div class="chat-poll-header">
                                 <span class="chat-poll-badge">📊 SONDAGGIO DI GRUPPO</span>
                                 <div style="display:flex; align-items:center; gap:6px;">
-                                    <button class="event-info-btn" title="Chi ha votato" onclick="openEventVotersModal('${escapeHtml(pollId)}')">ℹ️</button>
-                                    ${isCreator ? `<button class="event-delete-btn" title="Elimina sondaggio" onclick="askDeleteGroupEventFromChat('${escapeHtml(pollId)}', '${activeConversationId || ''}')">🗑️</button>` : ''}
+                                    <button class="event-info-btn" title="Chi ha votato" onclick="openEventVotersModal('${escapeJsAttr(pollId)}')">ℹ️</button>
+                                    ${isCreator ? `<button class="event-delete-btn" title="Elimina sondaggio" onclick="askDeleteGroupEventFromChat('${escapeJsAttr(pollId)}', '${escapeJsAttr(activeConversationId || '')}')">🗑️</button>` : ''}
                                 </div>
                             </div>
                             <div class="chat-poll-title">🤸 Allenamento</div>
@@ -21291,9 +21614,9 @@ function getCalisthenicsExpertResponse(query) {
                             </div>
                             <div class="chat-poll-creator">Proposto da ${escapeHtml(pollCreator)}</div>
                             <div class="chat-poll-vote-row">
-                                <button class="event-vote-btn ${myResponse === 'yes' ? 'selected-yes' : ''}" onclick="voteGroupEventFromChat('${escapeHtml(pollId)}', 'yes')">✅ Sì</button>
-                                <button class="event-vote-btn ${myResponse === 'no' ? 'selected-no' : ''}" onclick="voteGroupEventFromChat('${escapeHtml(pollId)}', 'no')">❌ No</button>
-                                ${poll.allowMaybe ? `<button class="event-vote-btn ${myResponse === 'maybe' ? 'selected-maybe' : ''}" onclick="voteGroupEventFromChat('${escapeHtml(pollId)}', 'maybe')">🤔 Forse</button>` : ''}
+                                <button class="event-vote-btn ${myResponse === 'yes' ? 'selected-yes' : ''}" onclick="voteGroupEventFromChat('${escapeJsAttr(pollId)}', 'yes')">✅ Sì</button>
+                                <button class="event-vote-btn ${myResponse === 'no' ? 'selected-no' : ''}" onclick="voteGroupEventFromChat('${escapeJsAttr(pollId)}', 'no')">❌ No</button>
+                                ${poll.allowMaybe ? `<button class="event-vote-btn ${myResponse === 'maybe' ? 'selected-maybe' : ''}" onclick="voteGroupEventFromChat('${escapeJsAttr(pollId)}', 'maybe')">🤔 Forse</button>` : ''}
                             </div>
                             ${poll.allowMaybe && poll.maybeDeadlineDate && poll.maybeDeadlineTime ? `
                                 <div class="event-maybe-note" style="${isDeadlinePassed ? 'color:#ef4444; font-weight:700;' : ''}">
@@ -21314,24 +21637,34 @@ function getCalisthenicsExpertResponse(query) {
 
                 const isMe = currentUser && m.uid === currentUser.uid;
 
-                let rankLabel = m.rank || userRankCache[m.uid];
-                if (!rankLabel && isMe) {
-                    rankLabel = getCurrentRank(getTotalXp()).name;
+                // Grado sempre aggiornato in tempo reale anche nei messaggi vecchi + icona grafica del rank
+                let resolvedRankObj = null;
+                if (isMe) {
+                    resolvedRankObj = getCurrentRank(getTotalXp());
+                    if (m.uid) {
+                        userRankCache[m.uid] = resolvedRankObj.name;
+                        userRankObjCache[m.uid] = resolvedRankObj;
+                    }
+                } else if (m.uid && userRankObjCache[m.uid]) {
+                    resolvedRankObj = userRankObjCache[m.uid];
+                } else {
+                    resolvedRankObj = findRankByName(userRankCache[m.uid] || m.rank);
+                    if (m.uid && !fetchedLiveChatRankUids.has(m.uid)) {
+                        fetchedLiveChatRankUids.add(m.uid);
+                        db.collection("users").doc(m.uid).get().then(uDoc => {
+                            if (uDoc.exists) {
+                                const uData = uDoc.data();
+                                const r = getCurrentRank(uData.totalXp || 0);
+                                refreshChatRankBadgesForUid(m.uid, r);
+                            }
+                        }).catch(err => console.error("Errore recupero rank utente:", err));
+                    }
                 }
-                if (!rankLabel && m.uid && userRankCache[m.uid] === undefined) {
-                    userRankCache[m.uid] = null;
-                    db.collection("users").doc(m.uid).get().then(uDoc => {
-                        if (uDoc.exists) {
-                            const uData = uDoc.data();
-                            const r = getCurrentRank(uData.totalXp || 0);
-                            userRankCache[m.uid] = r.name;
-                            document.querySelectorAll(`.chat-rank-tag[data-uid="${m.uid}"]`).forEach(el => {
-                                el.innerText = r.name;
-                                el.style.display = 'inline-block';
-                            });
-                        }
-                    }).catch(err => console.error("Errore recupero rank utente:", err));
-                }
+                const rankLabel = (resolvedRankObj && resolvedRankObj.name) || userRankCache[m.uid] || m.rank || '';
+                const rankTagStyle = resolvedRankObj && resolvedRankObj.tierColor
+                    ? `color:${resolvedRankObj.tierColor}; border-color:${resolvedRankObj.tierColor}66; background:${resolvedRankObj.tierColor}1f;`
+                    : (rankLabel ? '' : 'display:none;');
+                const rankTagInnerHtml = buildChatRankTagInnerHtml(resolvedRankObj, rankLabel);
 
                 // Risoluzione robusta del tipo di media (anche se mediaType è assente, 'image/jpeg', ecc.)
                 let resolvedMediaType = (m.mediaType || '').toLowerCase();
@@ -21365,24 +21698,36 @@ function getCalisthenicsExpertResponse(query) {
                     mediaHtml = `
                         <div class="chat-media-expired-notice">
                             <span class="chat-media-expired-badge">⏳ Media scaduto</span>
-                            <span class="chat-media-expired-desc">L'allegato multimediale è stato rimosso dopo 90 giorni in conformità alla politica di retention dello spazio cloud.</span>
+                            <span class="chat-media-expired-desc">Questo allegato non è più disponibile (foto, video e vocali in chat vengono rimossi automaticamente dopo 90 giorni).</span>
                         </div>
                     `;
                 } else if (mediaUrl && resolvedMediaType === 'image') {
+                    const safeImgUrlJs = escapeHtml(mediaUrl).replace(/'/g, '&#39;');
                     mediaHtml = `
-                        <div class="chat-media-wrap">
-                            <img src="${escapeHtml(mediaUrl)}" class="chat-media-img" loading="lazy" alt="Foto chat" onclick="openChatMediaLightbox('${escapeHtml(mediaUrl)}')" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'padding:12px; font-size:12px; color:var(--subtext); text-align:center;\\'>📷 Impossibile caricare l\\'immagine.<br><a href=\\'${escapeHtml(mediaUrl)}\\' target=\\'_blank\\' rel=\\'noopener noreferrer\\' style=\\'color:var(--primary); text-decoration:underline; font-weight:600; display:inline-block; margin-top:4px;\\'>Apri foto</a></div>';">
+                        <div style="max-width:280px; width:100%;">
+                            <div class="chat-media-wrap">
+                                <img src="${escapeHtml(mediaUrl)}" class="chat-media-img" loading="lazy" alt="Foto chat" onclick="openChatMediaLightbox('${safeImgUrlJs}')" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'padding:12px; font-size:12px; color:var(--subtext); text-align:center;\\'>📷 Impossibile caricare l\\'immagine.<br><a href=\\'${safeImgUrlJs}\\' target=\\'_blank\\' rel=\\'noopener noreferrer\\' style=\\'color:var(--primary); text-decoration:underline; font-weight:600; display:inline-block; margin-top:4px;\\'>Apri foto</a></div>';">
+                            </div>
+                            <div class="chat-media-save-row">
+                                <button type="button" class="chat-media-save-btn" onclick="downloadChatMedia('${safeImgUrlJs}', 'image')" title="Salva foto sul dispositivo">⬇️ Salva foto</button>
+                            </div>
                         </div>
                     `;
                 } else if (mediaUrl && resolvedMediaType === 'video') {
                     const playableChatVid = getPlayableCloudinaryVideoUrl(mediaUrl);
                     const posterChatVid = getCloudinaryVideoPosterUrl(mediaUrl);
+                    const safeVidUrlJs = escapeHtml(playableChatVid).replace(/'/g, '&#39;');
                     mediaHtml = `
-                        <div class="chat-media-wrap">
-                            <video class="chat-media-video" controls playsinline webkit-playsinline preload="metadata" ${posterChatVid ? `poster="${escapeHtml(posterChatVid)}"` : ''} onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'padding:12px; font-size:12px; color:var(--subtext); text-align:center;\\'>🎬 Impossibile riprodurre il video.<br><a href=\\'${escapeHtml(playableChatVid)}\\' target=\\'_blank\\' rel=\\'noopener noreferrer\\' style=\\'color:var(--primary); text-decoration:underline; font-weight:600; display:inline-block; margin-top:4px;\\'>Apri video</a></div>';">
-                                <source src="${escapeHtml(playableChatVid)}" type="video/mp4">
-                                <source src="${escapeHtml(sanitizeCloudinaryMediaUrl(mediaUrl, 'video'))}">
-                            </video>
+                        <div style="max-width:280px; width:100%;">
+                            <div class="chat-media-wrap">
+                                <video class="chat-media-video" controls playsinline webkit-playsinline preload="metadata" ${posterChatVid ? `poster="${escapeHtml(posterChatVid)}"` : ''} onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'padding:12px; font-size:12px; color:var(--subtext); text-align:center;\\'>🎬 Impossibile riprodurre il video.<br><a href=\\'${safeVidUrlJs}\\' target=\\'_blank\\' rel=\\'noopener noreferrer\\' style=\\'color:var(--primary); text-decoration:underline; font-weight:600; display:inline-block; margin-top:4px;\\'>Apri video</a></div>';">
+                                    <source src="${escapeHtml(playableChatVid)}" type="video/mp4">
+                                    <source src="${escapeHtml(sanitizeCloudinaryMediaUrl(mediaUrl, 'video'))}">
+                                </video>
+                            </div>
+                            <div class="chat-media-save-row">
+                                <button type="button" class="chat-media-save-btn" onclick="downloadChatMedia('${safeVidUrlJs}', 'video')" title="Salva video sul dispositivo">⬇️ Salva video</button>
+                            </div>
                         </div>
                     `;
                 } else if (mediaUrl && resolvedMediaType === 'audio') {
@@ -21431,7 +21776,7 @@ function getCalisthenicsExpertResponse(query) {
                     <div class="chat-message ${isMe ? 'chat-message-mine' : ''}">
                         <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px; flex-wrap:wrap;">
                             <span class="chat-msg-author" style="margin-bottom:0;">${escapeHtml(m.nickname || 'Anonimo')}</span>
-                            <span class="chat-rank-tag" data-uid="${m.uid || ''}" style="${rankLabel ? '' : 'display:none;'}">${escapeHtml(rankLabel || '')}</span>
+                            <span class="chat-rank-tag" data-uid="${m.uid || ''}" style="${rankTagStyle}">${rankTagInnerHtml}</span>
                         </div>
                         ${mediaHtml}
                         ${textHtml}${editedHtml}
@@ -21610,9 +21955,9 @@ function getCalisthenicsExpertResponse(query) {
 
             if (!text && !pendingChatMedia) return;
 
-            const MAX_CHAT_MEDIA_BYTES = 40 * 1024 * 1024;
+            const MAX_CHAT_MEDIA_BYTES = 60 * 1024 * 1024;
             if (pendingChatMedia && pendingChatMedia.file && pendingChatMedia.file.size > MAX_CHAT_MEDIA_BYTES) {
-                showAppToast("L'allegato supera il limite massimo di 40 MB e non può essere inviato.", "warning");
+                showAppToast("L'allegato supera il limite massimo di 60 MB e non può essere inviato.", "warning");
                 return;
             }
 
@@ -21741,7 +22086,7 @@ function getCalisthenicsExpertResponse(query) {
                                         <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">${inv.type === 'group' ? `Invitato da <strong>${escapeHtml(inv.fromNickname || 'Anonimo')}</strong>` : `Ti ha invitato a una chat privata`}</div>
                                         <div class="chat-invite-actions">
                                             <button class="chat-invite-btn-accept" onclick="acceptChatInvitation('${inv.id}')">✅ Accetta</button>
-                                            <button class="chat-invite-btn-decline" onclick="confirmDeclineChatInvitation('${inv.id}', '${inv.fromUid}', '${escapeHtml(inv.fromNickname || 'questo utente')}')">❌ Rifiuta</button>
+                                            <button class="chat-invite-btn-decline" onclick="confirmDeclineChatInvitation('${escapeJsAttr(inv.id)}', '${escapeJsAttr(inv.fromUid)}', '${escapeJsAttr(inv.fromNickname || 'questo utente')}')">❌ Rifiuta</button>
                                         </div>
                                     </div>
                                 `).join('')}
@@ -22150,7 +22495,7 @@ function getCalisthenicsExpertResponse(query) {
             el.innerHTML = entries.map(([uid, nickname]) => `
                 <span class="selected-chip">
                     ${escapeHtml(nickname)}
-                    <button type="button" title="Rimuovi" onclick="${toggleFnName}('${uid}', '${escapeHtml(nickname)}')">✕</button>
+                    <button type="button" title="Rimuovi" onclick="${toggleFnName}('${escapeJsAttr(uid)}', '${escapeJsAttr(nickname)}')">✕</button>
                 </span>
             `).join('');
         }
@@ -22165,8 +22510,8 @@ function getCalisthenicsExpertResponse(query) {
             const renderItem = (u) => {
                 const isSelected = !!newChatSelectedUsers[u.uid];
                 return `
-                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleUserPick('${u.uid}', '${escapeHtml(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
-                        ${newChatMode === 'group' ? `<input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleUserPick('${u.uid}', '${escapeHtml(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">` : ''}
+                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
+                        ${newChatMode === 'group' ? `<input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">` : ''}
                         <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: #ffffff !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
                     </div>
                 `;
@@ -22473,7 +22818,7 @@ function getCalisthenicsExpertResponse(query) {
                                 return `
                                     <div class="user-picker-item" style="justify-content:space-between; cursor:default;">
                                         <span>${escapeHtml(name)}${isOwnerRow ? ' 👑' : ''}</span>
-                                        ${showRemove ? `<button class="chat-msg-action-btn" title="Rimuovi dal gruppo" onclick="askRemoveMember('${uid}', '${escapeHtml(name)}')">✕</button>` : ''}
+                                        ${showRemove ? `<button class="chat-msg-action-btn" title="Rimuovi dal gruppo" onclick="askRemoveMember('${escapeJsAttr(uid)}', '${escapeJsAttr(name)}')">✕</button>` : ''}
                                     </div>
                                 `;
                             }).join('')}
@@ -22661,8 +23006,8 @@ function getCalisthenicsExpertResponse(query) {
             listEl.innerHTML = filtered.map(u => {
                 const isSelected = !!addMembersSelectedUsers[u.uid];
                 return `
-                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleAddMemberPick('${u.uid}', '${escapeHtml(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
-                        <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleAddMemberPick('${u.uid}', '${escapeHtml(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">
+                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleAddMemberPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
+                        <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleAddMemberPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">
                         <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: #ffffff !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
                     </div>
                 `;
@@ -23030,7 +23375,7 @@ function getCalisthenicsExpertResponse(query) {
                             listEl.innerHTML = `<p style="color: var(--subtext); text-align:center; font-size:0.88rem; padding: 25px 15px; margin:0;">🔒 Effettua l'accesso per visualizzare gli allenamenti in programma.</p>`;
                         } else {
                             listEl.innerHTML = (error && error.code === 'permission-denied')
-                                ? `<p style="color: var(--subtext); text-align:center; font-size:0.85rem;">⚠️ Le regole di sicurezza di Firestore non permettono di leggere i sondaggi (collection "events"). Chiedi all'amministratore di aggiornarle.</p>`
+                                ? `<p style="color: var(--subtext); text-align:center; font-size:0.85rem;">⚠️ Impossibile caricare i sondaggi al momento. Riprova tra poco.</p>`
                                 : `<p style="color: var(--subtext); text-align:center; font-size:0.85rem;">Errore nel caricamento dei sondaggi.</p>`;
                         }
                     }
@@ -23716,7 +24061,7 @@ function getCalisthenicsExpertResponse(query) {
                         <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">${inv.type === 'group' ? `Invitato da <strong>${escapeHtml(inv.fromNickname || 'Anonimo')}</strong>` : `Ti ha invitato a una chat privata`}</div>
                         <div class="chat-invite-actions">
                             <button class="chat-invite-btn-accept" onclick="acceptChatInvitation('${inv.id}')">✅ Accetta</button>
-                            <button class="chat-invite-btn-decline" onclick="confirmDeclineChatInvitation('${inv.id}', '${inv.fromUid}', '${escapeHtml(inv.fromNickname || 'questo utente')}')">❌ Rifiuta</button>
+                            <button class="chat-invite-btn-decline" onclick="confirmDeclineChatInvitation('${escapeJsAttr(inv.id)}', '${escapeJsAttr(inv.fromUid)}', '${escapeJsAttr(inv.fromNickname || 'questo utente')}')">❌ Rifiuta</button>
                         </div>
                     </div>
                 `).join('')}
@@ -24680,7 +25025,7 @@ function getCalisthenicsExpertResponse(query) {
                             <span class="challenge-title" style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🏹 ${escapeHtml(c.title || 'Sfida')}</span>
                             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
                                 <button onclick="openChallengeLeaderboardModal('${c.id}')" title="Classifica della sfida" style="background:rgba(234, 179, 8, 0.15); border:1px solid #eab308; color:#facc15; font-size:0.8rem; border-radius:6px; padding:3px 7px; cursor:pointer; font-weight:700; display:inline-flex; align-items:center; gap:3px;">🏆 Classifica</button>
-                                ${isCreator ? `<button onclick="confirmDeleteChallenge('${c.id}', '${escapeHtml(c.title || 'Sfida')}')" title="Elimina sfida" style="background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; color:#ef4444; font-size:0.8rem; border-radius:6px; padding:3px 7px; cursor:pointer; font-weight:700;">🗑️</button>` : ''}
+                                ${isCreator ? `<button onclick="confirmDeleteChallenge('${escapeJsAttr(c.id)}', '${escapeJsAttr(c.title || 'Sfida')}')" title="Elimina sfida" style="background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; color:#ef4444; font-size:0.8rem; border-radius:6px; padding:3px 7px; cursor:pointer; font-weight:700;">🗑️</button>` : ''}
                             </div>
                         </div>
                         <div class="challenge-meta">
@@ -25171,8 +25516,8 @@ function getCalisthenicsExpertResponse(query) {
             listEl.innerHTML = filtered.map(u => {
                 const isSelected = (duelSelectedOpponentUid === u.uid);
                 return `
-                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleDuelOpponentPick('${u.uid}', '${escapeHtml(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(245, 158, 11, 0.15)' : 'transparent'} !important;">
-                        <input type="radio" name="duel_opponent_radio" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleDuelOpponentPick('${u.uid}', '${escapeHtml(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: #f59e0b !important;">
+                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleDuelOpponentPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(245, 158, 11, 0.15)' : 'transparent'} !important;">
+                        <input type="radio" name="duel_opponent_radio" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleDuelOpponentPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: #f59e0b !important;">
                         <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: #ffffff !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
                     </div>
                 `;
@@ -25223,7 +25568,7 @@ function getCalisthenicsExpertResponse(query) {
                 const listEl = document.getElementById('new-challenge-user-list');
                 if (listEl) {
                     listEl.innerHTML = (err && err.code === 'permission-denied')
-                        ? `<p style="text-align:center; color:var(--danger); font-size:0.8rem; padding:10px;">⚠️ Permessi Firestore insufficienti: aggiorna le regole nella console Firebase.</p>`
+                        ? `<p style="text-align:center; color:var(--danger); font-size:0.8rem; padding:10px;">⚠️ Impossibile caricare l'elenco degli atleti al momento. Riprova tra poco.</p>`
                         : `<p style="text-align:center; color:var(--subtext); font-size:0.8rem; padding:10px;">Errore caricamento utenti.</p>`;
                 }
             });
@@ -25244,8 +25589,8 @@ function getCalisthenicsExpertResponse(query) {
             listEl.innerHTML = filtered.map(u => {
                 const isSelected = !!challengeSelectedUsers[u.uid];
                 return `
-                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleChallengeUserPick('${u.uid}', '${escapeHtml(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
-                        <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleChallengeUserPick('${u.uid}', '${escapeHtml(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">
+                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleChallengeUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
+                        <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleChallengeUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">
                         <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: #ffffff !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
                     </div>
                 `;
@@ -25398,7 +25743,7 @@ function getCalisthenicsExpertResponse(query) {
                 console.error("Errore creazione sfida:", err);
                 if (errEl) {
                     if (err && (err.code === 'permission-denied' || (err.message && err.message.toLowerCase().includes('permission')))) {
-                        errEl.innerHTML = "⚠️ <strong>Permessi Firestore mancanti:</strong> le regole di sicurezza su Firebase bloccano la creazione della sfida. Aggiorna le regole nella console Firebase con quelle fornite in <code>firestore.rules</code>.";
+                        errEl.innerHTML = "⚠️ Impossibile creare la sfida al momento. Verifica la connessione o riprova tra poco.";
                     } else {
                         errEl.innerText = "Errore durante la creazione della sfida: " + (err.message || err);
                     }
@@ -26338,7 +26683,7 @@ function getCalisthenicsExpertResponse(query) {
                 }
             } catch (err) {
                 console.error("Errore nel rifiuto della sfida:", err);
-                alert("Errore durante il rifiuto della sfida: " + (err.message || err));
+                showAppToast("Impossibile rifiutare la sfida al momento. Riprova tra poco.", "error");
             }
         }
 
@@ -28038,7 +28383,9 @@ function getCalisthenicsExpertResponse(query) {
             if (typeof renderProfileSettings === 'function') renderProfileSettings();
             if (typeof updateUI === 'function') updateUI();
 
-            alert(`✅ Nickname aggiornato con successo in "${newNick}"!`);
+            if (typeof showAppToast === 'function') {
+                showAppToast(`✅ Nickname aggiornato con successo in "${newNick}"!`, "success");
+            }
         }
 
         function updateBentoProfileStats() {
@@ -30067,8 +30414,8 @@ function getCalisthenicsExpertResponse(query) {
                             ${isSuper 
                                 ? `<span style="font-size:0.75rem; color:#fbbf24; font-weight:800;">Founder</span>`
                                 : (isAdmin 
-                                    ? `<button type="button" class="btn-cancel" onclick="setAdminRole('${u.uid}', false, '${escapeHtml(u.nickname)}')" style="padding:5px 12px; font-size:0.74rem; display:inline-flex; align-items:center; gap:5px; border-radius:8px;">${getSvgCross(12)} Revoca Admin</button>`
-                                    : `<button type="button" class="btn-auth-secondary" onclick="setAdminRole('${u.uid}', true, '${escapeHtml(u.nickname)}')" style="padding:5px 12px; font-size:0.74rem; border-color:#0284c7; color:#38bdf8; display:inline-flex; align-items:center; gap:5px; border-radius:8px;">${getSvgShield('admin', 13)} Rendi Admin</button>`
+                                    ? `<button type="button" class="btn-cancel" onclick="setAdminRole('${escapeJsAttr(u.uid)}', false, '${escapeJsAttr(u.nickname)}')" style="padding:5px 12px; font-size:0.74rem; display:inline-flex; align-items:center; gap:5px; border-radius:8px;">${getSvgCross(12)} Revoca Admin</button>`
+                                    : `<button type="button" class="btn-auth-secondary" onclick="setAdminRole('${escapeJsAttr(u.uid)}', true, '${escapeJsAttr(u.nickname)}')" style="padding:5px 12px; font-size:0.74rem; border-color:#0284c7; color:#38bdf8; display:inline-flex; align-items:center; gap:5px; border-radius:8px;">${getSvgShield('admin', 13)} Rendi Admin</button>`
                                   )
                             }
                         </div>
@@ -30417,7 +30764,7 @@ function getCalisthenicsExpertResponse(query) {
                                         ${isAppr ? 'APPROVATA' : 'RESPINTA'}
                                     </span>
                                     <span style="font-size:0.7rem; padding:1px 6px; border-radius:4px; background:rgba(56,189,248,0.12); color:#38bdf8; border:1px solid rgba(56,189,248,0.3);">
-                                        ${isVid ? '📹 10 FPS 720p' : '📸 Foto'}
+                                        ${isVid ? '📹 Video' : '📸 Foto'}
                                     </span>
                                 </div>
                                 <div style="font-size:0.8rem; color:var(--text); margin-bottom:2px;">
@@ -31532,16 +31879,20 @@ function getCalisthenicsExpertResponse(query) {
             if (!modal || !bodyEl) return;
 
             const userSkillData = (userState && userState[skillId]) || {};
-            const currentVal = userSkillData.val || (skill.type === 'sec' ? 5 : 10);
+            const isLockedSkill = !userSkillData.unlocked;
+            const currentVal = isLockedSkill ? 0 : (userSkillData.val || 0);
             const unit = skill.type === 'sec' ? 'secondi di hold' : 'ripetizioni';
 
             if (titleEl) {
-                titleEl.innerHTML = `${getSvgShield('verified', 20)} <span>Certificazione Skill — ${escapeHtml(skill.name)}</span>`;
+                titleEl.innerHTML = `${getSvgShield('verified', 20)} <span>${isLockedSkill ? 'Sblocco & Certificazione' : 'Certificazione Skill'} — ${escapeHtml(skill.name)}</span>`;
             }
 
             bodyEl.innerHTML = `
                 <p style="font-size:0.84rem; color:var(--subtext); margin-top:0; line-height:1.4;">
-                    Per convalidare ufficialmente la skill e ottenere il badge <strong>Utente Verificato</strong>, allega il video della tua esecuzione da sottoporre all'analisi biomeccanica di <strong>Coach Ares AI</strong>.
+                    ${isLockedSkill
+                        ? `Allega il video della tua esecuzione di <strong>${escapeHtml(skill.name)}</strong>: <strong>Coach Ares AI</strong> valuterà la tecnica, conterà autonomamente ${skill.type === 'sec' ? 'i secondi continuativi validi' : 'le ripetizioni valide'} e sbloccherà subito la skill certificandola!`
+                        : `Per convalidare ufficialmente la skill e ottenere il badge <strong>Utente Verificato</strong>, allega il video della tua esecuzione da sottoporre all'analisi biomeccanica di <strong>Coach Ares AI</strong>.`
+                    }
                 </p>
 
                 ${userSkillData.revocationNotice && userSkillData.revocationNotice.reason ? `
@@ -31562,28 +31913,33 @@ function getCalisthenicsExpertResponse(query) {
                     <div style="font-weight:800; color:var(--accent); margin-bottom:6px; display:flex; align-items:center; gap:6px;">
                         ${getSvgInfo(15)} <span>Criteri Biomeccanici Valutati da Coach Ares:</span>
                     </div>
-                    ${getSkillBiomechanicsCriteriaHtml(skill, currentVal, unit)}
+                    ${getSkillBiomechanicsCriteriaHtml(skill, currentVal || (skill.type === 'sec' ? 3 : 1), unit)}
                 </div>
 
                 <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:0.8rem; color:var(--text); display:flex; align-items:center; gap:8px;">
                     ${getSvgShield('verified', 18)}
                     <div>
-                        <strong style="color:#10b981;">Conteggio Diretto Coach Ares AI:</strong>
+                        <strong style="color:#10b981;">${isLockedSkill ? '🔓 Sblocco & Conteggio Automatico Coach Ares AI:' : 'Conteggio Diretto Coach Ares AI:'}</strong>
                         <div style="color:var(--subtext); font-size:0.75rem; margin-top:2px;">
-                            Non serve dichiarare alcun massimale: carica il video della tua serie e Coach Ares conterà direttamente ogni ${skill.type === 'sec' ? 'secondo di tenuta' : 'ripetizione valida'} completata, certificando il tuo massimale effettivo!
+                            ${isLockedSkill
+                                ? (skill.type === 'sec'
+                                    ? 'Non devi inserire alcun numero: carica il video e Coach Ares cronometrerà automaticamente i secondi validi (minimo <strong>3 secondi</strong> continuativi) e sbloccherà la skill con il tempo esatto convalidato!'
+                                    : 'Non devi inserire alcun numero: carica il video e Coach Ares conterà automaticamente ogni ripetizione valida e sbloccherà la skill con il massimale certificato!')
+                                : `Non serve dichiarare alcun massimale: carica il video della tua serie e Coach Ares conterà direttamente ogni ${skill.type === 'sec' ? 'secondo di tenuta' : 'ripetizione valida'} completata, certificando il tuo massimale effettivo!`
+                            }
                         </div>
                     </div>
                 </div>
-                <input type="hidden" id="verify-claimed-val" value="${currentVal}">
+                <input type="hidden" id="verify-claimed-val" value="${currentVal}" data-auto-count="1" data-locked-unlock="${isLockedSkill ? '1' : '0'}">
 
                 <div class="auth-form-group" style="margin-bottom:14px;">
                     <label style="font-size:0.8rem; font-weight:700; color:var(--text); display:block; margin-bottom:6px;">
-                        📹 Seleziona Video Esecuzione: (Video Obbligatorio per tutte le Skill)
+                        📹 Seleziona Video Esecuzione: (Video Obbligatorio)
                     </label>
                     <input type="file" id="verify-media-file" accept="video/*" onchange="previewVerifyMedia(this)" style="width:100%; font-size:0.8rem; color:var(--subtext);">
                     <div id="verify-media-preview-box" style="display:none; margin-top:10px; width:100%; box-sizing:border-box;"></div>
                     <div style="font-size:0.72rem; color:var(--subtext); margin-top:4px;">
-                        Carica il video completo e continuo della tua esecuzione (lunghezza massima: <strong>180 secondi</strong>, nessun limite di MB). Coach Ares analizzerà l'intero video a 10 FPS: le foto non sono consentite per nessuna skill.
+                        Carica il video completo e continuo della tua esecuzione (durata massima: <strong>3 minuti</strong>). Le foto non sono consentite.
                     </div>
                 </div>
 
@@ -32305,7 +32661,7 @@ ${isDuel
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = `${getSvgShield('verified', 15)} <span>Riprova Verifica AI</span>`;
                 }
-                showAppToast("Server AI occupato. Riprova tra pochi secondi.", "warning");
+                showAppToast("Coach Ares è temporaneamente occupato. Riprova tra pochi secondi.", "warning");
                 return;
             }
 
@@ -32753,8 +33109,8 @@ ${isDuel
                             ? `<img src="${previewBlobUrl}" style="max-height:200px; max-width:100%; border-radius:10px; border:1px solid var(--line-color); object-fit:contain; display:block; margin:0 auto; box-sizing:border-box;" alt="Anteprima">`
                             : `<div id="verify-preview-placeholder" style="height:175px; width:100%; box-sizing:border-box; border-radius:10px; border:1px dashed rgba(56,189,248,0.35); background:rgba(0,0,0,0.45); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:16px; margin:0 auto;">
                                 <div class="ai-loading-spinner" style="width:26px; height:26px; border:2.5px solid rgba(56,189,248,0.2); border-top-color:var(--accent); border-radius:50%; animation:aiSpin 0.8s linear infinite;"></div>
-                                <div style="font-size:0.85rem; font-weight:700; color:var(--text);">Compressione video in corso...</div>
-                                <div style="font-size:0.75rem; color:var(--subtext);">L'anteprima del video compresso apparirà qui al completamento.</div>
+                                <div style="font-size:0.85rem; font-weight:700; color:var(--text);">Preparazione video in corso...</div>
+                                <div style="font-size:0.75rem; color:var(--subtext);">L'anteprima del tuo video apparirà qui tra un istante.</div>
                             </div>`
                         }
                     </div>
@@ -32964,7 +33320,7 @@ ${isDuel
                     loadBox.innerHTML = `
                         <div style="display:flex; align-items:center; justify-content:flex-start; gap:6px;">
                             <span style="color:#10b981; font-weight:700; font-size:0.82rem; display:flex; align-items:center; gap:6px;">
-                                ${getSvgShield('verified', 14)} video compresso e caricato
+                                ${getSvgShield('verified', 14)} Video pronto per Coach Ares AI
                             </span>
                         </div>
                     `;
@@ -33148,10 +33504,11 @@ ${isDuel
             // Rimozione categorica di formule generiche o placeholder vuoti
             if (!text || text === "L'esecuzione non rispetta i criteri biomeccanici o l'inquadratura non consente la verifica." || text.includes("non rispetta i criteri biomeccanici o l'inquadratura non consente")) {
                 if (approved) {
-                    if (isPartial || (countedVal > 0 && countedVal < claimedVal)) {
-                        text = `Dichiarate ${claimedVal} ${unit}, ma Coach Ares ha contato con precisione ${countedVal} ${unit} valide con ROM completo prima di scendere. Il tuo massimale è ufficialmente CERTIFICATO a ${countedVal} ${unit}!`;
+                    const finalCount = countedVal > 0 ? countedVal : claimedVal;
+                    if (claimedVal > 0 && (isPartial || (countedVal > 0 && countedVal < claimedVal))) {
+                        text = `Coach Ares ha contato con precisione ${countedVal} ${unit} valide con ROM completo prima di scendere. Il tuo massimale è ufficialmente CERTIFICATO a ${countedVal} ${unit}!`;
                     } else {
-                        text = `Tutte le ${claimedVal} ${unit} di "${skillName || 'skill'}" sono state completate con ROM valido, lockout articolare e corretta biomeccanica.`;
+                        text = `Coach Ares ha convalidato ${finalCount} ${unit} di "${skillName || 'skill'}" con ROM valido, controllo articolare e corretta biomeccanica.`;
                     }
                 } else {
                     const skName = skillName || 'questa skill';
@@ -33177,8 +33534,10 @@ ${isDuel
             
             let statusLine = "";
             if (approved) {
-                if (isPartial || (countedVal > 0 && countedVal < claimedVal)) {
-                    statusLine = `Stato richiesta: Accettata (${countedVal} ${unit} certificate su ${claimedVal} dichiarate)`;
+                if (claimedVal > 0 && (isPartial || (countedVal > 0 && countedVal < claimedVal))) {
+                    statusLine = `Stato richiesta: Accettata (${countedVal} ${unit} certificate)`;
+                } else if (countedVal > 0) {
+                    statusLine = `Stato richiesta: Accettata (${countedVal} ${unit} convalidate)`;
                 } else {
                     statusLine = "Stato richiesta: Accettata";
                 }
@@ -33211,9 +33570,12 @@ ${isDuel
                 return;
             }
 
-            let val = claimedInput ? parseInt(claimedInput.value) || 1 : 1;
+            const wasSkillLocked = !(userState && userState[skillId] && userState[skillId].unlocked);
+            const minUnlockVal = (skill.type === 'sec') ? 3 : 1;
+            const isAutonomousCountMode = !claimedInput || claimedInput.dataset.autoCount === '1' || wasSkillLocked;
+            let val = isAutonomousCountMode ? 0 : (parseInt(claimedInput.value, 10) || 0);
             const originalClaimedVal = val;
-            let certifiedVal = val;
+            let certifiedVal = 0;
             let isPartialCertification = false;
             const unit = skill.type === 'rep' ? 'ripetizioni' : 'secondi';
             let file = fileInput && fileInput.files ? fileInput.files[0] : null;
@@ -33357,14 +33719,13 @@ ${isDuel
             const buildSkillFrameParts = (framesArr) => {
                 const parts = [{
                     text: `ESAME CERTIFICAZIONE SKILL - SEQUENZA CRONOLOGICA VIDEO (${framesArr.length} fotogrammi lungo l'intero video):\n` +
-                          `Skill richiesta: "${skill.name}"\n` +
-                          `Prestazione dichiarata dall'atleta: ${val} ${unit} (DIFFIDA TOTALE: conta da zero solo ciò che vedi nei fotogrammi).\n\n` +
+                          `Skill richiesta: "${skill.name}" (${skill.type === 'sec' ? 'tenuta isometrica in secondi — minimo 3 secondi per lo sblocco' : 'ripetizioni dinamiche — minimo 1 ripetizione valida'})\n` +
+                          `MODALITÀ CONTEGGIO AUTONOMO: L'atleta NON ha dichiarato alcun numero. Osserva l'intera sequenza e conta/cronometra autonomamente il valore esatto reale!\n\n` +
                           `ISTRUZIONI DI ANALISI CONTINUA:\n` +
                           `1. Questa sequenza cronologica copre l'INTERO VIDEO dal primo all'ultimo secondo con timestamp esatti.\n` +
                           `2. NON rifiutare mai dicendo che sono "foto isolate": sono fotogrammi estratti dal video continuo!\n` +
                           `3. Per le RIPETIZIONI: conta cronologicamente ogni ripetizione valida (ROM completo, lockout, assenza di kipping).\n` +
-                          `4. Per gli HOLD (tenute isometriche): usa i timestamp esatti [t = X.XXs] per cronometrare i secondi continuativi con allineamento posturale valido.\n` +
-                          `5. Se l'atleta esegue meno di ${val} ${unit} valide o sbaglia esercizio/tecnica, conta esattamente quante ne ha completate.\n` +
+                          `4. Per gli HOLD (tenute isometriche): usa i timestamp esatti [t = X.XXs] per cronometrare i secondi continuativi con allineamento posturale valido (minimo 3 secondi per approvare e sbloccare).\n` +
                           `Sequenza cronologica dei fotogrammi:`
                 }];
                 framesArr.forEach((f, idx) => {
@@ -33399,8 +33760,8 @@ ${isDuel
                 }
                 geminiParts.push({
                     text: `ESAME CERTIFICAZIONE SKILL - FOTO ESECUZIONE:\n` +
-                          `L'atleta ha allegato una foto per la skill: "${skill.name}" (${val} ${unit}).\n` +
-                          `Verifica con rigore la biomeccanica, la presenza umana reale dell'atleta e l'autenticit posturale:`
+                          `L'atleta ha allegato una foto per la skill: "${skill.name}".\n` +
+                          `Verifica con rigore la biomeccanica, la presenza umana reale dell'atleta e l'autenticità posturale:`
                 });
                 geminiParts.push({
                     inlineData: {
@@ -33428,7 +33789,6 @@ ${isDuel
                         }
                         return 'video/mp4';
                     })(processedFile, fileDataUrl);
-                    // Per specifiche ufficiali Google Gemini API, il file video precede il prompt ed è campionato a 5 FPS per analisi rapida e precisa
                     geminiParts.push({
                         inlineData: {
                             mimeType: vidMime,
@@ -33440,14 +33800,12 @@ ${isDuel
                     });
                     geminiParts.push({
                         text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (5 FPS):\n` +
-                              `Skill da certificare: "${skill.name}"\n` +
-                              `Prestazione dichiarata dall'atleta: ${val} ${unit} (DIFFIDA TOTALE: questo è SOLO un input dell'atleta e NON DEVI MAI dare per buono questo numero! DEVI CONTARE DA ZERO ogni singola ripetizione valida realmente vista nel video).\n\n` +
+                              `Skill da certificare${wasSkillLocked ? ' e SBLOCCARE DIRETTAMENTE' : ''}: "${skill.name}"\n` +
+                              `MODALITÀ CONTEGGIO AUTONOMO: L'atleta NON ha dichiarato alcun numero. Sei TU (Coach Ares) che devi misurare con precisione quanti ${unit} validi esegue realmente nel video!\n\n` +
                               `PARAMETRI DI ANALISI CONTINUA:\n` +
                               `- Visiona l'INTERO video dal secondo 0 alla fine senza saltare alcun secondo.\n` +
-                              `- Per le RIPETIZIONI dinamiche: conta cronologicamente ogni singola ripetizione valida (salita completa con mento/petto sopra la sbarra, discesa a braccia completamente distese in lockout, assenza di kipping o oscillazioni).\n` +
-                              `- Per gli HOLD: ogni secondo corrisponde a 5 fotogrammi consecutivi (es. 50 fotogrammi = 10 secondi esatti). Cronometra i secondi continuativi con allineamento posturale valido prima di cedere.\n` +
-                              `- TASSATIVO SUL CONTEGGIO: se l'atleta esegue 7 ripetizioni e poi scende dalla sbarra, DEVI indicare "reps_counted": 7 e inserire esattamente 7 elementi in "reps_detail". NON APPROVARE MAI ${val} ripetizioni se nel video ne vedi di meno!\n` +
-                              `- Se l'atleta esegue ${val} o più ripetizioni valide con ROM perfetto, APPROVA la certificazione.`
+                              `- Per le RIPETIZIONI dinamiche: conta cronologicamente ogni singola ripetizione valida (ROM completo, lockout, assenza di kipping) e compila "reps_counted" + "reps_detail". Se fa almeno 1 ripetizione valida, imposta "approved": true.\n` +
+                              `- Per gli HOLD (tenute isometriche): ogni secondo corrisponde a 5 fotogrammi consecutivi (es. 25 fotogrammi = 5 secondi esatti). Cronometra esattamente i secondi continuativi con allineamento posturale valido prima del cedimento e imposta "hold_seconds" al valore esatto misurato. Per approvare e sbloccare una skill a tempo servono almeno 3 secondi continuativi validi.`
                     });
                 } else if (videoFrames && videoFrames.length > 0) {
                     geminiParts = buildSkillFrameParts(videoFrames);
@@ -33474,8 +33832,7 @@ ${isDuel
                     geminiParts.push({
                         text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (5 FPS):\n` +
                               `Skill richiesta: "${skill.name}"\n` +
-                              `Prestazione dichiarata: ${val} ${unit}\n` +
-                              `Analizza con rigore l'intero video a 5 FPS e conta le ripetizioni o secondi di tenuta esatti:`
+                              `L'atleta non ha dichiarato alcun numero: analizza l'intero video a 5 FPS e conta/cronometra con precisione i ${unit} validi eseguiti.`
                     });
                 } else {
                     if (submitBtn) {
@@ -33486,7 +33843,7 @@ ${isDuel
                         feedbackEl.style.background = 'rgba(239,68,68,0.15)';
                         feedbackEl.style.color = '#ef4444';
                         feedbackEl.style.border = '1px solid #ef4444';
-                        feedbackEl.innerText = "Impossibile elaborare il video selezionato. Assicurati che sia in formato MP4 o WebM standard.";
+                        feedbackEl.innerText = "Impossibile elaborare il video selezionato. Riprova con un altro video.";
                     }
                     return;
                 }
@@ -33503,10 +33860,11 @@ ${isDuel
 
             if (apiKeyToUse) {
                 const systemPrompt = `Sei Coach Ares, il giudice ufficiale, severo, incorruttibile ed esperto di biomeccanica e calisthenics dell'app 'Occhionero\'s Calisthenics Tree'.
-Il tuo compito è visionare e analizzare il media fornito (l'INTERO VIDEO integrale dell'atleta o la foto) ed emettere una decisione RIGIDA, ATTENTA e vincolante sulla CERTIFICAZIONE UFFICIALE della skill richiesta.
+Il tuo compito è visionare e analizzare l'INTERO VIDEO fornito ed emettere una decisione RIGIDA, ATTENTA e vincolante sulla CERTIFICAZIONE UFFICIALE${wasSkillLocked ? ' E SBLOCCO DIRETTO' : ''} della skill richiesta.
 Skill richiesta: "${skill.name}" (ID: ${skill.id})
-Quantità/Tenuta dichiarata dall'atleta: ${val} ${unit}
-${getSkillBiomechanicalRules(skill, val, unit)}
+Tipo di misurazione: ${skill.type === 'sec' ? 'TENUTA ISOMETRICA (secondi continuativi — minimo 3 secondi per convalidare e sbloccare)' : 'RIPETIZIONI DINAMICHE (minimo 1 ripetizione valida)'}
+Modalità: CONTEGGIO AUTONOMO (l'atleta NON ha dichiarato alcun numero: devi determinare tu con precisione assoluta il risultato effettivo visto nel video!).
+${getSkillBiomechanicalRules(skill, minUnlockVal, unit)}
 
 COMPRENSIONE SEMANTICA AUTONOMA DELLA SKILL ("${skill.name}", ID: "${skill.id}"):
 In qualità di Maestro di Calisthenics e Biomeccanica, DEVI comprendere e dedurre autonomamente in base al nome della skill i requisiti biomeccanici tassativi del Calisthenics scientifico internazionale:
@@ -33517,107 +33875,56 @@ In qualità di Maestro di Calisthenics e Biomeccanica, DEVI comprendere e dedurr
 - Se nel nome è presente "Muscle Up" (su sbarra): salita simultanea di entrambe le braccia (vietata l'ala di gabbiano / salita asimmetrica) e blocco articolare completo del dip sopra la sbarra.
 - Se nel nome è presente "Dip": flessione gomiti di almeno 90 gradi e risalita a lockout completo delle braccia in estensione in cima.
 - Se nel nome è presente "Push Up" o "Piegamenti": petto a terra/pavimento, corpo retto in hollow body e distensione completa dei gomiti in cima.
-- Se nel nome è presente "Hold", "Lever", "Planche", "Handstand", "Sit", "Flag": postura rigida, allineamento perfetto (orizzontale o verticale) mantenuto in modo continuativo senza cedimenti per tutti i ${val} secondi. Una foto statica NON può verificare la durata: se ricevi una foto per una skill a tempo, DEVI RESPINGERE con approved: false e hold_seconds: 0.
+- Se nel nome è presente "Hold", "Lever", "Planche", "Handstand", "Sit", "Flag": postura rigida, allineamento perfetto (orizzontale o verticale) mantenuto in modo continuativo senza cedimenti. Cronometra esattamente i secondi continuativi validi (minimo 3 secondi per convalidare e sbloccare). Una foto statica NON può verificare la durata: se ricevi una foto per una skill a tempo, DEVI RESPINGERE con approved: false e hold_seconds: 0.
 - Se nel nome è presente "One Arm Muscle Up": salita ed estensione monobraccio sopra la sbarra senza oscillazioni illegittime.
 - Se nel nome è presente "One Arm Handstand": tenuta in verticale su un solo braccio con braccio in blocco e corpo compatto e controllato.
-- Se nel nome è presente "Back Lever": corpo orizzontale in sospensione dorsale, gomiti distesi e scapole controllate per tutti i secondi richiesti.
+- Se nel nome è presente "Back Lever": corpo orizzontale in sospensione dorsale, gomiti distesi e scapole controllate.
 - Se nel nome è presente "One Leg": una gamba completamente distesa allineata al busto e l'altra raccolta, corpo perfettamente parallelo al suolo negli hold.
 - Per qualsiasi delle 90 skill dell'app o nuove custom skill, deduci automaticamente dal nome il ROM completo, i punti di contatto obbligatori e i vincoli articolari.
 
 DIVIETO ASSOLUTO DI CONVALIDA SE L'ESERCIZIO È SBAGLIATO O LA PROVA È RESPINTA:
 Se l'atleta esegue un esercizio DIVERSO da quello richiesto (es. trazioni al mento anziché Chest to Bar, Muscle Up anziché Pull Over, Bar Muscle Up anziché Ring Muscle Up) o con tecnica non conforme:
-DEVI TASSATIVAMENTE impostare approved: false, reps_counted: 0, hold_seconds: 0! Non assegnare MAI ripetizioni e non usare mai "Stato richiesta: Accettata"!
+DEVI TASSATIVAMENTE impostare approved: false, reps_counted: 0, hold_seconds: 0! Non assegnare MAI ripetizioni/secondi e non usare mai "Stato richiesta: Accettata"!
 
-SINTESI E INCISIVITÀ DEI FEEDBACK DI RIFIUTO (MANDATORIO: 30-40% PIÙ CORTI):
-Quando respingi un video (approved: false), sii compatto, incisivo e diretto: esprimi la motivazione in 2-3 frasi chiare senza giri di parole prolissi.
-Indica subito il difetto tecnico principale (es. mancato lockout gomiti, mento sotto la sbarra, petto non a contatto, kipping) o il problema di ripresa (buio/angolazione) e come correggerlo.
+SINTESI E INCISIVITÀ DEI FEEDBACK DI RIFIUTO:
+Quando respingi un video (approved: false), sii compatto, incisivo e diretto: esprimi la motivazione in 2-3 frasi chiare indicando subito il difetto tecnico principale (o il problema di ripresa) e come correggerlo.
 
-REQUISITI DI VISIBILITÀ, ILLUMINAZIONE, INQUADRATURA E GUIDA REGIA:
-- GESTIONE INQUADRATURA DA DIETRO (POSTERIORE):
-  * SE IL VIDEO È RIPRESO DA DIETRO MA SI VEDE CHIARAMENTE E SI CAPISCE TUTTO IL MOVIMENTO (l'atleta sale con la testa/mento sopra la sbarra, si vede la distensione completa delle braccia in lockout in basso e la salita fluida): DEVI ACCETTARE L'INQUADRATURA, CONTEGGIARE LE RIPETIZIONI E VALUTARE IL VIDEO NORMALMENTE! NON RIFIUTARE MAI un video solo perché è da dietro se l'esecuzione è chiara, ben visibile e comprensibile.
-  * RIFIUTA UN VIDEO DA DIETRO SOLO SE È TROPPO BUIO, O SE SI VEDE MALE (ad es. silhouette scura in controluce cieco dove non si distinguono le braccia o il corpo).
-- CASI TASSATIVI DI RIFIUTO PER VISIBILITÀ (SOLO SE È BUIO O SI VEDE MALE):
-  * TROPPO BUIO o IN CONTROLUCE (sagoma scura, silhouette impenetrabile, illuminazione insufficiente dove non si distingue l'atleta o la sbarra);
-  * ANGOLAZIONE SCORRETTA o INCOMPLETA (prospettiva ostruita o schiacciata tale da impedire di capire il movimento, ma accetta l'inquadratura da dietro se si capisce tutto e si vede chiaramente);
-  * CORPO TAGLIATO FUORI INQUADRATURA (movimento non visibile);
-  * SFOCATO o RISOLUZIONE INSUFFICIENTE (video che si vedono male);
-- Solo quando il video è buio o si vede male DEVI:
-  1. RIFIUTARE la certificazione ("approved": false, "reps_counted": 0, "hold_seconds": 0).
-  2. Nel feedback, spiegare chiaramente il difetto di luce o visibilità riscontrato E FORNIRE ISTRUZIONI PRATICHE ESATTE SU COME FILMARE IL VIDEO SUCCESSIVO:
-     Come rifare il video in maniera corretta: posiziona la telecamera di profilo (vista laterale a 90°) o a tre quarti, ad altezza sbarra o bacino, a 2.5 - 3.5 metri di distanza, inquadrando contemporaneamente l'intero corpo e la sbarra per tutta la durata del movimento con buona illuminazione frontale.
+REQUISITI DI VISIBILITÀ, ILLUMINAZIONE E INQUADRATURA:
+- GESTIONE INQUADRATURA DA DIETRO (POSTERIORE): accetta l'inquadratura da dietro se si vede chiaramente tutto il movimento; rifiuta SOLO se troppo buio, in controluce cieco, tagliato o sfocato.
+- Solo quando il video è buio o si vede male, aggiungi "Come fare il video: posiziona la telecamera di profilo o a tre quarti a 2.5 - 3.5 metri con buona illuminazione frontale."
 
-REGOLE FONDAMENTALI DI VALUTAZIONE BIOMECCANICA:
-1. PRESENZA UMANA ED ESERCIZIO SPECIFICO (CRITICO E INDISPENSABILE - TOLLERANZA ZERO FRAUDI):
-   - Il media deve mostrare CHIARAMENTE un essere umano reale intento ad eseguire l'esercizio specifico indicato ("${skill.name}").
-   - Se l'immagine contiene un fiore, una pianta, un animale, un oggetto inanimato, un disegno, uno screenshot casuale, un meme, uno sfondo vuoto, una persona in piedi o in una posa che NON corrisponde alla skill indicata: DEVI CATEGORICAMENTE RIFIUTARE (approved: false).
+REGOLE FONDAMENTALI DI CONTEGGIO AUTONOMO E BIOMECCANICA:
+1. PRESENZA UMANA ED ESERCIZIO SPECIFICO: il video deve mostrare un essere umano reale che esegue "${skill.name}". Se assente o oggetto/meme/altro esercizio -> approved: false, reps_counted: 0, hold_seconds: 0.
+2. CONTEGGIO AUTONOMO DA ZERO (CRITICO):
+   - L'atleta NON ha dichiarato alcun numero. Devi determinare TU il risultato esatto visto nel video!
+   - Per skill a RIPETIZIONI ("rep"): conta cronologicamente ogni singola ripetizione valida con ROM completo e lockout, elencando ogni rep valida in "reps_detail" (il numero di elementi deve coincidere con "reps_counted"). Se completa almeno 1 ripetizione valida -> approved: true e reps_counted = totale esatto contato.
+   - Per skill a TEMPO / HOLD ("sec"): cronometra con precisione i secondi continuativi in cui l'atleta mantiene correttamente la postura prima di cedere e inserisci il numero intero esatto in "hold_seconds".
+     * Se cronometri almeno 3 secondi continuativi validi (es. 3, 4, 6, 12, 20...) -> approved: true e hold_seconds = secondi reali cronometrati!
+     * Se cronometri meno di 3 secondi (es. 0, 1 o 2 secondi) -> approved: false e hold_seconds = secondi reali visti, spiegando che per sbloccare e certificare la skill servono almeno 3 secondi continuativi.
+3. VALUTAZIONE INTEGRALE DEL VIDEO: stai già analizzando l'intero video continuo (o la sua sequenza cronologica con timestamp). Non rifiutare mai dicendo che è una foto singola.
 
-2. ATTENZIONE MASSIMA AL CONTEGGIO CRONOLOGICO (DIFFIDA TOTALE DEL NUMERO INSERITO):
-   - DIFFIDA TOTALE DEL NUMERO DICHIARATO: L'atleta dichiara ${val} ${unit}. Questo è SOLO un dato inserito dall'utente e NON DEVE CONDIZIONARE il tuo conteggio.
-   - DEVI CONTARE DA ZERO OGNI SINGOLA RIPETIZIONE: guarda con estremo rigore ogni secondo del video dal primo all'ultimo.
-   - NON APPROVARE MAI A SCATOLA CHIUSA IL NUMERO DICHIARATO (${val})! Se nel video l'atleta esegue 7 ripetizioni valide e poi scende, DEVI INDICARE ESATTAMENTE "reps_counted": 7 e inserire esattamente 7 elementi in "reps_detail". Non dire MAI che vanno bene ${val} se ne hai viste di meno!
-   - Conta da zero ogni singola ripetizione valida:
-     * Salita col mento sopra la sbarra (o petto a contatto per Chest to Bar).
-     * Lockout completo delle braccia in discesa.
-     * Assenza di kipping o compensi.
-   - Quando l'atleta scende dalla sbarra o interrompe la serie, il conteggio SI FERMA IMMEDIATAMENTE.
-   - REGOLA DELLA VERIFICA TEMPORALE CRONOLOGICA IN "reps_detail":
-     Per OGNI ripetizione valida contata, DEVI aggiungere una riga nell'array "reps_detail" specificando il secondo di inizio, il ROM massimo e il lockout di discesa (es. "Rep 1 (0:03-0:05): salita mento sopra la sbarra, discesa a braccia distese").
-     Il numero TOTALE di elementi nell'array "reps_detail" DEVE CORRISPONDERE ESATTAMENTE a "reps_counted"! Se ci sono 7 ripetizioni, ci devono essere ESATTAMENTE 7 elementi in reps_detail.
-   - CONFRONTO SEVERO SOGLIA DICHIARATA (${val} ${unit}) vs CONTEGGIO EFFETTIVO:
-     * NON APPROVARE MAI se l'atleta esegue anche una sola ripetizione in meno rispetto al dichiarato come target pieno!
-     * Se l'atleta esegue ${val} o più ripetizioni valide con ROM perfetto, approva con "approved": true e "reps_counted": ${val}.
-     * Se l'atleta esegue meno ripetizioni del dichiarato (es. 7 su ${val}):
-       - Se la tecnica delle ripetizioni completate è valida, imposta "approved": true, "reps_counted": 7 (il numero reale contato) e formula il verdetto certificando il massimale reale ("Stato richiesta: Accettata (7 ripetizioni certificate su ${val} dichiarate)").
-       - Se la biomeccanica è errata o l'esercizio è diverso, imposta "approved": false, "reps_counted": 0.
-
-3. VALUTAZIONE INTEGRALE DEL VIDEO (MANDATORIO E TASSATIVO):
-   - Stai analizzando l'INTERO VIDEO dell'atleta (o la sequenza cronologica ad alta densità lungo l'intera durata).
-   - NON DEVI MAI RIFIUTARE affermando che "è una foto singola", che "un singolo frame statico non basta" o che "serve un video completo": stai già analizzando la sequenza cronologica del video!
-   - PER LE RIPETIZIONI (ROM completo, lockout in alto e in basso, assenza di kipping non consentito).
-   - PER GLI HOLD (cronometra i secondi continuativi con allineamento posturale valido).
-   - CONTROLLO ANTI-FRODE: verifica che non vi siano tagli ingannevoli, loop ripetuti o montaggi.
-
-STILE E TONO DELLA RISPOSTA (MANDATORIO: 100% DISCORSIVO, UMANO ED ESPERTO):
-Nel campo "feedback", Coach Ares parla SEMPRE in prima persona con tono DISCORSIVO, caldo, autorevole, motivante e naturale.
-NON usare MAI formule robotiche prefabbricate, elenchi freddi o schemi burocratici impersonali. Sii un vero coach di calisthenics esperto che parla direttamente e discorsivamente all'atleta con competenza e passione.
-Il campo "feedback" è OBBLIGATORIO e non deve MAI essere vuoto.
-Se approvi (approved: true), elogia discorsivamente i punti di forza biomeccanici confermando il superamento della prova.
-DEVI spiegare chiaramente e dettagliatamente il MOTIVO DEL PERCHÉ hai rifiutato il video: se l'atleta ha eseguito meno ripetizioni del dichiarato (es. 8 su 12), specifica che sono state contate con precisione 8 ripetizioni valide prima della chiusura della serie.
-
-FORMATO ESCLUSIVO DI RISPOSTA (OBBLIGATORIO COMPILARE REPS_DETAIL PER CONTEGGIO PRECISO):
-Rispondi ESCLUSIVAMENTE in JSON valido (senza testo markdown attorno):
+FORMATO ESCLUSIVO DI RISPOSTA (JSON valido senza markdown attorno):
 {
   "approved": true o false,
   "reps_detail": [
-    "Rep 1: [secondi approx] salita con mento sopra la sbarra, lockout in discesa",
-    "Rep 2: [secondi approx] salita valida, lockout completo",
-    ...
+    "Rep 1: [secondi approx] salita completa, lockout in discesa"
   ],
-  "reps_counted": <numero intero esatto di ripetizioni valide contate nel video, es. 8, oppure 0 se prova respinta>,
-  "hold_seconds": <secondi di tenuta continua contati, oppure 0 se ripetizioni o se prova respinta>,
-  "feedback": "<SPIEGAZIONE DEL MOTIVO DEL VERDETTO: Feedback discorsivo, naturale e motivante in prima persona firmato Coach Ares formattato con Stato richiesta: ... e Motivo: ...>"
+  "reps_counted": <numero intero esatto di ripetizioni valide contate, oppure 0 se skill a tempo o respinta>,
+  "hold_seconds": <numero intero esatto di secondi continuativi validi cronometrati, oppure 0 se skill a ripetizioni o respinta>,
+  "feedback": "<Feedback discorsivo e motivante in italiano firmato Coach Ares formattato con Stato richiesta: ... e Motivo: ...>"
 }
 
 STRUTTURA OBBLIGATORIA DEL CAMPO "feedback":
-Nel campo "feedback", devi seguire TASSATIVAMENTE questa struttura:
-
-Se la richiesta è RIFIUTATA per esecuzione non valida o esercizio errato/mismatch:
+- Se RIFIUTATA per tecnica/esercizio/durata insufficiente:
 Stato richiesta: Rifiutata
-Motivo: [Spiega in modo dettagliato, preciso e specifico esattamente cosa non va nell'esecuzione (es. mancato tocco del petto per Chest to Bar, mento sotto la sbarra, kipping/oscillazioni, gomiti piegati in lockout, ecc.). NON USARE MAI formule generiche come "L'esecuzione non rispetta i criteri biomeccanici o l'inquadratura non consente la verifica".]
-
-Se la richiesta è RIFIUTATA perché il video è buio, tagliato, in controluce o l'inquadratura non consente di vedere bene:
+Motivo: [Spiega in modo preciso il motivo tecnico o quanti secondi/ripetizioni valide sono stati rilevati rispetto al minimo richiesto.]
+- Se RIFIUTATA perché buio/tagliato/sfocato:
 Stato richiesta: Rifiutata
-Motivo: [Spiega in modo dettagliato e specifico il problema visivo riscontrato.]
-Come fare il video: posiziona la telecamera di profilo (vista laterale a 90°) o a tre quarti, ad altezza sbarra o bacino, a 2.5 - 3.5 metri di distanza, inquadrando contemporaneamente l'intero corpo e la sbarra per tutta la durata del movimento. Assicurati che la luce sia frontale (sorgente luminosa alle spalle della telecamera, illuminando bene l'atleta) ed evitando video troppo bui o in controluce.
-(ATTENZIONE TASSATIVA: il campo "Come fare il video" DEVE COMPARIRE SE E SOLO SE L'INQUADRATURA DEL VIDEO È ERRATA O NON SI VEDE BENE. Se il video si vede bene ed è un errore biomeccanico, NON inserire assolutamente questo campo!)
-
-Se l'atleta ha eseguito il CORRETTO esercizio con ROM e tecnica validi ma meno ripetizioni del dichiarato (es. 8 su ${val}):
-Stato richiesta: Accettata (8 ripetizioni certificate su ${val} dichiarate)
-Motivo: [Spiegazione dettagliata e specifica: hai dichiarato ${val} ripetizioni, ma l'analisi attenta ha contato con precisione 8 ripetizioni valide completate con ROM valido prima di scendere dalla sbarra. Il tuo massimale è certificato a 8 ripetizioni.]
-
-Se l'atleta ha completato tutte le ${val} ripetizioni del CORRETTO esercizio:
+Motivo: [Spiega il problema visivo.]
+Come fare il video: [Istruzioni pratiche di inquadratura e luce.]
+- Se ACCETTATA:
 Stato richiesta: Accettata
-Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.name} sono state completate con ROM valido, lockout articolare e biomeccanica eccellente.]`;
+Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cronometrato e loda i punti di forza tecnici!]`;
 
                 // Se non è stato inserito il video continuo e sono presenti fotogrammi estratti, costruisci la sequenza fotogrammi di backup
                 if ((!geminiParts || geminiParts.length === 0) && videoFrames && videoFrames.length > 0 && !isImage) {
@@ -33796,138 +34103,58 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                                             }
                                             parsed.feedback = cleanFeedback;
                                         } else {
-                                            // Se Coach Ares ha approvato l'esecuzione, convalida il target dichiarato solo se non è stato specificato un numero:
-                                            if (parsed.approved === true) {
-                                                if (countedReps === 0) countedReps = val;
-                                                if (countedSec === 0) countedSec = val;
-                                            }
+                                            // CONTEGGIO AUTONOMO COACH ARES AI (incluso sblocco diretto per skill ancora bloccate!)
+                                            const stripPrefix = (str) => (str || '')
+                                                .replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '')
+                                                .replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '')
+                                                .replace(/certificazione\s*respinta[.!]*$/i, '')
+                                                .trim();
 
-                                            // CONTEGGIO DIRETTO DEL MASSIMALE DA PARTE DI COACH ARES AI:
-                                            // Il numero contato da Coach Ares diventa direttamente il massimale certificato
                                             if (skill.type === 'rep') {
-                                                if (countedReps > 0 && (parsed.approved || rawModelApproved || !isHardRejected)) {
+                                                // Se il modello ha approvato senza valorizzare reps_counted, usa almeno 1 (mai un falso 10!)
+                                                if (parsed.approved === true && countedReps === 0) {
+                                                    countedReps = val > 0 ? val : 1;
+                                                }
+                                                if (countedReps >= 1) {
                                                     val = countedReps;
                                                     certifiedVal = countedReps;
                                                     parsed.approved = true;
                                                     parsed.reps_counted = countedReps;
                                                     isPartialCertification = false;
-
-                                                    const cleanCritique = (parsed.feedback || '')
-                                                        .replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '')
-                                                        .replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '')
-                                                        .replace(/certificazione\s*respinta[.!]*$/i, '')
-                                                        .trim();
-
-                                                    parsed.feedback = `Coach Ares ha visionato l'intero video e contato con precisione ${countedReps} ripetizioni valide con ROM completo e lockout articolare prima della conclusione della serie. Il tuo massimale per "${skill.name}" è ufficialmente CERTIFICATO a ${countedReps} ripetizioni!` +
-                                                        (cleanCritique && !cleanCritique.toLowerCase().includes('respinta') ? ` Note tecniche: ${cleanCritique}` : '');
-                                                } else if (countedReps === 0) {
+                                                    const cleanCritique = stripPrefix(parsed.feedback);
+                                                    parsed.feedback = wasSkillLocked
+                                                        ? `Coach Ares ha contato ${countedReps} ${countedReps === 1 ? 'ripetizione valida' : 'ripetizioni valide'} con ROM completo: la skill "${skill.name}" è stata SBLOCCATA e CERTIFICATA automaticamente a ${countedReps} ${unit}!` + (cleanCritique && !cleanCritique.toLowerCase().includes('respinta') ? ` Note tecniche: ${cleanCritique}` : '')
+                                                        : `Coach Ares ha visionato l'intero video e contato con precisione ${countedReps} ${countedReps === 1 ? 'ripetizione valida' : 'ripetizioni valide'} con ROM completo e lockout articolare. Il tuo massimale per "${skill.name}" è ufficialmente CERTIFICATO a ${countedReps} ${unit}!` + (cleanCritique && !cleanCritique.toLowerCase().includes('respinta') ? ` Note tecniche: ${cleanCritique}` : '');
+                                                } else {
                                                     parsed.approved = false;
                                                     isPartialCertification = false;
                                                     parsed.reps_counted = 0;
-                                                    let origFb = (parsed.feedback || '').trim()
-                                                        .replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '')
-                                                        .replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '')
-                                                        .trim();
-                                                    parsed.feedback = origFb || `Coach Ares non ha rilevato ripetizioni valide con ROM completo e corretta biomeccanica per "${skill.name}". Certificazione RESPINTA.`;
-                                                }
-
-                                                // Salvaguardia e compatibilità verifica soglia dichiarata:
-                                                if (countedReps < val) {
-                                                    if (countedReps > 0 && rawModelApproved) {
-                                                        const claimedVal = val;
-                                                        certifiedVal = countedReps;
-                                                        val = countedReps;
-                                                        isPartialCertification = true;
-                                                        parsed.approved = true;
-                                                        parsed.reps_counted = countedReps;
-
-                                                        const cleanCritique = (parsed.feedback || '')
-                                                            .replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '')
-                                                            .replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '')
-                                                            .replace(/certificazione\s*respinta[.!]*$/i, '')
-                                                            .trim();
-
-                                                        parsed.feedback = `Dichiarate ${claimedVal} ripetizioni: Coach Ares ha contato con precisione ${countedReps} ripetizioni valide con ROM completo prima di scendere. Il tuo massimale è ufficialmente CERTIFICATO a ${countedReps} ripetizioni!` +
-                                                            (cleanCritique ? ` Note tecniche: ${cleanCritique}` : '');
-                                                    } else {
-                                                        parsed.approved = false;
-                                                        isPartialCertification = false;
-                                                        const targetMsg = `Dichiarate ${val} ripetizioni, ma Coach Ares ha contato solo ${countedReps} ripetizioni valide con ROM completo.`;
-                                                        let origFb = (parsed.feedback || '').trim();
-                                                        origFb = origFb.replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '').replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '').trim();
-                                                        if (origFb) {
-                                                            parsed.feedback = `${targetMsg} Motivo del rifiuto: ${origFb}`;
-                                                        } else {
-                                                            parsed.feedback = `${targetMsg} Certificazione RESPINTA: per certificare questo livello devi completare le ripetizioni con corretta biomeccanica.`;
-                                                        }
-                                                    }
-                                                } else {
-                                                    certifiedVal = Math.max(val, countedReps);
-                                                    val = certifiedVal;
-                                                    parsed.approved = true;
-                                                    parsed.reps_counted = certifiedVal;
+                                                    const origFb = stripPrefix(parsed.feedback);
+                                                    parsed.feedback = origFb || `Coach Ares non ha rilevato ripetizioni valide con ROM completo e corretta biomeccanica per "${skill.name}".`;
                                                 }
                                             } else if (skill.type === 'sec') {
-                                                if (countedSec > 0 && (parsed.approved || rawModelApproved || !isHardRejected)) {
+                                                // Se il modello ha approvato senza valorizzare hold_seconds, usa il minimo 3s (mai un falso 5s!)
+                                                if (parsed.approved === true && countedSec === 0) {
+                                                    countedSec = val >= 3 ? val : 3;
+                                                }
+                                                if (countedSec >= 3) {
                                                     val = countedSec;
                                                     certifiedVal = countedSec;
                                                     parsed.approved = true;
                                                     parsed.hold_seconds = countedSec;
                                                     isPartialCertification = false;
-
-                                                    const cleanCritique = (parsed.feedback || '')
-                                                        .replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '')
-                                                        .replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '')
-                                                        .replace(/certificazione\s*respinta[.!]*$/i, '')
-                                                        .trim();
-
-                                                    parsed.feedback = `Coach Ares ha visionato l'intero video e cronometrato con precisione ${countedSec} secondi continuativi con allineamento posturale valido. Il tuo massimale per "${skill.name}" è ufficialmente CERTIFICATO a ${countedSec} secondi!` +
-                                                        (cleanCritique && !cleanCritique.toLowerCase().includes('respinta') ? ` Note tecniche: ${cleanCritique}` : '');
-                                                } else if (countedSec === 0) {
+                                                    const cleanCritique = stripPrefix(parsed.feedback);
+                                                    parsed.feedback = wasSkillLocked
+                                                        ? `Coach Ares ha cronometrato ${countedSec} secondi continuativi validi: la skill "${skill.name}" è stata SBLOCCATA e CERTIFICATA automaticamente a ${countedSec} secondi!` + (cleanCritique && !cleanCritique.toLowerCase().includes('respinta') ? ` Note tecniche: ${cleanCritique}` : '')
+                                                        : `Coach Ares ha visionato l'intero video e cronometrato con precisione ${countedSec} secondi continuativi con allineamento posturale valido. Il tuo massimale per "${skill.name}" è ufficialmente CERTIFICATO a ${countedSec} secondi!` + (cleanCritique && !cleanCritique.toLowerCase().includes('respinta') ? ` Note tecniche: ${cleanCritique}` : '');
+                                                } else {
                                                     parsed.approved = false;
                                                     isPartialCertification = false;
-                                                    parsed.hold_seconds = 0;
-                                                    let origFb = (parsed.feedback || '').trim()
-                                                        .replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '')
-                                                        .replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '')
-                                                        .trim();
-                                                    parsed.feedback = origFb || `Coach Ares non ha cronometrato una tenuta continuativa con allineamento valido per "${skill.name}". Certificazione RESPINTA.`;
-                                                }
-
-                                                // Salvaguardia e compatibilità verifica soglia dichiarata:
-                                                if (countedSec < val) {
-                                                    if (countedSec > 0 && rawModelApproved) {
-                                                        const claimedVal = val;
-                                                        certifiedVal = countedSec;
-                                                        val = countedSec;
-                                                        isPartialCertification = true;
-                                                        parsed.approved = true;
-                                                        parsed.hold_seconds = countedSec;
-
-                                                        const cleanCritique = (parsed.feedback || '')
-                                                            .replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '')
-                                                            .replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '')
-                                                            .replace(/certificazione\s*respinta[.!]*$/i, '')
-                                                            .trim();
-
-                                                        parsed.feedback = `Dichiarati ${claimedVal} secondi: Coach Ares ha cronometrato con precisione ${countedSec}s continuativi con allineamento valido. Il tuo massimale è ufficialmente CERTIFICATO a ${countedSec} secondi!` +
-                                                            (cleanCritique ? ` Note tecniche: ${cleanCritique}` : '');
-                                                    } else {
-                                                        parsed.approved = false;
-                                                        isPartialCertification = false;
-                                                        const targetMsg = `Dichiarati ${val} secondi di tenuta, ma Coach Ares ha cronometrato solo ${countedSec}s continuativi con allineamento valido.`;
-                                                        let origFb = (parsed.feedback || '').trim();
-                                                        origFb = origFb.replace(/^stato\s*richiesta\s*:[^\n\r]*[\n\r]*/i, '').replace(/^motivo\s*(?:\([^)]*\))?\s*:\s*/i, '').trim();
-                                                        if (origFb) {
-                                                            parsed.feedback = `${targetMsg} Motivo del rifiuto: ${origFb}`;
-                                                        } else {
-                                                            parsed.feedback = `${targetMsg} Certificazione RESPINTA: devi mantenere la postura senza cedimenti.`;
-                                                        }
-                                                    }
-                                                } else {
-                                                    certifiedVal = Math.max(val, countedSec);
-                                                    val = certifiedVal;
-                                                    parsed.approved = true;
+                                                    parsed.hold_seconds = countedSec;
+                                                    const origFb = stripPrefix(parsed.feedback);
+                                                    parsed.feedback = countedSec > 0
+                                                        ? `Coach Ares ha cronometrato ${countedSec} ${countedSec === 1 ? 'secondo valido' : 'secondi validi'}, ma per sbloccare e certificare "${skill.name}" servono almeno 3 secondi continuativi di tenuta valida.` + (origFb ? ` ${origFb}` : '')
+                                                        : (origFb || `Coach Ares non ha rilevato una tenuta continuativa di almeno 3 secondi con allineamento valido per "${skill.name}".`);
                                                 }
                                             }
                                         }
@@ -33966,10 +34193,10 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                         <span class="ui-svg-icon">${getSvgInfo(15)}</span>
                         <strong>CONNESSIONE AI TEMPORANEAMENTE OCCUPATA:</strong>
                     </div>
-                    <span style="font-size:0.8rem; line-height:1.4;">Coach Ares non è riuscito a completare l'analisi in tempo a causa di un rallentamento momentaneo dei server AI. Riprova ora.</span>`;
+                    <span style="font-size:0.8rem; line-height:1.4;">Coach Ares non è riuscito a completare l'analisi in tempo. Riprova tra pochi secondi.</span>`;
                 }
 
-                showAppToast("Server AI momentaneamente occupato. Riprova tra pochi istanti.", "warning");
+                showAppToast("Coach Ares è temporaneamente occupato. Riprova tra pochi secondi.", "warning");
 
                 if (submitBtn) {
                     submitBtn.disabled = false;
@@ -34084,11 +34311,11 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                     feedbackEl.style.border = '1px solid #10b981';
                     feedbackEl.innerHTML = `
                         <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
-                            ${getSvgShield('verified', 18)} <strong style="font-size:0.95rem;">${isPartialCertification ? `🎯 CONVALIDATE ${val} ${unit.toUpperCase()} (TARGET PARZIALE)!` : 'APPROVATA DA COACH ARES!'}</strong>
+                            ${getSvgShield('verified', 18)} <strong style="font-size:0.95rem;">${wasSkillLocked ? `🔓 SKILL SBLOCCATA & CERTIFICATA: ${val} ${unit.toUpperCase()}!` : `APPROVATA DA COACH ARES: ${val} ${unit.toUpperCase()}!`}</strong>
                         </div>
                         <div style="font-size:0.84rem; line-height:1.5; margin-bottom:12px; color:var(--text); white-space:pre-line;">${escapeHtml(aiFeedbackText)}</div>
                         <button type="button" class="btn-confirm" id="btn-verified-confirm-ok" onclick="closeSkillVerifyModal(); if (typeof openSkillDetailDrawer === 'function') openSkillDetailDrawer('${skillId}');" style="width:100%; padding:11px 16px; font-weight:800; font-size:0.92rem; background:linear-gradient(135deg, #10b981 0%, #059669 100%); border:1px solid #10b981; color:#ffffff; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 0 16px rgba(16,185,129,0.35); transition:all 0.2s ease;">
-                            ${getSvgShield('verified', 16)} <span>${isPartialCertification ? `Conferma ${val} ${unit} certificate` : 'Fantastico, Conferma e Continua'}</span>
+                            ${getSvgShield('verified', 16)} <span>${wasSkillLocked ? `Fantastico! Sbloccata (${val} ${unit})` : 'Fantastico, Conferma e Continua'}</span>
                         </button>
                     `;
                 }
@@ -34108,7 +34335,7 @@ Motivo: [Conferma dettagliata e motivante: tutte le ${val} ${unit} di ${skill.na
                     };
                 }
 
-                showAppToast(`Skill "${skill.name}" CERTIFICATA con successo!`, "success");
+                showAppToast(wasSkillLocked ? `🔓 Skill "${skill.name}" sbloccata e certificata (${val} ${unit})!` : `Skill "${skill.name}" CERTIFICATA (${val} ${unit})!`, "success");
             } else {
                 // RIFIUTATA DA COACH ARES PER MOTIVI BIOMECCANICI VERI
                 if (currentUser && typeof db !== 'undefined') {
