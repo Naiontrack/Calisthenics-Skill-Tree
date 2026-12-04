@@ -11601,7 +11601,6 @@ let currentUser = null;
                 userWorkoutXp = parseFloat(localStorage.getItem(getWorkoutXpStorageKey())) || 0;
                 renderAllStreakBadges();
                 initAiChatCloudSync(user.uid);
-                if (typeof applyOcchioneroAutoVerify === 'function') applyOcchioneroAutoVerify();
 
                 renderProfileSettings();
                 startUnreadListeners();
@@ -11637,6 +11636,7 @@ let currentUser = null;
                             isVerified: !!data.isVerified,
                             nicknameHistory: Array.isArray(data.nicknameHistory) ? data.nicknameHistory : []
                         };
+                        if (typeof applyOcchioneroAutoVerify === 'function') applyOcchioneroAutoVerify();
                         if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
                         if (typeof renderAdminPanel === 'function') renderAdminPanel();
                         if (typeof initUserProfileRealtimeListener === 'function') initUserProfileRealtimeListener(user.uid);
@@ -11903,6 +11903,7 @@ let currentUser = null;
         function logoutUser() {
             auth.signOut().then(() => {
                 currentUser = null;
+                if (typeof lastAuthSignupStatus !== 'undefined') lastAuthSignupStatus = null;
                 userNickname = "";
                 userProfileData = {};
                 loadStreakLocally();
@@ -12101,7 +12102,7 @@ let currentUser = null;
 
                     const isFounderRow = (nick && nick.toLowerCase() === 'occhionero') || (data.email && data.email.toLowerCase().includes('occhionero')) || !!data.isSuperAdmin;
                     const isAdminRow = !!data.isAdmin && !isFounderRow;
-                    const isVerifRow = isUserFullyVerified(data.skills, { displayName: nick, email: data.email, uid: doc.id });
+                    const isVerifRow = isUserFullyVerified(data.skills, { displayName: nick, nickname: nick, email: data.email, uid: doc.id, isSuperAdmin: !!data.isSuperAdmin });
                     const isVerifiedPriority = isFounderRow || isAdminRow || isVerifRow;
 
                     usersList.push({
@@ -12169,18 +12170,23 @@ let currentUser = null;
         // =========================================================================
         function isSkillCurrentlyVerified(skillId, data) {
             const sData = data || (typeof userState !== 'undefined' && userState ? userState[skillId] : null);
-            if (!sData || !sData.unlocked) return false;
-            const vVal = (typeof sData.verifiedVal === 'number' && sData.verifiedVal > 0)
-                ? sData.verifiedVal
-                : (typeof sData.verifiedCount === 'number' && sData.verifiedCount > 0 ? sData.verifiedCount : 0);
-            
+            if (!sData || !(sData.unlocked === true || sData.unlocked === 'true')) return false;
+            if (sData.revocationNotice && !sData.verifiedByAi && !sData.isVerified) return false;
+
+            const currentVal = Number(sData.val) || 0;
+            const rawVerifVal = Number(sData.verifiedVal);
+            const rawVerifCount = Number(sData.verifiedCount);
+            const vVal = (!isNaN(rawVerifVal) && rawVerifVal > 0)
+                ? rawVerifVal
+                : ((!isNaN(rawVerifCount) && rawVerifCount > 0) ? rawVerifCount : 0);
+
             if (vVal > 0) {
-                return (sData.val || 0) <= vVal;
+                return currentVal <= vVal;
             }
-            
-            if (sData.verifiedByAi || sData.isVerified) {
-                sData.verifiedVal = sData.val || 0;
-                return (sData.val || 0) <= sData.verifiedVal;
+
+            if (sData.verifiedByAi === true || sData.verifiedByAi === 'true' || sData.isVerified === true || sData.isVerified === 'true') {
+                sData.verifiedVal = currentVal;
+                return true;
             }
             return false;
         }
@@ -12978,6 +12984,9 @@ function updateUI() {
             return msg || "Errore di autenticazione.";
         }
 
+        // Traccia se l'autenticazione appena eseguita ha creato un nuovo account (es. Google Sign-In additionalUserInfo.isNewUser)
+        let lastAuthSignupStatus = null; // { uid, isNewUser, ts }
+
         // ACCESSO TRAMITE GOOGLE
         function loginWithGoogle() {
             const provider = new firebase.auth.GoogleAuthProvider();
@@ -12986,16 +12995,35 @@ function updateUI() {
             const errorEl = document.getElementById('auth-error-msg');
             if (errorEl) errorEl.innerHTML = '<span style="color:var(--accent); font-size:0.84rem;">⏳ Apertura Google Sign-In in corso...</span>';
 
+            isAuthSubmitting = true;
             auth.signInWithPopup(provider)
-                .then(() => {
+                .then((userCred) => {
+                    const user = userCred && userCred.user ? userCred.user : auth.currentUser;
+                    const isNewGoogleUser = !!(userCred && userCred.additionalUserInfo && userCred.additionalUserInfo.isNewUser);
+                    if (user && user.uid) {
+                        lastAuthSignupStatus = {
+                            uid: user.uid,
+                            isNewUser: isNewGoogleUser,
+                            ts: Date.now()
+                        };
+                    }
                     const modal = document.getElementById('custom-modal');
                     if (modal) {
                         const modalBox = modal.querySelector('.modal-box');
                         if (modalBox) modalBox.classList.remove('modal-compact');
                         modal.classList.remove('active');
                     }
+                    isAuthSubmitting = false;
+                    if (user) {
+                        currentUser = user;
+                        renderUserAuthBar();
+                        loadUserData(user);
+                        renderProfileSettings();
+                        autoRegisterOneSignalPush(user.uid);
+                    }
                 })
                 .catch((error) => {
+                    isAuthSubmitting = false;
                     console.warn("Errore accesso Google:", error);
                     const errorEl = document.getElementById('auth-error-msg');
                     if (errorEl) errorEl.innerHTML = formatAuthErrorMessage(error);
@@ -13018,7 +13046,7 @@ function updateUI() {
                     <span style="font-size:1.1rem; line-height:1.1;">🎁</span>
                     <div>
                         <strong>Invito di <span id="auth-ref-inviter-name">un amico</span> attivo!</strong><br>
-                        <span style="color:var(--text); opacity:0.9;">${isLogin ? 'Accedi' : 'Completa la registrazione e conferma la mail'} per far ricevere <strong>+3.000 XP</strong> al tuo amico.</span>
+                        <span style="color:var(--text); opacity:0.9;">${isLogin ? 'Valido solo per <strong>nuovi account</strong>: crea un nuovo profilo (o accedi con un nuovo account Google) per far ricevere <strong>+3.000 XP</strong> al tuo amico.' : 'Completa la registrazione del tuo nuovo account e conferma la mail (oppure continua con un nuovo account Google) per far ricevere <strong>+3.000 XP</strong> al tuo amico.'}</span>
                     </div>
                 </div>
             ` : '';
@@ -13122,21 +13150,20 @@ function updateUI() {
                     // SE L'ACCOUNT È STATO CREATO O ACCEDE CON EMAIL & PASSWORD:
                     // L'ACCESSO NON DEVE FUNZIONARE FINCHÉ L'EMAIL NON È VERIFICATA!
                     if (isEmailPasswordUser(user) && !user.emailVerified) {
-                        // Salva subito l'eventuale invito amico sul profilo del nuovo account prima del signOut,
-                        // così il bonus non va mai perso se l'utente apre il link di verifica email in un altro browser o nella PWA!
-                        const pendingRefAtSignup = (typeof getPendingReferralCode === 'function') ? getPendingReferralCode() : '';
-                        if (pendingRefAtSignup && pendingRefAtSignup !== user.uid) {
+                        // SOLO in fase di NUOVA REGISTRAZIONE (!isLogin): salva subito l'invito amico
+                        // (oppure marca che l'account è nato senza invito, così un account già registrato non potrà mai riscattare un link in seguito)
+                        const pendingRefAtSignup = (!isLogin && typeof getPendingReferralCode === 'function') ? getPendingReferralCode() : '';
+                        if (!isLogin) {
                             try {
-                                const fpSignup = getDeviceFingerprint();
-                                const knownSignupUids = getLocalKnownDeviceUids();
-                                if (!knownSignupUids.includes(pendingRefAtSignup)) {
-                                    const existingSignupDoc = await db.collection("users").doc(user.uid).get().catch(() => null);
-                                    const existingSignupData = (existingSignupDoc && existingSignupDoc.exists) ? (existingSignupDoc.data() || {}) : {};
-                                    if (!existingSignupData.referredBy && !existingSignupData.referredBonusProcessed) {
+                                if (pendingRefAtSignup && pendingRefAtSignup !== user.uid) {
+                                    const fpSignup = getDeviceFingerprint();
+                                    const knownSignupUids = getLocalKnownDeviceUids();
+                                    if (!knownSignupUids.includes(pendingRefAtSignup)) {
                                         await db.collection("users").doc(user.uid).set({
                                             email: user.email || '',
                                             referredBy: pendingRefAtSignup,
                                             referredDeviceId: fpSignup.deviceId,
+                                            isNewReferralSignup: true,
                                             referredEmailVerified: false,
                                             referredBonusPending: true,
                                             referredBonusCreditedDirect: false,
@@ -13144,13 +13171,19 @@ function updateUI() {
                                             referredAt: firebase.firestore.FieldValue.serverTimestamp()
                                         }, { merge: true });
                                     }
+                                } else {
+                                    await db.collection("users").doc(user.uid).set({
+                                        email: user.email || '',
+                                        createdWithoutReferral: true,
+                                        createdAtMs: Date.now()
+                                    }, { merge: true });
                                 }
                             } catch (refSignupErr) {
-                                console.warn("Salvataggio invito in fase di registrazione:", refSignupErr);
+                                console.warn("Salvataggio stato registrazione invito:", refSignupErr);
                             }
                         }
 
-                        // 1. Invia subito la mail di verifica (con redirect automatico verso ?ref=... se presente) e ATTENDI la conferma di invio prima di disconnettere
+                        // 1. Invia subito la mail di verifica (con redirect automatico verso ?ref=... solo se nuova registrazione invitata)
                         try {
                             if (typeof sendVerificationEmailWithRef === 'function') {
                                 await sendVerificationEmailWithRef(user, pendingRefAtSignup);
@@ -13284,11 +13317,13 @@ function updateUI() {
                 onComplete: (verifiedCount) => {
                     if (verifiedCount >= target) {
                         if (!userState[id]) {
-                            userState[id] = { unlocked: true, val: verifiedCount, verifiedByAi: true };
+                            userState[id] = { unlocked: true, val: verifiedCount, verifiedVal: verifiedCount, verifiedByAi: true, isVerified: true };
                         } else {
                             userState[id].unlocked = true;
-                            if ((userState[id].val || 0) < verifiedCount) userState[id].val = verifiedCount;
+                            if ((Number(userState[id].val) || 0) < verifiedCount) userState[id].val = verifiedCount;
+                            userState[id].verifiedVal = Math.max(Number(userState[id].verifiedVal) || 0, verifiedCount);
                             userState[id].verifiedByAi = true;
+                            userState[id].isVerified = true;
                         }
                         saveState();
                         openCustomModal(
@@ -13326,10 +13361,12 @@ function updateUI() {
                 onComplete: (verifiedCount) => {
                     if (verifiedCount > currentVal) {
                         if (!userState[id]) {
-                            userState[id] = { unlocked: true, val: verifiedCount, verifiedByAi: true };
+                            userState[id] = { unlocked: true, val: verifiedCount, verifiedVal: verifiedCount, verifiedByAi: true, isVerified: true };
                         } else {
                             userState[id].val = verifiedCount;
+                            userState[id].verifiedVal = Math.max(Number(userState[id].verifiedVal) || 0, verifiedCount);
                             userState[id].verifiedByAi = true;
+                            userState[id].isVerified = true;
                         }
                         saveState();
                         const inputEl = document.getElementById('input-' + id);
@@ -14953,17 +14990,22 @@ function updateUI() {
 
                 const isFounder = (nick && nick.toLowerCase() === 'occhionero') || (data.email && data.email.toLowerCase().includes('occhionero')) || !!data.isSuperAdmin;
                 const isAdmin = !!data.isAdmin && !isFounder;
-                const isFullyVerif = isUserFullyVerified(skillsData, { displayName: nick, email: data.email, uid: uid });
+                const targetProfileObj = { displayName: nick, nickname: nick, email: data.email, uid: uid, isSuperAdmin: !!data.isSuperAdmin };
+                const verifSummary = (typeof getUserVerificationSummary === 'function')
+                    ? getUserVerificationSummary(skillsData, targetProfileObj)
+                    : { isFullyVerified: isUserFullyVerified(skillsData, targetProfileObj), unlockedCount: 0, verifiedCount: 0, unverifiedCount: 0, minRequired: 5 };
+                const isFullyVerif = verifSummary.isFullyVerified;
 
                 let unlockedHtml = '';
                 categories.forEach(cat => {
-                    const unlockedSkills = cat.skills.filter(s => skillsData[s.id] && skillsData[s.id].unlocked);
+                    const unlockedSkills = cat.skills.filter(s => skillsData[s.id] && (skillsData[s.id].unlocked === true || skillsData[s.id].unlocked === 'true'));
                     if (unlockedSkills.length > 0) {
                         unlockedHtml += `<div style="margin: 12px 0 6px 0; color: var(--accent); font-weight: 800; font-size: 0.85rem; letter-spacing:0.3px;">${escapeHtml(cat.title)}</div>`;
                         unlockedSkills.forEach(s => {
                             const val = skillsData[s.id].val || 0;
                             const unit = s.type === 'rep' ? 'rip' : 'sec';
-                            const isSkillVerif = isSkillCurrentlyVerified(s.id, skillsData[s.id]) || isFounder;
+                            const isRevoked = !!(skillsData[s.id].revocationNotice && !skillsData[s.id].verifiedByAi && !skillsData[s.id].isVerified);
+                            const isSkillVerif = isSkillCurrentlyVerified(s.id, skillsData[s.id]) || (isFounder && !isRevoked);
                             const verifPill = isSkillVerif
                                 ? `<span style="background:rgba(16,185,129,0.18); border:1px solid #10b981; color:#34d399; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px; display:inline-flex; align-items:center; gap:4px; margin-left:auto;">${getSvgShield('verified', 12)} Verificata con AI</span>`
                                 : `<span style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.5); color:#fbbf24; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px; display:inline-flex; align-items:center; gap:4px; margin-left:auto;">Non verificata</span>`;
@@ -14997,6 +15039,8 @@ function updateUI() {
                 let verifyStatusHtml = '';
                 if (isFullyVerif) {
                     verifyStatusHtml = `<span class="verified-badge verified-athlete" style="margin-left:6px;">${getSvgShield('verified', 13)} Utente Verificato</span>`;
+                } else if (verifSummary.unverifiedCount === 0 && verifSummary.verifiedCount < verifSummary.minRequired) {
+                    verifyStatusHtml = `<span style="font-size:0.72rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.12); padding:1px 8px; border-radius:999px; margin-left:6px; vertical-align:middle; font-weight:700;" title="Sblocca e verifica almeno ${verifSummary.minRequired} skill per ottenere il brevetto Utente Verificato">Verificate ${verifSummary.verifiedCount}/${verifSummary.minRequired} skill</span>`;
                 } else {
                     verifyStatusHtml = `<span style="font-size:0.72rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.1); padding:1px 8px; border-radius:999px; margin-left:6px; vertical-align:middle; font-weight:700;">In attesa di verifica</span>`;
                 }
@@ -18829,7 +18873,7 @@ function getCalisthenicsExpertResponse(query) {
                     persistPendingReferralCode(cleanRef);
                     setTimeout(() => {
                         if (!currentUser && typeof showAppToast === 'function') {
-                            showAppToast("🎁 Invito rilevato! Registrati o accedi per far ottenere +3.000 XP al tuo amico!", "info");
+                            showAppToast("🎁 Invito rilevato! Crea un nuovo account per far ottenere +3.000 XP al tuo amico!", "info");
                         }
                     }, 1200);
                 }
@@ -18868,8 +18912,69 @@ function getCalisthenicsExpertResponse(query) {
             }
         }
 
-        // Elabora automaticamente l'eventuale invito amico pendente applicando i controlli Anti-Abuso per singolo dispositivo.
-        // Ordine deterministico, concurrency-safe e transaction-safe (nessun doppio accredito, 100% automatico via link ?ref=).
+        // Verifica in modo rigoroso che l'account sia NUOVO (appena registrato tramite link di invito)
+        // e NON un account già esistente che effettua un normale accesso!
+        function isEligibleNewAccountForReferral(authUser, myUserDoc, myData) {
+            const uid = authUser && authUser.uid ? authUser.uid : '';
+            const data = myData || {};
+
+            // 1. Account registrato con Email+Password SENZA link di invito -> mai idoneo successivamente
+            if (data.createdWithoutReferral === true) {
+                return false;
+            }
+
+            // 2. Account registrato con Email+Password CON link di invito -> idoneo al primo accesso post-verifica
+            if (data.isNewReferralSignup === true) {
+                return true;
+            }
+
+            // 3. Segnale ufficiale Firebase Auth dalla sessione Google Sign-In appena completata (additionalUserInfo.isNewUser)
+            if (typeof lastAuthSignupStatus !== 'undefined' && lastAuthSignupStatus && lastAuthSignupStatus.uid === uid && (Date.now() - lastAuthSignupStatus.ts) < 600000) {
+                return !!lastAuthSignupStatus.isNewUser;
+            }
+
+            // 4. Se il documento Firestore esiste già con dati profilo/attività/dispositivi precedenti -> account già registrato!
+            const hasExistingProfileData = !!(
+                myUserDoc && myUserDoc.exists && (
+                    data.profileConfigured === true ||
+                    (typeof data.nickname === 'string' && data.nickname.trim().length > 0) ||
+                    (Number(data.totalXp) || 0) > 0 ||
+                    (Number(data.workoutXp) || 0) > 0 ||
+                    (data.skills && typeof data.skills === 'object' && Object.keys(data.skills).length > 0) ||
+                    (Array.isArray(data.devices) && data.devices.length > 0)
+                )
+            );
+            if (hasExistingProfileData) {
+                return false;
+            }
+
+            // 5. Fallback sui metadati Firebase Auth (creationTime / lastSignInTime):
+            //    utile se un nuovo utente Email+Password non è riuscito a scrivere il flag prima della verifica email
+            const meta = authUser && authUser.metadata ? authUser.metadata : null;
+            if (meta && meta.creationTime) {
+                const creationMs = Date.parse(meta.creationTime);
+                const lastSignInMs = meta.lastSignInTime ? Date.parse(meta.lastSignInTime) : creationMs;
+                if (!isNaN(creationMs)) {
+                    const ageMs = Date.now() - creationMs;
+                    if (ageMs < -60000 || ageMs > 24 * 60 * 60 * 1000) {
+                        return false;
+                    }
+                    // Per account Google senza flag aggiuntivo: se creationTime e lastSignInTime distano > 2 minuti -> accesso di account già esistente
+                    const isEmailUser = (typeof isEmailPasswordUser === 'function') ? isEmailPasswordUser(authUser) : false;
+                    if (!isEmailUser && !isNaN(lastSignInMs) && Math.abs(lastSignInMs - creationMs) > 2 * 60 * 1000) {
+                        return false;
+                    }
+                    return true;
+                }
+            }
+
+            // Ultimo fallback: consenti solo se il documento Firestore non esisteva ancora
+            return !(myUserDoc && myUserDoc.exists);
+        }
+
+        // Elabora automaticamente l'eventuale invito amico pendente applicando i controlli Anti-Abuso:
+        // 1) solo NUOVI account appena registrati (mai account già esistenti!)
+        // 2) solo dispositivi differenti da quello dell'invitante.
         let isProcessingPendingReferral = false;
         async function processPendingReferral(authUid) {
             if (!authUid) return { ok: false, reason: 'not_logged_in' };
@@ -18926,7 +19031,23 @@ function getCalisthenicsExpertResponse(query) {
                     return { ok: false, reason: 'already_processed' };
                 }
 
-                // 3. Verifica esistenza invitante (distinguendo errore di rete da utente inesistente!)
+                // 3. Anti-Abuso: Solo NUOVI account appena registrati! Gli account già esistenti NON generano bonus.
+                const activeAuthUser = (typeof auth !== 'undefined' && auth && auth.currentUser && auth.currentUser.uid === authUid)
+                    ? auth.currentUser
+                    : (typeof currentUser !== 'undefined' && currentUser && currentUser.uid === authUid ? currentUser : { uid: authUid });
+
+                if (!isEligibleNewAccountForReferral(activeAuthUser, myUserDoc, myData)) {
+                    clearPendingReferralCode();
+                    showReferralFeedback(
+                        "ℹ️ Account Già Registrato",
+                        "Il tuo account risultava già registrato su Calisthenics Skill Tree.<br><br>Il bonus invito di <strong>+3.000 XP</strong> viene riconosciuto esclusivamente ai <strong>nuovi utenti</strong> che creano un nuovo account tramite il link di invito.",
+                        "ℹ️ Bonus invito non riconosciuto: l'account era già registrato.",
+                        "info"
+                    );
+                    return { ok: false, reason: 'existing_account' };
+                }
+
+                // 4. Verifica esistenza invitante (distinguendo errore di rete da utente inesistente!)
                 let referrerDoc = null;
                 try {
                     referrerDoc = await db.collection("users").doc(referrerUid).get();
@@ -19417,7 +19538,7 @@ function getCalisthenicsExpertResponse(query) {
                             <span style="font-size: 1.8rem; display:inline-flex; align-items:center;">${window.APP_ICONS ? window.APP_ICONS.gift : '🎁'}</span>
                             <div>
                                 <div style="font-weight: bold; font-size: 1rem; color: var(--text-color);">Invita i tuoi amici e guadagna XP!</div>
-                                <div style="font-size: 0.8rem; color: var(--subtext);">Condividi il tuo link personale. Per ogni amico che si iscrive e accede da un nuovo dispositivo, ricevi automaticamente <strong>+3.000 XP</strong>!</div>
+                                <div style="font-size: 0.8rem; color: var(--subtext);">Condividi il tuo link personale. Per ogni amico che <strong>crea un nuovo account</strong> da un dispositivo diverso, ricevi automaticamente <strong>+3.000 XP</strong>!</div>
                             </div>
                         </div>
 
@@ -19456,7 +19577,7 @@ function getCalisthenicsExpertResponse(query) {
                     <div style="background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; padding: 8px 12px; font-size: 0.75rem; color: var(--subtext); display: flex; align-items: flex-start; gap: 8px;">
                         <span style="font-size: 1rem; line-height: 1;">🛡️</span>
                         <span>
-                            <strong>Sistema Anti-Abuso:</strong> il bonus viene accreditato automaticamente solo per amici reali che si registrano da un nuovo dispositivo non ancora associato al tuo account.
+                            <strong>Sistema Anti-Abuso:</strong> il bonus viene accreditato automaticamente solo per <strong>nuovi account</strong> creati da amici reali su un dispositivo diverso non associato al tuo profilo (gli account già registrati non generano bonus).
                         </span>
                     </div>
                 `;
@@ -29055,14 +29176,27 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         function isSuperAdminUser(user) {
-            const u = user || (typeof currentUser !== 'undefined' && currentUser ? currentUser : (typeof window !== 'undefined' ? window.currentUser : null));
+            const activeUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (typeof window !== 'undefined' ? window.currentUser : null);
+            const isCheckingOtherUser = !!(user && activeUser && user.uid && activeUser.uid && user.uid !== activeUser.uid)
+                || !!(user && !activeUser);
+            const u = user || activeUser;
+            if (!u) return false;
+
+            const disp = (u.displayName || u.nickname || '').trim().toLowerCase();
+            const email = (u.email || '').trim().toLowerCase();
+            if (disp === 'occhionero' || email.includes('occhionero') || email === 'severino.occhionero@gmail.com' || u.isSuperAdmin === true || u.role === 'founder' || u.role === 'superadmin') {
+                return true;
+            }
+            if (isCheckingOtherUser) {
+                return false;
+            }
+
             const prof = (typeof userProfileData !== 'undefined' && userProfileData) ? userProfileData : {};
             const nick = ((typeof userNickname === 'string' ? userNickname : '') || prof.nickname || '').trim().toLowerCase();
-            const disp = (u && u.displayName ? u.displayName : '').trim().toLowerCase();
-            const email = (u && u.email ? u.email : (prof.email || '')).trim().toLowerCase();
+            const profEmail = (prof.email || '').trim().toLowerCase();
             let localRole = '';
             try { localRole = (localStorage.getItem('calisthenics_user_role') || '').toLowerCase(); } catch(e) {}
-            if (nick === 'occhionero' || disp === 'occhionero' || email.includes('occhionero') || email === 'severino.occhionero@gmail.com' || prof.isSuperAdmin || prof.role === 'founder' || prof.role === 'superadmin' || prof.role === 'admin' || localRole === 'founder' || localRole === 'superadmin' || localRole === 'admin' || localStorage.getItem('calisthenics_user_role') === 'admin') {
+            if (nick === 'occhionero' || profEmail.includes('occhionero') || profEmail === 'severino.occhionero@gmail.com' || prof.isSuperAdmin || prof.role === 'founder' || prof.role === 'superadmin' || localRole === 'founder' || localRole === 'superadmin') {
                 return true;
             }
             return !!prof.isSuperAdmin;
@@ -29074,43 +29208,112 @@ function getCalisthenicsExpertResponse(query) {
             return !!(userProfileData && (userProfileData.isAdmin || userProfileData.isSuperAdmin));
         }
 
-        function isUserFullyVerified(state, user) {
+        const MIN_VERIFIED_SKILLS_FOR_BADGE = 5;
+
+        function getValidSkillIdSet() {
+            const set = new Set();
+            if (typeof categories !== 'undefined' && Array.isArray(categories)) {
+                categories.forEach(cat => {
+                    if (cat && Array.isArray(cat.skills)) {
+                        cat.skills.forEach(s => { if (s && s.id) set.add(s.id); });
+                    }
+                });
+            }
+            return set;
+        }
+
+        function getUserVerificationSummary(state, user) {
+            const isFounderTarget = isSuperAdminUser(user);
             let st = null;
             if (state && typeof state === 'object') {
                 st = state;
             } else if (!user || (currentUser && user.uid && user.uid === currentUser.uid)) {
                 st = (typeof userState !== 'undefined') ? userState : null;
-            } else if (isSuperAdminUser(user)) {
-                return true;
             } else {
-                return false;
+                return {
+                    isFullyVerified: isFounderTarget,
+                    unlockedCount: 0,
+                    verifiedCount: 0,
+                    unverifiedCount: 0,
+                    minRequired: MIN_VERIFIED_SKILLS_FOR_BADGE
+                };
             }
-            if (!st || typeof st !== 'object') return isSuperAdminUser(user);
-            const unlockedKeys = Object.keys(st).filter(k => st[k] && (st[k].unlocked === true || st[k].unlocked === 'true'));
-            if (unlockedKeys.length === 0) return isSuperAdminUser(user);
-            return unlockedKeys.every(k => {
-                if (typeof isSkillCurrentlyVerified === 'function') {
-                    return isSkillCurrentlyVerified(k, st[k]);
-                }
-                return !!(st[k] && (st[k].verifiedByAi === true || st[k].isVerified === true));
+
+            if (!st || typeof st !== 'object') {
+                return {
+                    isFullyVerified: isFounderTarget,
+                    unlockedCount: 0,
+                    verifiedCount: 0,
+                    unverifiedCount: 0,
+                    minRequired: MIN_VERIFIED_SKILLS_FOR_BADGE
+                };
+            }
+
+            const validSkillIds = getValidSkillIdSet();
+            const hasCatalog = validSkillIds.size > 0;
+            const unlockedKeys = Object.keys(st).filter(k => {
+                if (hasCatalog && !validSkillIds.has(k)) return false;
+                return !!(st[k] && (st[k].unlocked === true || st[k].unlocked === 'true'));
             });
+
+            let verifiedCount = 0;
+            unlockedKeys.forEach(k => {
+                const entry = st[k];
+                const isRevoked = !!(entry.revocationNotice && !entry.verifiedByAi && !entry.isVerified);
+                const isVerif = (typeof isSkillCurrentlyVerified === 'function'
+                    ? isSkillCurrentlyVerified(k, entry)
+                    : !!(entry && (entry.verifiedByAi === true || entry.isVerified === true)))
+                    || (isFounderTarget && !isRevoked);
+                if (isVerif) verifiedCount++;
+            });
+
+            const unlockedCount = unlockedKeys.length;
+            const unverifiedCount = Math.max(0, unlockedCount - verifiedCount);
+            const allUnlockedVerified = unlockedCount > 0 && unverifiedCount === 0;
+
+            // Regola ufficiale:
+            // - Gli account normali ottengono il brevetto "Utente Verificato" SOLO se hanno almeno 5 skill sbloccate
+            //   e TUTTE le loro skill sbloccate sono attualmente verificate (verifiedCount >= 5 && unverifiedCount === 0).
+            // - Per il Founder tutte le skill non revocate risultano verificate.
+            const isFullyVerified = isFounderTarget
+                ? (unlockedCount === 0 ? true : allUnlockedVerified)
+                : (unlockedCount >= MIN_VERIFIED_SKILLS_FOR_BADGE && allUnlockedVerified);
+
+            return {
+                isFullyVerified,
+                unlockedCount,
+                verifiedCount,
+                unverifiedCount,
+                minRequired: MIN_VERIFIED_SKILLS_FOR_BADGE
+            };
+        }
+
+        function isUserFullyVerified(state, user) {
+            return getUserVerificationSummary(state, user).isFullyVerified;
         }
 
         function applyOcchioneroAutoVerify() {
             if (!isSuperAdminUser(currentUser)) return;
-            // Preserva come verificate tutte le skill storicamente sbloccate dal Founder fino a questo momento
-            const isHistoricalMigrated = localStorage.getItem('occhionero_historical_skills_verified_v1');
-            if (!isHistoricalMigrated) {
+            // Preserva come verificate tutte le skill sbloccate dal Founder (dopo il caricamento da Firestore)
+            const isHistoricalMigrated = localStorage.getItem('occhionero_historical_skills_verified_v2');
+            if (!isHistoricalMigrated && userState && typeof userState === 'object' && Object.keys(userState).length > 0) {
                 let modified = false;
-                if (userState && typeof userState === 'object') {
-                    Object.keys(userState).forEach(k => {
-                        if (userState[k] && (userState[k].unlocked === true || userState[k].unlocked === 'true')) {
-                            userState[k].verifiedByAi = true;
-                            userState[k].isVerified = true;
-                            modified = true;
+                Object.keys(userState).forEach(k => {
+                    const entry = userState[k];
+                    if (entry && (entry.unlocked === true || entry.unlocked === 'true')) {
+                        const isRevoked = !!(entry.revocationNotice && !entry.verifiedByAi && !entry.isVerified);
+                        if (!isRevoked) {
+                            const curVal = Number(entry.val) || 0;
+                            const prevVerifVal = Number(entry.verifiedVal) || 0;
+                            if (!entry.verifiedByAi || !entry.isVerified || prevVerifVal < curVal) {
+                                entry.verifiedByAi = true;
+                                entry.isVerified = true;
+                                entry.verifiedVal = Math.max(prevVerifVal, curVal);
+                                modified = true;
+                            }
                         }
-                    });
-                }
+                    }
+                });
                 if (userProfileData) {
                     userProfileData.isSuperAdmin = true;
                     userProfileData.isAdmin = true;
@@ -29118,7 +29321,7 @@ function getCalisthenicsExpertResponse(query) {
                 if (modified && typeof saveState === 'function') {
                     saveState();
                 }
-                try { localStorage.setItem('occhionero_historical_skills_verified_v1', 'true'); } catch(e) {}
+                try { localStorage.setItem('occhionero_historical_skills_verified_v2', 'true'); } catch(e) {}
             }
         }
 
@@ -30139,6 +30342,7 @@ function getCalisthenicsExpertResponse(query) {
                             skills[skillId].isVerified = newStatusApproved;
                             if (newStatusApproved) {
                                 skills[skillId].unlocked = true;
+                                skills[skillId].verifiedVal = Math.max(Number(skills[skillId].verifiedVal) || 0, Number(skills[skillId].val) || 1);
                                 if (skills[skillId].revocationNotice) {
                                     delete skills[skillId].revocationNotice;
                                 }
@@ -30154,7 +30358,7 @@ function getCalisthenicsExpertResponse(query) {
                                 };
                             }
                         } else if (newStatusApproved) {
-                            skills[skillId] = { unlocked: true, verifiedByAi: true, isVerified: true, val: 1 };
+                            skills[skillId] = { unlocked: true, verifiedByAi: true, isVerified: true, val: 1, verifiedVal: 1 };
                         }
 
                         let pendingNotices = Array.isArray(data.pendingFounderNotices) ? data.pendingFounderNotices : [];
@@ -30174,7 +30378,7 @@ function getCalisthenicsExpertResponse(query) {
                             pendingNotices = pendingNotices.filter(n => n.skillId !== skillId);
                         }
 
-                        const isFullyVerif = isUserFullyVerified(skills, { displayName: data.nickname, email: data.email });
+                        const isFullyVerif = isUserFullyVerified(skills, { displayName: data.nickname, nickname: data.nickname, email: data.email, uid: targetUid, isSuperAdmin: !!data.isSuperAdmin });
                         return skillRef.set({
                             skills: skills,
                             isVerifiedUser: isFullyVerif,
@@ -30190,6 +30394,7 @@ function getCalisthenicsExpertResponse(query) {
                         userState[skillId].isVerified = newStatusApproved;
                         if (newStatusApproved) {
                             userState[skillId].unlocked = true;
+                            userState[skillId].verifiedVal = Math.max(Number(userState[skillId].verifiedVal) || 0, Number(userState[skillId].val) || 1);
                             if (userState[skillId].revocationNotice) delete userState[skillId].revocationNotice;
                         } else {
                             userState[skillId].verifiedVal = 0;
@@ -30203,7 +30408,7 @@ function getCalisthenicsExpertResponse(query) {
                             };
                         }
                     } else if (newStatusApproved && typeof userState !== 'undefined' && userState) {
-                        userState[skillId] = { unlocked: true, verifiedByAi: true, isVerified: true, val: 1 };
+                        userState[skillId] = { unlocked: true, verifiedByAi: true, isVerified: true, val: 1, verifiedVal: 1 };
                     }
                     try { localStorage.setItem('naiontrackState', JSON.stringify(userState)); } catch(e) {}
                     if (typeof renderTree === 'function') renderTree();
