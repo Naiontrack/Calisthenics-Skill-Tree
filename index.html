@@ -3634,6 +3634,13 @@
             box-shadow: 0 0 12px var(--border-glow);
         }
 
+        #skill-search-input::-webkit-search-cancel-button,
+        #tree-fullscreen-search-input::-webkit-search-cancel-button {
+            -webkit-appearance: none;
+            appearance: none;
+            display: none;
+        }
+
         #skill-search-clear {
             position: absolute;
             right: 12px;
@@ -8628,7 +8635,7 @@
             <div class="skill-search-wrapper">
                 <div class="skill-search-box">
                     <span class="skill-search-icon"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" style="filter:drop-shadow(0 0 4px rgba(56, 189, 248, 0.75));"><defs><linearGradient id="hdr-search" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient></defs><circle cx="11" cy="11" r="7" stroke="url(#hdr-search)" stroke-width="2.2" fill="rgba(56, 189, 248, 0.12)"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="url(#hdr-search)" stroke-width="2.5" stroke-linecap="round"/></svg></span>
-                    <input type="text" id="skill-search-input" placeholder="Cerca skill (es. Planche, Pull Ups, Dip...)" oninput="handleSkillSearch(this.value)" autocomplete="off">
+                    <input type="search" id="skill-search-input" name="skill_tree_filter_q" placeholder="Cerca skill (es. Planche, Pull Ups, Dip...)" oninput="handleSkillSearch(this.value)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" onblur="if(!this.value)this.setAttribute('readonly','readonly')">
                     <button type="button" id="skill-search-clear" onclick="clearSkillSearch()" title="Cancella ricerca">✕</button>
                 </div>
                 <div id="skill-search-count" class="skill-search-count"></div>
@@ -8650,7 +8657,7 @@
                 <button type="button" class="tree-exit-fullscreen-btn" id="btn-tree-exit-fullscreen" onclick="toggleSkillTreeFullscreen()" onpointerdown="event.stopPropagation();" title="Esci da Schermo Intero" aria-label="Esci da Schermo Intero"><span style="font-weight:900; font-size:1rem;">✕</span> <span>Esci da Schermo Intero</span></button>
                 <div class="tree-fullscreen-search-hud" id="tree-fullscreen-search-hud" onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();" onwheel="event.stopPropagation();">
                     <span style="display:inline-flex; align-items:center; flex-shrink:0; opacity:0.9;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="15" height="15" fill="none"><circle cx="11" cy="11" r="7" stroke="#38bdf8" stroke-width="2.2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/></svg></span>
-                    <input type="text" id="tree-fullscreen-search-input" placeholder="Cerca skill nell'albero..." oninput="handleSkillSearch(this.value, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); focusNextMatchedSkillInTree();} else if(event.key==='Escape' && this.value){event.stopPropagation(); clearSkillSearch();}" autocomplete="off">
+                    <input type="search" id="tree-fullscreen-search-input" name="tree_fs_skill_filter_q" placeholder="Cerca skill nell'albero..." oninput="handleSkillSearch(this.value, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); focusNextMatchedSkillInTree();} else if(event.key==='Escape' && this.value){event.stopPropagation(); clearSkillSearch();}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" onblur="if(!this.value)this.setAttribute('readonly','readonly')">
                     <span id="tree-fullscreen-search-count" class="tree-fs-search-count"></span>
                     <button type="button" id="tree-fullscreen-search-next" class="tree-fs-search-btn" onclick="focusNextMatchedSkillInTree()" title="Vai al prossimo risultato">↓</button>
                     <button type="button" id="tree-fullscreen-search-clear" class="tree-fs-search-btn" onclick="clearSkillSearch()" title="Cancella ricerca">✕</button>
@@ -9649,13 +9656,61 @@ let currentUser = null;
             }
         }
 
-        function handleSkillSearch(val, autoPanTree = false) {
-            const rawVal = val || '';
-            currentSkillSearchQuery = rawVal.trim().toLowerCase();
-            currentTreeSearchMatchIdx = 0;
-
+        function clearAutofilledSkillSearchIfNeeded() {
             const mainInput = document.getElementById('skill-search-input');
             const fsInput = document.getElementById('tree-fullscreen-search-input');
+            const userEmailLower = (typeof currentUser !== 'undefined' && currentUser && currentUser.email)
+                ? String(currentUser.email).trim().toLowerCase()
+                : '';
+            const checkAndScrub = (el) => {
+                if (!el) return false;
+                const v = String(el.value || '').trim().toLowerCase();
+                if (!v) return false;
+                const isFocused = (document.activeElement === el);
+                const looksLikeEmailAutofill = (userEmailLower && v === userEmailLower) || (!isFocused && v.includes('@') && !currentSkillSearchQuery);
+                if (looksLikeEmailAutofill) {
+                    el.value = '';
+                    el.setAttribute('readonly', 'readonly');
+                    return true;
+                }
+                return false;
+            };
+            const scrubbedMain = checkAndScrub(mainInput);
+            const scrubbedFs = checkAndScrub(fsInput);
+            if (scrubbedMain || scrubbedFs) {
+                currentSkillSearchQuery = '';
+                lastTreeSearchMatches = [];
+                currentTreeSearchMatchIdx = 0;
+                const clearBtn = document.getElementById('skill-search-clear');
+                if (clearBtn) clearBtn.style.display = 'none';
+                if (typeof updateUI === 'function') updateUI();
+                if (typeof updateTreeFullscreenSearchHud === 'function') updateTreeFullscreenSearchHud();
+            }
+        }
+        window.clearAutofilledSkillSearchIfNeeded = clearAutofilledSkillSearchIfNeeded;
+
+        function handleSkillSearch(val, autoPanTree = false) {
+            const mainInput = document.getElementById('skill-search-input');
+            const fsInput = document.getElementById('tree-fullscreen-search-input');
+            const rawVal = val || '';
+            const trimmedLower = rawVal.trim().toLowerCase();
+            const userEmailLower = (typeof currentUser !== 'undefined' && currentUser && currentUser.email)
+                ? String(currentUser.email).trim().toLowerCase()
+                : '';
+            // Blocca il completamento automatico di Google/Chrome che inserisce l'email utente nella barra di ricerca
+            if (trimmedLower && ((userEmailLower && trimmedLower === userEmailLower) || (trimmedLower.includes('@') && document.activeElement !== mainInput && document.activeElement !== fsInput))) {
+                if (mainInput) { mainInput.value = ''; mainInput.setAttribute('readonly', 'readonly'); }
+                if (fsInput) { fsInput.value = ''; fsInput.setAttribute('readonly', 'readonly'); }
+                currentSkillSearchQuery = '';
+                const clearBtn = document.getElementById('skill-search-clear');
+                if (clearBtn) clearBtn.style.display = 'none';
+                updateUI();
+                updateTreeFullscreenSearchHud();
+                return;
+            }
+            currentSkillSearchQuery = trimmedLower;
+            currentTreeSearchMatchIdx = 0;
+
             if (mainInput && document.activeElement !== mainInput && mainInput.value !== rawVal) {
                 mainInput.value = rawVal;
             }
@@ -15867,6 +15922,8 @@ function updateUI() {
                         Inserisci la tua password attuale e imposta una nuova password (minimo 8 caratteri e almeno un carattere speciale).
                     </p>
 
+                    <form autocomplete="off" onsubmit="event.preventDefault();" style="margin:0;">
+                    <input type="text" name="username" autocomplete="username" value="${escapeHtml(currentUser.email || '')}" tabindex="-1" aria-hidden="true" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden;">
                     <div class="auth-form-group" style="margin-bottom: 12px;">
                         <label style="font-size: 0.8rem; font-weight: 700; color: var(--text); display: block; margin-bottom: 4px;">Password Attuale</label>
                         <div class="password-container">
@@ -15894,6 +15951,7 @@ function updateUI() {
                     <p class="auth-error" id="profile-password-error" style="min-height: 16px; margin: 4px 0 8px 0; font-size: 0.8rem; font-weight: 600;"></p>
                     <p class="auth-success" id="profile-password-success" style="min-height: 16px; margin: 4px 0 8px 0; font-size: 0.8rem; font-weight: 600; color: #22c55e; display: none;"></p>
                     <button type="button" class="btn-auth-primary" id="btn-change-password" style="width: 100%; padding: 10px 14px; font-weight: 700; cursor: pointer; border-radius: 10px; font-size: 0.88rem;" onclick="changeUserPasswordFromSettings()">🔑 Aggiorna Password</button>
+                    </form>
                     <button type="button" id="btn-forgot-password-settings" onclick="sendPasswordResetFromSettings()" style="width: 100%; margin-top: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; border-radius: 10px; font-size: 0.84rem; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--accent);">🔑 Password dimenticata?</button>
                     <div style="font-size: 0.72rem; color: var(--subtext); text-align: center; margin-top: 6px; line-height: 1.35;">
                         Non ricordi la password attuale? Premi <strong>Password dimenticata?</strong> per ricevere un'email di cambio password su <strong>${escapeHtml(currentUser.email || '')}</strong>.
@@ -16012,6 +16070,10 @@ function updateUI() {
             if (wInput) wInput.oninput = () => { updateBmiPreview(); highlightProfileSaveReminder(); };
             window.highlightProfileSaveReminder = highlightProfileSaveReminder;
             updateBmiPreview();
+            if (typeof clearAutofilledSkillSearchIfNeeded === 'function') {
+                setTimeout(clearAutofilledSkillSearchIfNeeded, 120);
+                setTimeout(clearAutofilledSkillSearchIfNeeded, 650);
+            }
         }
 
         function onPrivacyToggleChange() {
@@ -16161,6 +16223,9 @@ function updateUI() {
                         // Salva incondizionatamente la lista per questo specifico account (anche se vuota)
                         saveLocalWorkouts(workouts);
                         renderWorkoutsList(workouts);
+                        if (typeof renderLiveWorkoutStudio === 'function' && (!liveWorkoutState || liveWorkoutState.phase === 'setup')) {
+                            renderLiveWorkoutStudio();
+                        }
                     }, (error) => {
                         console.error("Errore nel caricamento degli allenamenti da Firestore:", error);
                         workoutsUnsubscribe = null;
@@ -16247,10 +16312,31 @@ function updateUI() {
         }
         window.getWorkoutTierConfig = getWorkoutTierConfig;
 
+        function inferPresetIdFromWorkoutName(name) {
+            const n = String(name || '').trim().toLowerCase();
+            if (!n) return '';
+            if (n.includes('smart skill-tree') || n.includes('smart skill tree')) return 'smart';
+            if (n.includes('push & planche') || n.includes('push e planche')) return 'push';
+            if (n.includes('pull & levers') || n.includes('pull e levers')) return 'pull';
+            if (n.includes('handstand & core') || n.includes('handstand, core') || n.includes('handstand e core')) return 'handstand_core';
+            if (n.includes('gambe & potenza') || n.includes('gambe & esplosivit') || n.includes('gambe e potenza')) return 'legs';
+            if (n.includes('full body')) return 'full_body';
+            if (n.includes('scheda personalizzata') || n.includes('da zero')) return 'custom';
+            return '';
+        }
+
         function isMini150WorkoutRecord(w) {
             if (!w) return false;
             if (w.workoutTier === 'mini150') return true;
+            if (w.workoutTier === 'full500') return false;
+            if (w.presetId) {
+                if (MINI_150_PRESET_IDS.has(w.presetId)) return true;
+                if (FULL_500_PRESET_IDS.has(w.presetId)) return false;
+            }
             if (Number(w.xpEarned) === 150) return true;
+            // Retrocompatibilità: eventuali sessioni guidate salvate prima dell'aggiornamento (es. "🧠 Smart Skill-Tree Session")
+            const inferred = inferPresetIdFromWorkoutName(w.name);
+            if (inferred && MINI_150_PRESET_IDS.has(inferred)) return true;
             return false;
         }
 
@@ -16360,7 +16446,7 @@ function updateUI() {
                             • 💡 <strong>Come cambiare scelta:</strong> se ti trovi bloccato e vuoi passare all'altra modalità, ti basta <strong>eliminare l'allenamento di oggi</strong> dal tuo <strong>Diario Personale</strong> (icona 🗑️)!
                         </div>
                     </div>
-                    <div style="font-size:0.76rem; color:var(--subtext); text-align:center; font-weight:700;">
+                    <div style="font-size:0.76rem; color:var(--subtext); text-align:center; font-weight:700; margin-bottom:14px;">
                         📊 Stato di oggi: <strong style="color:#38bdf8;">${status.mini150Count}/5</strong> da 150 XP · <strong style="color:#34d399;">${status.full500Count}/1</strong> da 500 XP
                     </div>
                 </div>
@@ -16408,7 +16494,7 @@ function updateUI() {
             bodyContent.innerHTML = `
                 <div id="modal-desc" style="text-align:left; font-size:0.84rem; line-height:1.5; color:var(--text);">
                     <p style="margin:0 0 12px 0;">${mainMsg}</p>
-                    <div style="padding:11px 13px; border-radius:12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); color:var(--text);">
+                    <div id="quota-resolve-tip-box" style="padding:12px 14px; border-radius:12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); color:var(--text); margin-bottom:18px;">
                         <strong style="color:#fbbf24;">💡 Come risolvere subito:</strong><br>
                         Ti basta <strong>eliminare l'allenamento di oggi</strong> dal tuo <strong>Diario Personale</strong> (cliccando sull'icona 🗑️) e potrai subito avviare o registrare la modalità che preferisci!
                     </div>
@@ -16906,14 +16992,55 @@ function updateUI() {
                 return pool.slice(0, limit).map(sk => makeLiveExerciseItem(sk));
             };
 
+            const pickBestUnlockedHold = (preferredHoldIds) => {
+                for (const hId of preferredHoldIds) {
+                    const found = classicUnlockedSkills.find(sk => sk.id === hId && sk.type === 'sec');
+                    if (found) return found;
+                }
+                return null;
+            };
+
+            const buildThemedWithHold = (preferredHoldIds, dynamicCatIds, excludedIds = new Set(), totalLimit = 4) => {
+                const result = [];
+                const bestHold = pickBestUnlockedHold(preferredHoldIds);
+                if (bestHold) {
+                    result.push(makeLiveExerciseItem(bestHold));
+                }
+                const dynamicPool = classicUnlockedSkills
+                    .filter(sk => dynamicCatIds.includes(sk.catId) && sk.type !== 'sec' && !excludedIds.has(sk.id) && !result.some(r => r.skillId === sk.id))
+                    .sort((a, b) => rankClassicWorkoutSkill(a, true) - rankClassicWorkoutSkill(b, true));
+                for (const sk of dynamicPool) {
+                    if (result.length >= totalLimit) break;
+                    result.push(makeLiveExerciseItem(sk));
+                }
+                if (result.length < totalLimit) {
+                    const extraPool = classicUnlockedSkills
+                        .filter(sk => dynamicCatIds.includes(sk.catId) && !excludedIds.has(sk.id) && !result.some(r => r.skillId === sk.id))
+                        .sort((a, b) => rankClassicWorkoutSkill(a, false) - rankClassicWorkoutSkill(b, false));
+                    for (const sk of extraPool) {
+                        if (result.length >= totalLimit) break;
+                        result.push(makeLiveExerciseItem(sk));
+                    }
+                }
+                return result;
+            };
+
             if (presetId === 'push') {
-                return { name: '🔥 Push & Planche', exercises: pickClassicUnlockedInCats(['cat_push', 'cat_handstand'], 4, true) };
+                // Garantisce 1 hold Planche sbloccato opportuno + esercizi classici di spinta sbloccati
+                const pushHolds = ['full_planche', 'straddle_planche', 'one_leg_planche', 'adv_tuck_planche', 'tuck_planche', 'planche_lean'];
+                const pushExclude = new Set(['wall_handstand', 'freestanding_hs', 'l_sit', 'v_sit']);
+                return { name: '🔥 Push & Planche', exercises: buildThemedWithHold(pushHolds, ['cat_push', 'cat_handstand'], pushExclude, 4) };
             }
             if (presetId === 'pull') {
-                return { name: '🦅 Pull & Levers', exercises: pickClassicUnlockedInCats(['cat_pull', 'cat_rings', 'cat_grip'], 4, true) };
+                // Garantisce 1 hold Lever (Front/Back Lever) sbloccato opportuno + esercizi classici di tirata sbloccati
+                const pullHolds = ['full_fl', 'full_bl', 'straddle_fl', 'straddle_bl', 'one_leg_fl', 'one_leg_bl', 'adv_tuck_fl', 'adv_tuck_bl', 'tuck_fl', 'tuck_bl', 'ring_support', 'dead_hang'];
+                return { name: '🦅 Pull & Levers', exercises: buildThemedWithHold(pullHolds, ['cat_pull', 'cat_rings', 'cat_grip'], new Set(), 4) };
             }
             if (presetId === 'handstand_core') {
-                return { name: '⚖️ Handstand & Core', exercises: pickClassicUnlockedInCats(['cat_handstand', 'cat_core', 'cat_core2'], 4, false) };
+                // Garantisce 1 hold Handstand / Core / Flag sbloccato opportuno + esercizi classici verticale & core
+                const hsCoreHolds = ['freestanding_hs', 'wall_handstand', 'human_flag', 'human_flag_straddle', 'human_flag_tuck', 'v_sit', 'l_sit', 'dragon_flag', 'hollow_body', 'plank', 'side_plank', 'superman_hold'];
+                const hsCoreExclude = new Set(['bench_dips', 'classic_dip', 'bar_dips', 'l_sit_dip']);
+                return { name: '⚖️ Handstand & Core', exercises: buildThemedWithHold(hsCoreHolds, ['cat_handstand', 'cat_core', 'cat_core2'], hsCoreExclude, 4) };
             }
             if (presetId === 'legs') {
                 return { name: '🦵 Gambe & Potenza', exercises: pickClassicUnlockedInCats(['cat_legs', 'cat_explosive'], 4, true) };
@@ -17032,6 +17159,9 @@ function updateUI() {
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.phase && Array.isArray(parsed.exercises)) {
+                        if (!parsed.presetId) {
+                            parsed.presetId = (typeof inferPresetIdFromWorkoutName === 'function' && inferPresetIdFromWorkoutName(parsed.name)) || 'smart';
+                        }
                         liveWorkoutState = parsed;
                         if (liveWorkoutState.phase === 'active') ensureLiveWorkoutMasterLoop();
                         return liveWorkoutState;
@@ -17766,7 +17896,8 @@ function updateUI() {
                 });
             });
             st.phase = 'setup';
-            st.presetId = 'custom';
+            const inferredRepeatPreset = found.presetId || (typeof inferPresetIdFromWorkoutName === 'function' ? inferPresetIdFromWorkoutName(found.name) : '');
+            st.presetId = inferredRepeatPreset || 'custom';
             st.userCustomized = true;
             st.name = found.name || 'Allenamento';
             st.exercises = exs.length > 0 ? exs : buildLiveWorkoutPreset('smart').exercises;
