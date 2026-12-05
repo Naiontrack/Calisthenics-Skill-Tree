@@ -7721,6 +7721,72 @@
             color: var(--subtext);
             font-weight: 700;
         }
+        .lw-remove-ex-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            margin: 0;
+            line-height: 1;
+            font-size: 0.85rem;
+            font-weight: 800;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #f87171;
+            border-radius: 8px;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-sizing: border-box;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .lw-remove-ex-btn:hover {
+            background: rgba(239, 68, 68, 0.28);
+            color: #ffffff;
+        }
+        .lw-btn-inactive {
+            opacity: 0.45 !important;
+            cursor: not-allowed !important;
+            filter: grayscale(0.3);
+        }
+        .lw-saved-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .lw-saved-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--line-color);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .lw-saved-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .lw-live-diary-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.48);
+            color: #34d399;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            vertical-align: middle;
+            margin-left: 6px;
+        }
 
         .arena-card-box {
             background: var(--card-bg);
@@ -9670,6 +9736,106 @@ let currentUser = null;
             renderAllStreakBadges();
         }
 
+        function computeActiveStreakChain(workoutsList, todayStr) {
+            const today = todayStr || new Date().toISOString().slice(0, 10);
+            const sorted = (Array.isArray(workoutsList) ? workoutsList : [])
+                .filter(w => w && w.date)
+                .slice()
+                .sort((a, b) => {
+                    const da = String(a.date).slice(0, 10);
+                    const dbDate = String(b.date).slice(0, 10);
+                    if (da !== dbDate) return dbDate.localeCompare(da);
+                    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+                });
+
+            if (sorted.length === 0) {
+                return { count: 0, latestDate: '', ids: new Set() };
+            }
+
+            const latestDate = String(sorted[0].date).slice(0, 10);
+            if (getDaysDiff(latestDate, today) > 7) {
+                return { count: 0, latestDate, ids: new Set() };
+            }
+
+            const ids = new Set();
+            let count = 1;
+            if (sorted[0].id) ids.add(sorted[0].id);
+            let prevDate = latestDate;
+
+            for (let i = 1; i < sorted.length; i++) {
+                const curDate = String(sorted[i].date).slice(0, 10);
+                if (getDaysDiff(curDate, prevDate) <= 7) {
+                    count++;
+                    if (sorted[i].id) ids.add(sorted[i].id);
+                    prevDate = curDate;
+                } else {
+                    break;
+                }
+            }
+            return { count, latestDate, ids };
+        }
+
+        // Se un allenamento viene eliminato mentre la streak non si è ancora rotta (entro 7 giorni),
+        // la streak decrementa/si ricalcola in modo coerente!
+        function updateStreakOnDeleteWorkout(deletedWorkout, beforeList, afterList, todayOverride = null) {
+            const todayStr = todayOverride || new Date().toISOString().slice(0, 10);
+            const prevStreak = Number(userStreak) || 0;
+            if (prevStreak <= 0) {
+                return { changed: false, streak: 0, lastWorkoutDate };
+            }
+
+            // Controlla se la streak era ancora attiva (non rotta)
+            const refLastDate = lastWorkoutDate || (deletedWorkout && deletedWorkout.date ? String(deletedWorkout.date).slice(0, 10) : '');
+            if (refLastDate && getDaysDiff(refLastDate, todayStr) > 7) {
+                // Streak già rotta per inattività > 7 giorni
+                return { changed: false, streak: prevStreak, lastWorkoutDate };
+            }
+
+            const beforeChain = computeActiveStreakChain(beforeList, todayStr);
+            const deletedId = deletedWorkout && deletedWorkout.id;
+            const deletedDate = deletedWorkout && deletedWorkout.date ? String(deletedWorkout.date).slice(0, 10) : '';
+            const wasInActiveChain =
+                (deletedId && beforeChain.ids.has(deletedId)) ||
+                (deletedDate && refLastDate && deletedDate === refLastDate) ||
+                (deletedDate && getDaysDiff(deletedDate, todayStr) <= 7 && beforeChain.count === 0);
+
+            if (!wasInActiveChain) {
+                // Allenamento molto vecchio, precedente alla streak attuale: non tocca la streak corrente
+                return { changed: false, streak: prevStreak, lastWorkoutDate };
+            }
+
+            const afterChain = computeActiveStreakChain(afterList, todayStr);
+            let nextStreak;
+            let nextLastDate = afterChain.latestDate || '';
+
+            if (!afterList || afterList.length === 0) {
+                nextStreak = 0;
+                nextLastDate = '';
+            } else if (afterChain.count === 0) {
+                // Tutti gli allenamenti rimasti sono più vecchi di 7 giorni -> la streak torna a 0
+                nextStreak = 0;
+            } else if (beforeChain.count === prevStreak) {
+                // Stato completamente allineato con lo storico allenamenti -> usa il conteggio esatto della catena rimasta
+                nextStreak = afterChain.count;
+            } else {
+                // Fallback sicuro se la streak aveva uno storico parziale: decrementa esattamente di 1
+                nextStreak = Math.max(0, prevStreak - 1);
+            }
+
+            userStreak = nextStreak;
+            lastWorkoutDate = nextLastDate;
+            saveStreakLocally();
+
+            if (currentUser && typeof db !== 'undefined') {
+                db.collection("users").doc(currentUser.uid).set({
+                    streak: userStreak,
+                    lastWorkoutDate: lastWorkoutDate
+                }, { merge: true }).catch(() => {});
+            }
+            renderAllStreakBadges();
+            return { changed: nextStreak !== prevStreak, streak: userStreak, lastWorkoutDate };
+        }
+
         function renderAllStreakBadges() {
             const streak = userStreak || 0;
             // 1. Albero
@@ -10091,7 +10257,22 @@ let currentUser = null;
             mountain_climbers: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="83" x2="90" y2="83" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="21" cy="47" r="7.2" fill="var(--accent)" stroke="none"/><path d="M29 52 L58 64 L87 80"/><path d="M58 64 L46 73 L55 81"/><path d="M37 56 L39 81" opacity="0.52" stroke-width="5.8"/><path d="M33 54 L34 81"/></svg>`,
             burpees: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="88" x2="90" y2="88" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="50" cy="15" r="7.2" fill="var(--accent)" stroke="none"/><path d="M50 23 L50 52"/><path d="M50 52 L40 72 L46 78"/><path d="M50 52 L60 72 L54 78" opacity="0.52" stroke-width="5.8"/><path d="M50 29 L35 16 L44 9"/><path d="M50 29 L65 16 L56 9"/><path d="M32 84 L32 74 M68 84 L68 74 M50 84 L50 76" stroke="var(--accent)" stroke-width="2.8" opacity="0.85"/></svg>`,
             broad_jump: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="87" x2="90" y2="87" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="44" cy="24" r="7.2" fill="var(--accent)" stroke="none"/><path d="M42 32 L38 54 L58 54 L50 72"/><path d="M38 54 L54 58 L46 74" opacity="0.52" stroke-width="5.8"/><path d="M41 37 L70 30"/><path d="M41 37 L66 36" opacity="0.52" stroke-width="5.8"/><path d="M14 84 Q44 38 86 84" stroke="var(--accent)" stroke-width="2.8" stroke-dasharray="4 4" opacity="0.85"/><path d="M81 79 L86 84 L79 84" stroke="var(--accent)" stroke-width="2.8" opacity="0.85"/></svg>`,
-            explosive_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="40" x2="88" y2="40" stroke="var(--subtext)" stroke-width="5"/><circle cx="50" cy="13" r="7.2" fill="var(--accent)" stroke="none"/><path d="M50 21 L50 54"/><path d="M50 54 L44 84"/><path d="M50 54 L56 84" opacity="0.52" stroke-width="5.8"/><path d="M50 28 L30 30 L26 20"/><path d="M50 28 L70 30 L74 20"/><path d="M18 56 L18 34 M14 39 L18 34 L22 39 M82 56 L82 34 M78 39 L82 34 L86 39" stroke="var(--accent)" stroke-width="2.8" opacity="0.85"/></svg>`
+            explosive_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="40" x2="88" y2="40" stroke="var(--subtext)" stroke-width="5"/><circle cx="50" cy="13" r="7.2" fill="var(--accent)" stroke="none"/><path d="M50 21 L50 54"/><path d="M50 54 L44 84"/><path d="M50 54 L56 84" opacity="0.52" stroke-width="5.8"/><path d="M50 28 L30 30 L26 20"/><path d="M50 28 L70 30 L74 20"/><path d="M18 56 L18 34 M14 39 L18 34 L22 39 M82 56 L82 34 M78 39 L82 34 L86 39" stroke="var(--accent)" stroke-width="2.8" opacity="0.85"/></svg>`,
+            tuck_planche_pushup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="84" x2="90" y2="84" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="23" cy="55" r="7.2" fill="var(--accent)" stroke="none"/><path d="M31 59 L54 60"/><path d="M40 59 L50 69 L42 82" opacity="0.52" stroke-width="5.8"/><path d="M36 59 L46 70 L39 82"/><path d="M54 60 L45 73 L59 75"/><path d="M54 60 L49 71 L63 73" opacity="0.52" stroke-width="5.8"/><path d="M78 46 L78 66 M74 50 L78 46 L82 50 M74 62 L78 66 L82 62" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            adv_tuck_planche_pushup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="84" x2="90" y2="84" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="20" cy="56" r="7.2" fill="var(--accent)" stroke="none"/><path d="M28 60 L60 60"/><path d="M40 60 L50 70 L43 82" opacity="0.52" stroke-width="5.8"/><path d="M36 60 L46 71 L39 82"/><path d="M60 60 L60 75 L73 75"/><path d="M60 60 L64 73 L76 73" opacity="0.52" stroke-width="5.8"/><path d="M82 44 L82 64 M78 48 L82 44 L86 48 M78 60 L82 64 L86 60" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            one_leg_planche_pushup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="84" x2="90" y2="84" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="17" cy="57" r="7.2" fill="var(--accent)" stroke="none"/><path d="M25 61 L56 61 L88 61"/><path d="M56 61 L50 74 L63 75" opacity="0.52" stroke-width="5.8"/><path d="M40 61 L49 71 L43 82" opacity="0.52" stroke-width="5.8"/><path d="M36 61 L45 72 L39 82"/><path d="M16 32 L16 48 M12 36 L16 32 L20 36 M12 44 L16 48 L20 44" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            straddle_planche_pushup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="84" x2="90" y2="84" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="17" cy="57" r="7.2" fill="var(--accent)" stroke="none"/><path d="M25 61 L55 61"/><path d="M55 61 L85 49" opacity="0.52" stroke-width="5.8"/><path d="M55 61 L87 71"/><path d="M40 61 L49 71 L43 82" opacity="0.52" stroke-width="5.8"/><path d="M36 61 L45 72 L39 82"/><path d="M16 32 L16 48 M12 36 L16 32 L20 36 M12 44 L16 48 L20 44" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            full_planche_pushup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="84" x2="90" y2="84" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="15" cy="57" r="7.2" fill="var(--accent)" stroke="none"/><path d="M23 61 L57 61 L90 61"/><path d="M41 61 L50 71 L44 82" opacity="0.52" stroke-width="5.8"/><path d="M37 61 L46 72 L40 82"/><path d="M58 34 L58 50 M54 38 L58 34 L62 38 M54 46 L58 50 L62 46" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            tuck_fl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="23" cy="35" r="7.2" fill="var(--accent)" stroke="none"/><path d="M31 40 L56 40"/><path d="M56 40 L51 27 L64 27"/><path d="M56 40 L56 28 L68 28" opacity="0.52" stroke-width="5.8"/><path d="M41 40 L33 30 L45 18" opacity="0.52" stroke-width="5.8"/><path d="M37 40 L29 30 L41 18"/><path d="M78 36 L78 58 M74 40 L78 36 L82 40 M74 54 L78 58 L82 54" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            adv_tuck_fl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="21" cy="35" r="7.2" fill="var(--accent)" stroke="none"/><path d="M29 40 L62 40"/><path d="M62 40 L62 25 L75 25"/><path d="M62 40 L66 26 L78 26" opacity="0.52" stroke-width="5.8"/><path d="M41 40 L33 30 L45 18" opacity="0.52" stroke-width="5.8"/><path d="M37 40 L29 30 L41 18"/><path d="M52 54 L52 74 M48 58 L52 54 L56 58 M48 70 L52 74 L56 70" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            one_leg_fl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="18" cy="35" r="7.2" fill="var(--accent)" stroke="none"/><path d="M26 40 L58 40 L90 40"/><path d="M58 40 L53 27 L66 27" opacity="0.52" stroke-width="5.8"/><path d="M40 40 L32 30 L44 18" opacity="0.52" stroke-width="5.8"/><path d="M36 40 L28 30 L40 18"/><path d="M52 54 L52 74 M48 58 L52 54 L56 58 M48 70 L52 74 L56 70" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            straddle_fl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="18" cy="35" r="7.2" fill="var(--accent)" stroke="none"/><path d="M26 40 L56 40"/><path d="M56 40 L87 51" opacity="0.52" stroke-width="5.8"/><path d="M56 40 L88 29"/><path d="M40 40 L32 30 L44 18" opacity="0.52" stroke-width="5.8"/><path d="M36 40 L28 30 L40 18"/><path d="M50 56 L50 76 M46 60 L50 56 L54 60 M46 72 L50 76 L54 72" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            full_fl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="16" cy="35" r="7.2" fill="var(--accent)" stroke="none"/><path d="M24 40 L58 40 L90 40"/><path d="M41 40 L33 30 L45 18" opacity="0.52" stroke-width="5.8"/><path d="M37 40 L29 30 L41 18"/><path d="M52 54 L52 74 M48 58 L52 54 L56 58 M48 70 L52 74 L56 70" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            tuck_bl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="23" cy="44" r="7.2" fill="var(--accent)" stroke="none"/><path d="M31 39 L58 39"/><path d="M58 39 L53 54 L66 54"/><path d="M58 39 L58 52 L70 52" opacity="0.52" stroke-width="5.8"/><path d="M42 39 L55 31 L50 18" opacity="0.52" stroke-width="5.8"/><path d="M38 39 L51 31 L46 18"/><path d="M80 34 L80 56 M76 38 L80 34 L84 38 M76 52 L80 56 L84 52" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            adv_tuck_bl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="21" cy="44" r="7.2" fill="var(--accent)" stroke="none"/><path d="M29 39 L62 39"/><path d="M62 39 L62 55 L75 55"/><path d="M62 39 L66 53 L78 53" opacity="0.52" stroke-width="5.8"/><path d="M42 39 L55 31 L50 18" opacity="0.52" stroke-width="5.8"/><path d="M38 39 L51 31 L46 18"/><path d="M48 58 L48 78 M44 62 L48 58 L52 62 M44 74 L48 78 L52 74" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            one_leg_bl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="18" cy="44" r="7.2" fill="var(--accent)" stroke="none"/><path d="M26 39 L58 39 L90 39"/><path d="M58 39 L53 53 L66 53" opacity="0.52" stroke-width="5.8"/><path d="M40 39 L53 31 L48 18" opacity="0.52" stroke-width="5.8"/><path d="M36 39 L49 31 L44 18"/><path d="M48 58 L48 78 M44 62 L48 58 L52 62 M44 74 L48 78 L52 74" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            straddle_bl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="18" cy="44" r="7.2" fill="var(--accent)" stroke="none"/><path d="M26 39 L56 39"/><path d="M56 39 L87 28" opacity="0.52" stroke-width="5.8"/><path d="M56 39 L88 51"/><path d="M40 39 L53 31 L48 18" opacity="0.52" stroke-width="5.8"/><path d="M36 39 L49 31 L44 18"/><path d="M48 58 L48 78 M44 62 L48 58 L52 62 M44 74 L48 78 L52 74" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`,
+            full_bl_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="18" x2="88" y2="18" stroke="var(--subtext)" stroke-width="5"/><circle cx="16" cy="44" r="7.2" fill="var(--accent)" stroke="none"/><path d="M24 39 L58 39 L90 39"/><path d="M40 39 L53 31 L48 18" opacity="0.52" stroke-width="5.8"/><path d="M36 39 L49 31 L44 18"/><path d="M48 58 L48 78 M44 62 L48 58 L52 62 M44 74 L48 78 L52 74" stroke="var(--accent)" stroke-width="2.6" opacity="0.88"/></svg>`
         };
 
         const categories = [
@@ -10347,6 +10528,80 @@ let currentUser = null;
                     "full_planche"
                 ],
                 "rarity": "elite"
+            },
+            {
+                "id": "tuck_planche_pushup",
+                "name": "Tuck Planche Push-Ups",
+                "type": "rep",
+                "baseTarget": 5,
+                "step": 3,
+                "xpPerUnit": 35,
+                "unlockXp": 900,
+                "goalBonusXp": 1200,
+                "prerequisites": [
+                    "tuck_planche"
+                ],
+                "rarity": "difficile"
+            },
+            {
+                "id": "adv_tuck_planche_pushup",
+                "name": "Adv. Tuck Planche Push-Ups",
+                "type": "rep",
+                "baseTarget": 4,
+                "step": 2,
+                "xpPerUnit": 60,
+                "unlockXp": 1700,
+                "goalBonusXp": 2200,
+                "prerequisites": [
+                    "adv_tuck_planche",
+                    "tuck_planche_pushup"
+                ],
+                "rarity": "molto_difficile"
+            },
+            {
+                "id": "one_leg_planche_pushup",
+                "name": "One Leg Planche Push-Ups",
+                "type": "rep",
+                "baseTarget": 3,
+                "step": 2,
+                "xpPerUnit": 100,
+                "unlockXp": 3000,
+                "goalBonusXp": 3800,
+                "prerequisites": [
+                    "one_leg_planche",
+                    "adv_tuck_planche_pushup"
+                ],
+                "rarity": "molto_difficile"
+            },
+            {
+                "id": "straddle_planche_pushup",
+                "name": "Straddle Planche Push-Ups",
+                "type": "rep",
+                "baseTarget": 3,
+                "step": 2,
+                "xpPerUnit": 170,
+                "unlockXp": 4800,
+                "goalBonusXp": 6000,
+                "prerequisites": [
+                    "straddle_planche",
+                    "one_leg_planche_pushup"
+                ],
+                "rarity": "elite"
+            },
+            {
+                "id": "full_planche_pushup",
+                "name": "Full Planche Push-Ups",
+                "type": "rep",
+                "baseTarget": 2,
+                "step": 1,
+                "xpPerUnit": 420,
+                "unlockXp": 11000,
+                "goalBonusXp": 14000,
+                "prerequisites": [
+                    "full_planche",
+                    "straddle_planche_pushup"
+                ],
+                "rarity": "elite"
             }
         ]
     },
@@ -10574,6 +10829,154 @@ let currentUser = null;
                 "goalBonusXp": 4800,
                 "prerequisites": [
                     "straddle_bl"
+                ],
+                "rarity": "elite"
+            },
+            {
+                "id": "tuck_fl_pullup",
+                "name": "Tuck Front Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 5,
+                "step": 3,
+                "xpPerUnit": 30,
+                "unlockXp": 800,
+                "goalBonusXp": 1050,
+                "prerequisites": [
+                    "tuck_fl"
+                ],
+                "rarity": "difficile"
+            },
+            {
+                "id": "adv_tuck_fl_pullup",
+                "name": "Adv. Tuck Front Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 4,
+                "step": 2,
+                "xpPerUnit": 55,
+                "unlockXp": 1500,
+                "goalBonusXp": 2000,
+                "prerequisites": [
+                    "adv_tuck_fl",
+                    "tuck_fl_pullup"
+                ],
+                "rarity": "molto_difficile"
+            },
+            {
+                "id": "one_leg_fl_pullup",
+                "name": "One Leg Front Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 3,
+                "step": 2,
+                "xpPerUnit": 90,
+                "unlockXp": 2600,
+                "goalBonusXp": 3400,
+                "prerequisites": [
+                    "one_leg_fl",
+                    "adv_tuck_fl_pullup"
+                ],
+                "rarity": "molto_difficile"
+            },
+            {
+                "id": "straddle_fl_pullup",
+                "name": "Straddle Front Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 3,
+                "step": 2,
+                "xpPerUnit": 140,
+                "unlockXp": 4000,
+                "goalBonusXp": 5200,
+                "prerequisites": [
+                    "straddle_fl",
+                    "one_leg_fl_pullup"
+                ],
+                "rarity": "elite"
+            },
+            {
+                "id": "full_fl_pullup",
+                "name": "Full Front Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 2,
+                "step": 1,
+                "xpPerUnit": 320,
+                "unlockXp": 9000,
+                "goalBonusXp": 12000,
+                "prerequisites": [
+                    "full_fl",
+                    "straddle_fl_pullup"
+                ],
+                "rarity": "elite"
+            },
+            {
+                "id": "tuck_bl_pullup",
+                "name": "Tuck Back Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 5,
+                "step": 3,
+                "xpPerUnit": 26,
+                "unlockXp": 700,
+                "goalBonusXp": 900,
+                "prerequisites": [
+                    "tuck_bl"
+                ],
+                "rarity": "difficile"
+            },
+            {
+                "id": "adv_tuck_bl_pullup",
+                "name": "Adv. Tuck Back Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 4,
+                "step": 2,
+                "xpPerUnit": 48,
+                "unlockXp": 1300,
+                "goalBonusXp": 1700,
+                "prerequisites": [
+                    "adv_tuck_bl",
+                    "tuck_bl_pullup"
+                ],
+                "rarity": "molto_difficile"
+            },
+            {
+                "id": "one_leg_bl_pullup",
+                "name": "One Leg Back Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 3,
+                "step": 2,
+                "xpPerUnit": 80,
+                "unlockXp": 2300,
+                "goalBonusXp": 3000,
+                "prerequisites": [
+                    "one_leg_bl",
+                    "adv_tuck_bl_pullup"
+                ],
+                "rarity": "molto_difficile"
+            },
+            {
+                "id": "straddle_bl_pullup",
+                "name": "Straddle Back Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 3,
+                "step": 2,
+                "xpPerUnit": 120,
+                "unlockXp": 3600,
+                "goalBonusXp": 4600,
+                "prerequisites": [
+                    "straddle_bl",
+                    "one_leg_bl_pullup"
+                ],
+                "rarity": "elite"
+            },
+            {
+                "id": "full_bl_pullup",
+                "name": "Full Back Lever Pull-Ups",
+                "type": "rep",
+                "baseTarget": 2,
+                "step": 1,
+                "xpPerUnit": 280,
+                "unlockXp": 8000,
+                "goalBonusXp": 10500,
+                "prerequisites": [
+                    "full_bl",
+                    "straddle_bl_pullup"
                 ],
                 "rarity": "elite"
             }
@@ -12655,6 +13058,12 @@ let currentUser = null;
                         lastWorkoutDate = data.lastWorkoutDate || '';
                         saveStreakLocally();
                         checkStreakInactivity();
+                        if (Array.isArray(data.savedLiveRoutines) && typeof mergeCloudSavedLiveRoutines === 'function') {
+                            mergeCloudSavedLiveRoutines(data.savedLiveRoutines);
+                        }
+                        if (typeof renderLiveWorkoutStudio === 'function') {
+                            try { renderLiveWorkoutStudio(); } catch(e) {}
+                        }
                     } else {
                         userState = {};
                         userNickname = user.displayName || "";
@@ -13146,9 +13555,9 @@ let currentUser = null;
                     const isMe = u.isMe;
 
                     let badgeMini = '';
-                    if (u.isFounderRow) badgeMini = `<span class="verified-badge-mini" title="Founder">${getSvgShield('founder', 13)}</span>`;
-                    else if (u.isAdminRow) badgeMini = `<span class="verified-badge-mini" title="Admin Collaboratore">${getSvgShield('admin', 13)}</span>`;
-                    else if (u.isVerifRow) badgeMini = `<span class="verified-badge-mini" title="Utente Verificato">${getSvgShield('verified', 13)}</span>`;
+                    if (u.isFounderRow) badgeMini += `<span class="verified-badge-mini" title="Founder">${getSvgShield('founder', 13)}</span>`;
+                    else if (u.isAdminRow) badgeMini += `<span class="verified-badge-mini" title="Admin Collaboratore">${getSvgShield('admin', 13)}</span>`;
+                    if (u.isVerifRow) badgeMini += `<span class="verified-badge-mini" title="Utente Verificato">${getSvgShield('verified', 13)}</span>`;
 
                     html += `
                         <div class="leaderboard-item ${isMe ? 'current-user-item' : ''} ${u.isVerifiedPriority ? 'verified-leaderboard-row' : ''}" onclick="openUserProfileModal('${u.id}')">
@@ -15537,12 +15946,16 @@ function updateUI() {
                     return `<div class="workout-exercise-line">• ${escapeHtml(ex.name)}: ${ex.sets}×${ex.value} ${unit}</div>`;
                 }).join('');
 
+                const liveBadgeHtml = w.isLiveSession === true
+                    ? `<span class="lw-live-diary-badge" title="Allenamento svolto in Sessione Live">⚡ Live</span>`
+                    : '';
+
                 html += `
                     <div class="workout-card">
                         <div class="workout-card-header">
-                            <span class="workout-card-title">${escapeHtml(w.name || 'Allenamento')} <span class="workout-card-date">— ${escapeHtml(w.date || '')}</span></span>
+                            <span class="workout-card-title">${escapeHtml(w.name || 'Allenamento')}${liveBadgeHtml} <span class="workout-card-date">— ${escapeHtml(w.date || '')}</span></span>
                             <div style="display:flex; align-items:center; gap:4px;">
-                                <button class="btn-auth-secondary" title="Ripeti questa scheda in Sessione Live" onclick="repeatWorkoutInLive('${w.id}')" style="padding:3px 8px; font-size:0.7rem; font-weight:800; border-radius:999px; border-color:rgba(16,185,129,0.45); color:#34d399; cursor:pointer; display:inline-flex; align-items:center; gap:3px;">⚡ Live</button>
+                                <button class="event-edit-btn" title="Ripeti questa scheda in Sessione Live" onclick="repeatWorkoutInLive('${w.id}')" style="background:none; border:none; cursor:pointer; padding:4px 6px; font-size:0.88rem; display:inline-flex; align-items:center; justify-content:center;">🔁</button>
                                 <button class="event-edit-btn" title="Modifica allenamento" onclick="openEditWorkoutModal('${w.id}')" style="background:none; border:none; cursor:pointer; padding:4px 6px; display:inline-flex; align-items:center;">${window.APP_ICONS ? window.APP_ICONS.pencil : '✏️'}</button>
                                 <button class="event-delete-btn" title="Elimina allenamento" onclick="askDeleteWorkout('${w.id}')" style="display:inline-flex; align-items:center;">${window.APP_ICONS ? window.APP_ICONS.trash : '🗑️'}</button>
                             </div>
@@ -15915,21 +16328,72 @@ function updateUI() {
             return `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="50" cy="24" r="9" fill="var(--accent)" stroke="none"/><path d="M50 34 L50 64 M26 46 L74 46 M50 64 L36 90 M50 64 L64 90"/></svg>`;
         }
 
+        function getSavedLiveRoutinesStorageKey() {
+            const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? currentUser.uid : 'guest';
+            return 'naiontrack_saved_live_routines_' + uid;
+        }
+
+        function getSavedLiveRoutines() {
+            try {
+                const raw = localStorage.getItem(getSavedLiveRoutinesStorageKey());
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveSavedLiveRoutines(list, syncCloud = true) {
+            const clean = Array.isArray(list) ? list.slice(0, 40) : [];
+            try {
+                localStorage.setItem(getSavedLiveRoutinesStorageKey(), JSON.stringify(clean));
+            } catch (e) {}
+            if (syncCloud && typeof currentUser !== 'undefined' && currentUser && currentUser.uid && typeof db !== 'undefined') {
+                db.collection("users").doc(currentUser.uid).set({
+                    savedLiveRoutines: clean
+                }, { merge: true }).catch(() => {});
+            }
+            return clean;
+        }
+
+        function mergeCloudSavedLiveRoutines(cloudList) {
+            if (!Array.isArray(cloudList)) return;
+            const local = getSavedLiveRoutines();
+            const byId = new Map();
+            cloudList.forEach(item => { if (item && item.id) byId.set(item.id, item); });
+            local.forEach(item => {
+                if (item && item.id) {
+                    const prev = byId.get(item.id);
+                    if (!prev || (item.updatedAt || 0) > (prev.updatedAt || 0)) {
+                        byId.set(item.id, item);
+                    }
+                }
+            });
+            const merged = Array.from(byId.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            saveSavedLiveRoutines(merged, false);
+        }
+        window.mergeCloudSavedLiveRoutines = mergeCloudSavedLiveRoutines;
+
         function makeLiveExerciseItem(sk, overrides = {}) {
             const st = (sk && typeof userState === 'object' && userState && userState[sk.id]) ? userState[sk.id] : null;
             const isTime = (overrides.type || (sk && sk.type === 'sec' ? 'time' : 'rep')) === 'time';
-            const pr = st ? (Number(st.reps || st.seconds || st.val || 0) || 0) : 0;
-            const defaultTarget = pr > 0
-                ? Math.max(isTime ? 5 : 3, Math.round(pr * 0.8))
-                : (isTime ? 12 : 8);
+            const pr = (st && st.unlocked) ? (Number(st.reps || st.seconds || st.val || 0) || 0) : 0;
+            // Sempre ENTRO i massimali sbloccati (mai superiore al PR dell'utente!)
+            let defaultTarget = pr > 0
+                ? Math.min(pr, Math.max(1, Math.round(pr * 0.75)))
+                : (isTime ? 10 : 8);
+            if (overrides.targetVal !== undefined) {
+                const requested = Math.max(1, Number(overrides.targetVal) || 1);
+                defaultTarget = pr > 0 ? Math.min(pr, requested) : requested;
+            }
             const isHeavySkill = !!(sk && ((Number(sk.unlockXp) || 0) >= 600 || isTime));
             return {
                 uid: 'lwex_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
                 skillId: sk ? sk.id : (overrides.skillId || ''),
-                name: overrides.name || (sk ? sk.name : 'Esercizio'),
+                name: overrides.name !== undefined ? overrides.name : (sk ? sk.name : 'Esercizio'),
                 type: isTime ? 'time' : 'rep',
                 targetSets: overrides.targetSets || (isHeavySkill ? 4 : 3),
-                targetVal: overrides.targetVal || defaultTarget,
+                targetVal: defaultTarget,
                 restSec: overrides.restSec || (isHeavySkill ? 120 : 75),
                 completedSets: []
             };
@@ -15941,48 +16405,43 @@ function updateUI() {
             const allSkills = [];
             cats.forEach(c => (c.skills || []).forEach(sk => allSkills.push(Object.assign({ catId: c.id }, sk))));
 
-            const pickBestInCats = (catIds, limit = 4) => {
-                const pool = allSkills.filter(sk => catIds.includes(sk.catId));
-                const unlocked = pool.filter(sk => stateObj[sk.id] && stateObj[sk.id].unlocked)
-                    .sort((a, b) => (Number(b.unlockXp) || 0) - (Number(a.unlockXp) || 0));
-                const unlockable = pool.filter(sk => !(stateObj[sk.id] && stateObj[sk.id].unlocked) && (typeof isSkillPrerequisitesMet !== 'function' || isSkillPrerequisitesMet(sk.id)))
-                    .sort((a, b) => (Number(a.unlockXp) || 0) - (Number(b.unlockXp) || 0));
+            // RIGOROSO: solo skill GIÀ SBLOCCATE dall'utente, mai skill bloccate o non ancora sbloccate!
+            const allUnlockedSkills = allSkills.filter(sk => stateObj[sk.id] && stateObj[sk.id].unlocked);
 
-                const picked = [];
-                const pushUnique = (sk) => {
-                    if (!sk || picked.length >= limit || picked.some(p => p.id === sk.id)) return;
-                    picked.push(sk);
-                };
-                if (unlockable[0]) pushUnique(unlockable[0]); // 1 skill obiettivo da sbloccare!
-                unlocked.slice(0, limit).forEach(pushUnique);
-                unlockable.slice(1).forEach(pushUnique);
-                pool.forEach(pushUnique);
-                return picked.slice(0, limit).map(sk => makeLiveExerciseItem(sk));
+            const pickUnlockedInCats = (catIds, limit = 4) => {
+                const unlockedInCat = allUnlockedSkills
+                    .filter(sk => catIds.includes(sk.catId))
+                    .sort((a, b) => (Number(b.unlockXp) || 0) - (Number(a.unlockXp) || 0));
+                return unlockedInCat.slice(0, limit).map(sk => makeLiveExerciseItem(sk));
             };
 
             if (presetId === 'push') {
-                return { name: '🔥 Push & Planche Live', exercises: pickBestInCats(['cat_push', 'cat_handstand'], 4) };
+                return { name: '🔥 Push & Planche', exercises: pickUnlockedInCats(['cat_push', 'cat_handstand'], 4) };
             }
             if (presetId === 'pull') {
-                return { name: '🦅 Pull & Levers Live', exercises: pickBestInCats(['cat_pull', 'cat_rings', 'cat_grip'], 4) };
+                return { name: '🦅 Pull & Levers', exercises: pickUnlockedInCats(['cat_pull', 'cat_rings', 'cat_grip'], 4) };
             }
             if (presetId === 'handstand_core') {
-                return { name: '⚖️ Handstand, Core & Flag Live', exercises: pickBestInCats(['cat_handstand', 'cat_core', 'cat_core2'], 4) };
+                return { name: '⚖️ Handstand, Core & Flag', exercises: pickUnlockedInCats(['cat_handstand', 'cat_core', 'cat_core2'], 4) };
             }
             if (presetId === 'legs') {
-                return { name: '🦵 Gambe & Esplosività Live', exercises: pickBestInCats(['cat_legs', 'cat_explosive'], 4) };
+                return { name: '🦵 Gambe & Esplosività', exercises: pickUnlockedInCats(['cat_legs', 'cat_explosive'], 4) };
             }
             if (presetId === 'custom') {
+                const firstUnlocked = allUnlockedSkills[0] || null;
                 return {
-                    name: '🛠️ Sessione Personalizzata',
-                    exercises: [makeLiveExerciseItem(findSkillMetaByIdOrName('pullups', 'Pull-Ups'), { name: 'Pull-Ups', type: 'rep', targetSets: 4, targetVal: 8, restSec: 90 })]
+                    name: '🛠️ Mia Scheda Personalizzata',
+                    exercises: firstUnlocked ? [makeLiveExerciseItem(firstUnlocked)] : []
                 };
             }
+            if (presetId === 'saved') {
+                return { name: '📂 Schede Salvate', exercises: [] };
+            }
 
-            // Default: 'smart' — bilanciata automaticamente sul tuo Albero Skill!
+            // Default: 'smart' — SOLO skill sbloccate bilanciate tra le categorie sbloccate dell'atleta!
             const smartList = [];
             const addFrom = (catIds) => {
-                const sub = pickBestInCats(catIds, 1);
+                const sub = pickUnlockedInCats(catIds, 1);
                 if (sub[0] && !smartList.some(x => x.skillId === sub[0].skillId)) smartList.push(sub[0]);
             };
             addFrom(['cat_push']);
@@ -15990,9 +16449,19 @@ function updateUI() {
             addFrom(['cat_handstand']);
             addFrom(['cat_core', 'cat_core2']);
             addFrom(['cat_legs']);
+            if (smartList.length < 4 && allUnlockedSkills.length > smartList.length) {
+                allUnlockedSkills
+                    .slice()
+                    .sort((a, b) => (Number(b.unlockXp) || 0) - (Number(a.unlockXp) || 0))
+                    .forEach(sk => {
+                        if (smartList.length < 5 && !smartList.some(x => x.skillId === sk.id)) {
+                            smartList.push(makeLiveExerciseItem(sk));
+                        }
+                    });
+            }
             return {
-                name: '🧠 Smart Skill-Tree Session',
-                exercises: smartList.length > 0 ? smartList : pickBestInCats(['cat_push', 'cat_pull', 'cat_core', 'cat_legs'], 4)
+                name: '🧠 Smart Skill-Tree',
+                exercises: smartList
             };
         }
 
@@ -16227,9 +16696,16 @@ function updateUI() {
 
         function selectLiveWorkoutPreset(presetId) {
             const st = loadLiveWorkoutState();
-            const preset = buildLiveWorkoutPreset(presetId);
             st.presetId = presetId;
+            if (presetId === 'saved') {
+                st.editingSavedRoutineId = null;
+                saveLiveWorkoutState();
+                renderLiveWorkoutStudio();
+                return;
+            }
+            const preset = buildLiveWorkoutPreset(presetId);
             st.userCustomized = (presetId === 'custom');
+            st.editingSavedRoutineId = null;
             st.name = preset.name;
             st.exercises = preset.exercises;
             st.activeExIdx = 0;
@@ -16253,7 +16729,19 @@ function updateUI() {
             } else if (field === 'targetSets') {
                 ex.targetSets = Math.max(1, Math.min(20, parseInt(rawVal, 10) || 1));
             } else if (field === 'targetVal') {
-                ex.targetVal = Math.max(1, Math.min(600, parseInt(rawVal, 10) || 1));
+                let parsedVal = Math.max(1, Math.min(600, parseInt(rawVal, 10) || 1));
+                const pr = getLiveExercisePersonalRecord(ex);
+                if (ex.skillId && pr > 0 && parsedVal > pr) {
+                    parsedVal = pr;
+                    if (typeof showAppToast === 'function') {
+                        showAppToast(`⚠️ Target limitato al tuo massimale sbloccato (${pr} ${ex.type === 'time' ? 'sec' : 'rip'})!`, "info");
+                    }
+                    ex.targetVal = parsedVal;
+                    saveLiveWorkoutState();
+                    renderLiveWorkoutStudio();
+                    return;
+                }
+                ex.targetVal = parsedVal;
             } else if (field === 'restSec') {
                 ex.restSec = Math.max(15, Math.min(360, parseInt(rawVal, 10) || 60));
             }
@@ -16263,35 +16751,161 @@ function updateUI() {
 
         function removeLiveSetupExercise(uid) {
             const st = loadLiveWorkoutState();
-            if (st.exercises.length <= 1) {
-                if (typeof showAppToast === 'function') showAppToast("Mantieni almeno 1 esercizio nella sessione.", "info");
-                return;
-            }
+            st.userCustomized = true;
             st.exercises = st.exercises.filter(x => x.uid !== uid);
             saveLiveWorkoutState();
             renderLiveWorkoutStudio();
         }
         window.removeLiveSetupExercise = removeLiveSetupExercise;
 
+        function syncLiveAddSkillBtnState() {
+            const sel = document.getElementById('lw-add-skill-select');
+            const btn = document.getElementById('lw-add-skill-btn');
+            if (!btn) return;
+            const hasVal = !!(sel && sel.value && sel.value.trim() !== '');
+            btn.classList.toggle('lw-btn-inactive', !hasVal);
+        }
+        window.syncLiveAddSkillBtnState = syncLiveAddSkillBtnState;
+
         function addSkillToLiveSetup() {
             const st = loadLiveWorkoutState();
             const sel = document.getElementById('lw-add-skill-select');
-            const skillId = sel ? sel.value : '';
-            if (skillId) {
-                const sk = findSkillMetaByIdOrName(skillId, '');
-                if (sk) {
-                    st.exercises.push(makeLiveExerciseItem(sk));
-                    if (sel) sel.value = '';
-                    saveLiveWorkoutState();
-                    renderLiveWorkoutStudio();
-                    return;
+            const skillId = sel ? String(sel.value || '').trim() : '';
+            if (!skillId) {
+                if (typeof openCustomModal === 'function') {
+                    openCustomModal(
+                        "⚠️ Seleziona un esercizio",
+                        "Seleziona prima una skill o esercizio libero.",
+                        "Ho Capito",
+                        false,
+                        () => {}
+                    );
+                } else if (typeof showAppToast === 'function') {
+                    showAppToast("Seleziona prima una skill o esercizio libero.", "warning");
                 }
+                return;
             }
-            st.exercises.push(makeLiveExerciseItem(null, { name: 'Nuovo Esercizio', type: 'rep', targetSets: 3, targetVal: 10, restSec: 75 }));
-            saveLiveWorkoutState();
-            renderLiveWorkoutStudio();
+            st.userCustomized = true;
+            if (skillId === '__free__') {
+                const newItem = makeLiveExerciseItem(null, { name: '', type: 'rep', targetSets: 3, targetVal: 10, restSec: 75 });
+                st.exercises.push(newItem);
+                if (sel) sel.value = '';
+                saveLiveWorkoutState();
+                renderLiveWorkoutStudio();
+                setTimeout(() => {
+                    const inp = document.querySelector(`[data-lw-ex-name="${newItem.uid}"]`);
+                    if (inp) inp.focus();
+                }, 40);
+                return;
+            }
+            const sk = findSkillMetaByIdOrName(skillId, '');
+            if (sk) {
+                st.exercises.push(makeLiveExerciseItem(sk));
+                if (sel) sel.value = '';
+                saveLiveWorkoutState();
+                renderLiveWorkoutStudio();
+            }
         }
         window.addSkillToLiveSetup = addSkillToLiveSetup;
+
+        function saveCurrentLiveRoutineAsTemplate(silent = false) {
+            const st = loadLiveWorkoutState();
+            const nameInput = document.getElementById('lw-session-name-input');
+            const title = (nameInput && nameInput.value.trim() ? nameInput.value.trim() : (st.name || '')).slice(0, 60) || 'Scheda Personalizzata';
+            st.name = title;
+            const validEx = (st.exercises || []).filter(ex => ex && (ex.name || '').trim().length > 0).map(ex => ({
+                skillId: ex.skillId || '',
+                name: String(ex.name).trim().slice(0, 45),
+                type: ex.type === 'time' ? 'time' : 'rep',
+                targetSets: Math.max(1, Number(ex.targetSets) || 3),
+                targetVal: Math.max(1, Number(ex.targetVal) || 8),
+                restSec: Math.max(15, Number(ex.restSec) || 75)
+            }));
+            if (validEx.length === 0) {
+                if (!silent && typeof showAppToast === 'function') {
+                    showAppToast("Aggiungi almeno un esercizio con un nome valido per salvare la scheda!", "warning");
+                }
+                return null;
+            }
+            const savedList = getSavedLiveRoutines();
+            const existingIdx = st.editingSavedRoutineId
+                ? savedList.findIndex(r => r.id === st.editingSavedRoutineId)
+                : savedList.findIndex(r => (r.name || '').trim().toLowerCase() === title.toLowerCase());
+            const nowMs = Date.now();
+            const record = {
+                id: (existingIdx !== -1 ? savedList[existingIdx].id : ('routine_' + nowMs + '_' + Math.floor(Math.random() * 1000))),
+                name: title,
+                exercises: validEx,
+                updatedAt: nowMs,
+                savedDate: new Date().toISOString().slice(0, 10)
+            };
+            if (existingIdx !== -1) {
+                savedList[existingIdx] = record;
+            } else {
+                savedList.unshift(record);
+            }
+            st.editingSavedRoutineId = record.id;
+            saveSavedLiveRoutines(savedList, true);
+            saveLiveWorkoutState();
+            if (!silent) {
+                if (typeof showAppToast === 'function') showAppToast(`💾 Scheda "${title}" salvata in Schede Salvate!`, "success");
+                renderLiveWorkoutStudio();
+            }
+            return record;
+        }
+        window.saveCurrentLiveRoutineAsTemplate = saveCurrentLiveRoutineAsTemplate;
+
+        function loadSavedLiveRoutine(routineId, autoStart = false) {
+            const list = getSavedLiveRoutines();
+            const found = list.find(r => r.id === routineId);
+            if (!found) return;
+            const st = loadLiveWorkoutState();
+            st.phase = 'setup';
+            st.presetId = 'custom';
+            st.userCustomized = true;
+            st.editingSavedRoutineId = found.id;
+            st.name = found.name || 'Scheda Salvata';
+            st.exercises = (found.exercises || []).map(ex => {
+                const sk = findSkillMetaByIdOrName(ex.skillId, ex.name);
+                return makeLiveExerciseItem(sk, {
+                    name: ex.name,
+                    type: ex.type,
+                    targetSets: ex.targetSets,
+                    targetVal: ex.targetVal,
+                    restSec: ex.restSec
+                });
+            });
+            st.activeExIdx = 0;
+            st.currentInputVal = st.exercises[0] ? st.exercises[0].targetVal : 8;
+            saveLiveWorkoutState();
+            renderLiveWorkoutStudio();
+            if (autoStart) {
+                startLiveWorkoutSession();
+            }
+        }
+        window.loadSavedLiveRoutine = loadSavedLiveRoutine;
+
+        function deleteSavedLiveRoutine(routineId) {
+            const list = getSavedLiveRoutines();
+            const target = list.find(r => r.id === routineId);
+            if (!target) return;
+            const doDelete = () => {
+                const updated = getSavedLiveRoutines().filter(r => r.id !== routineId);
+                saveSavedLiveRoutines(updated, true);
+                if (liveWorkoutState && liveWorkoutState.editingSavedRoutineId === routineId) {
+                    liveWorkoutState.editingSavedRoutineId = null;
+                    saveLiveWorkoutState();
+                }
+                if (typeof showAppToast === 'function') showAppToast(`🗑️ Scheda "${target.name}" eliminata.`, "info");
+                renderLiveWorkoutStudio();
+            };
+            if (typeof openCustomModal === 'function') {
+                openCustomModal("🗑️ Elimina Scheda Salvata", `Vuoi eliminare la scheda <strong>"${escapeHtml(target.name)}"</strong>?`, "Elimina", true, doDelete);
+            } else {
+                doDelete();
+            }
+        }
+        window.deleteSavedLiveRoutine = deleteSavedLiveRoutine;
 
         function startLiveWorkoutSession() {
             const st = loadLiveWorkoutState();
@@ -16303,6 +16917,10 @@ function updateUI() {
             if (st.exercises.length === 0) {
                 if (typeof showAppToast === 'function') showAppToast("Aggiungi almeno un esercizio prima di iniziare!", "warning");
                 return;
+            }
+            // Se costruita in "Da Zero", salvala automaticamente in Schede Salvate per uso futuro!
+            if (st.presetId === 'custom') {
+                saveCurrentLiveRoutineAsTemplate(true);
             }
             st.exercises.forEach(ex => { ex.completedSets = []; });
             st.phase = 'active';
@@ -16594,7 +17212,8 @@ function updateUI() {
             });
             st.phase = 'setup';
             st.presetId = 'custom';
-            st.name = (found.name || 'Allenamento') + ' (Live)';
+            st.userCustomized = true;
+            st.name = found.name || 'Allenamento';
             st.exercises = exs.length > 0 ? exs : buildLiveWorkoutPreset('smart').exercises;
             st.activeExIdx = 0;
             saveLiveWorkoutState();
@@ -16646,6 +17265,7 @@ function updateUI() {
                     existingToday.notes = existingToday.notes ? `${existingToday.notes} | ${notes}`.slice(0, 200) : notes;
                 }
                 existingToday.effortScore = calculateWorkoutEffort(existingToday.exercises, existingToday.durationMin, existingToday.intensity);
+                existingToday.isLiveSession = true;
                 saveLocalWorkouts(local);
                 renderLocalWorkoutsList();
 
@@ -16655,7 +17275,8 @@ function updateUI() {
                         intensity: existingToday.intensity,
                         exercises: existingToday.exercises,
                         notes: existingToday.notes || '',
-                        effortScore: existingToday.effortScore
+                        effortScore: existingToday.effortScore,
+                        isLiveSession: true
                     }, { merge: true }).catch(() => {});
                 }
                 resetLiveWorkoutToSetup(false);
@@ -16675,7 +17296,8 @@ function updateUI() {
                 exercises: completedExercises,
                 notes: notes || `⚡ Sessione Live (${totals.doneSets} serie completate)`,
                 effortScore: effort,
-                xpEarned: 500
+                xpEarned: 500,
+                isLiveSession: true
             };
 
             userWorkoutXp = (userWorkoutXp || 0) + 500;
@@ -16722,24 +17344,36 @@ function updateUI() {
             const st = loadLiveWorkoutState();
 
             if (st.phase === 'setup') {
-                if (st.presetId && st.presetId !== 'custom' && !st.userCustomized) {
+                if (st.presetId && st.presetId !== 'custom' && st.presetId !== 'saved' && !st.userCustomized) {
                     const refreshed = buildLiveWorkoutPreset(st.presetId);
                     st.name = refreshed.name;
                     st.exercises = refreshed.exercises;
                 }
                 const cats = (typeof categories !== 'undefined' && Array.isArray(categories)) ? categories : [];
+                const stateObj = (typeof userState === 'object' && userState) ? userState : {};
+                const savedRoutines = getSavedLiveRoutines();
+
+                // Solo skill GIÀ SBLOCCATE con il loro massimale!
                 const skillOptionsHtml = cats.map(c => {
-                    const opts = (c.skills || []).map(sk => `<option value="${escapeHtml(sk.id)}">${escapeHtml(sk.name)} (${sk.type === 'sec' ? 'Hold sec' : 'Rip'})</option>`).join('');
-                    return `<optgroup label="${escapeHtml(c.title)}">${opts}</optgroup>`;
+                    const unlockedOpts = (c.skills || [])
+                        .filter(sk => stateObj[sk.id] && stateObj[sk.id].unlocked)
+                        .map(sk => {
+                            const prVal = Number(stateObj[sk.id].reps || stateObj[sk.id].seconds || stateObj[sk.id].val || 0) || 0;
+                            const unitLbl = sk.type === 'sec' ? 'sec' : 'rip';
+                            const prTag = prVal > 0 ? ` · max ${prVal} ${unitLbl}` : '';
+                            return `<option value="${escapeHtml(sk.id)}">${escapeHtml(sk.name)} (${sk.type === 'sec' ? 'Hold' : 'Rip'}${prTag})</option>`;
+                        }).join('');
+                    return unlockedOpts ? `<optgroup label="${escapeHtml(c.title)}">${unlockedOpts}</optgroup>` : '';
                 }).join('');
 
                 const presets = [
-                    { id: 'smart', title: '🧠 Smart Skill-Tree', desc: 'Tarata sulle tue skill sbloccate & prossime' },
-                    { id: 'push', title: '🔥 Push & Planche', desc: 'Spinta, dip e progressioni planche' },
-                    { id: 'pull', title: '🦅 Pull & Levers', desc: 'Trazioni, Muscle-Up, Front & Back Lever' },
-                    { id: 'handstand_core', title: '⚖️ Handstand & Core', desc: 'Verticale, L-Sit, Dragon & Human Flag' },
-                    { id: 'legs', title: '🦵 Gambe & Potenza', desc: 'Squat, Pistol, Nordic & esplosività' },
-                    { id: 'custom', title: '🛠️ Da Zero', desc: 'Costruisci liberamente la tua scheda' }
+                    { id: 'smart', title: '🧠 Smart Skill-Tree', desc: 'Solo tue skill sbloccate entro i massimali' },
+                    { id: 'push', title: '🔥 Push & Planche', desc: 'Spinta, dip e planche già sbloccate' },
+                    { id: 'pull', title: '🦅 Pull & Levers', desc: 'Trazioni, Muscle-Up e lever sbloccati' },
+                    { id: 'handstand_core', title: '⚖️ Handstand & Core', desc: 'Verticale, L-Sit, Dragon & Flag sbloccati' },
+                    { id: 'legs', title: '🦵 Gambe & Potenza', desc: 'Squat, Pistol, Nordic & esplosivi sbloccati' },
+                    { id: 'custom', title: '🛠️ Da Zero', desc: 'Costruisci e salva la tua scheda personale' },
+                    { id: 'saved', title: `📂 Schede Salvate (${savedRoutines.length})`, desc: 'Tutte le schede costruite in Da Zero' }
                 ];
 
                 const presetsHtml = presets.map(p => `
@@ -16749,53 +17383,109 @@ function updateUI() {
                     </button>
                 `).join('');
 
-                const setupItemsHtml = st.exercises.map(ex => {
-                    const pr = getLiveExercisePersonalRecord(ex);
-                    return `
-                        <div class="lw-setup-item">
-                            <div class="lw-mini-svg">${getLiveExerciseSvg(ex)}</div>
-                            <div style="min-width:0;">
-                                <input type="text" class="lw-input" value="${escapeHtml(ex.name)}" placeholder="Nome esercizio" maxlength="45" onchange="updateLiveSetupField('${ex.uid}','name',this.value)">
-                                ${pr > 0 ? `<div style="font-size:0.65rem; color:#10b981; font-weight:700; margin-top:2px;">🏆 PR attuale: ${pr} ${ex.type === 'time' ? 'sec' : 'rip'}</div>` : ''}
+                // Vista dedicata: 📂 SCHEDE SALVATE
+                if (st.presetId === 'saved') {
+                    const savedCardsHtml = savedRoutines.length > 0
+                        ? savedRoutines.map(r => {
+                            const exChips = (r.exercises || []).map(ex => {
+                                const unit = ex.type === 'time' ? 's' : 'rip';
+                                return `<span style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.28); color:var(--text); padding:2px 7px; border-radius:6px; font-size:0.7rem; font-weight:700;">${escapeHtml(ex.name)} ${ex.targetSets}×${ex.targetVal}${unit}</span>`;
+                            }).join(' ');
+                            return `
+                                <div class="lw-saved-card">
+                                    <div class="lw-saved-card-top">
+                                        <div>
+                                            <div style="font-size:0.9rem; font-weight:800; color:var(--text);">📂 ${escapeHtml(r.name || 'Scheda')}</div>
+                                            <div style="font-size:0.69rem; color:var(--subtext);">${(r.exercises || []).length} esercizi · salvata il ${escapeHtml(r.savedDate || '')}</div>
+                                        </div>
+                                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                            <button type="button" class="btn-confirm" onclick="loadSavedLiveRoutine('${r.id}', true)" style="padding:5px 11px; font-size:0.74rem; border-radius:8px;">▶ Avvia</button>
+                                            <button type="button" class="btn-auth-secondary" onclick="loadSavedLiveRoutine('${r.id}', false)" style="padding:5px 10px; font-size:0.74rem; border-radius:8px;">✏️ Modifica</button>
+                                            <button type="button" class="lw-remove-ex-btn" onclick="deleteSavedLiveRoutine('${r.id}')" title="Elimina scheda">✕</button>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; flex-wrap:wrap; gap:5px;">${exChips}</div>
+                                </div>
+                            `;
+                        }).join('')
+                        : `<div style="text-align:center; padding:22px 14px; border:1px dashed var(--line-color); border-radius:12px; color:var(--subtext); font-size:0.82rem;">
+                                Non hai ancora schede salvate.<br><br>
+                                <button type="button" class="btn-auth-secondary" onclick="selectLiveWorkoutPreset('custom')" style="padding:7px 14px; font-size:0.78rem; font-weight:800;">🛠️ Crea la tua prima scheda in "Da Zero"</button>
+                           </div>`;
+
+                    root.innerHTML = `
+                        <div class="lw-header-banner">
+                            <div>
+                                <h3 style="margin:0; font-size:1.05rem; color:var(--text); display:flex; align-items:center; gap:7px;">⚡ Allenamento Live Guidato</h3>
+                                <div style="font-size:0.76rem; color:var(--subtext); margin-top:2px;">Cronometro pause automatico, timer isometrie 3-2-1, avvisi audio e tracciamento PR in diretta!</div>
                             </div>
-                            <div class="lw-setup-controls-wrap">
-                                <div>
-                                    <span class="lw-field-label">Tipo</span>
-                                    <select class="lw-input" onchange="updateLiveSetupField('${ex.uid}','type',this.value)">
-                                        <option value="rep" ${ex.type === 'rep' ? 'selected' : ''}>Rip</option>
-                                        <option value="time" ${ex.type === 'time' ? 'selected' : ''}>Hold s</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <span class="lw-field-label">Serie</span>
-                                    <input type="number" class="lw-input" min="1" max="20" value="${ex.targetSets}" onchange="updateLiveSetupField('${ex.uid}','targetSets',this.value)">
-                                </div>
-                                <div>
-                                    <span class="lw-field-label">${ex.type === 'time' ? 'Target s' : 'Target rip'}</span>
-                                    <input type="number" class="lw-input" min="1" max="600" value="${ex.targetVal}" onchange="updateLiveSetupField('${ex.uid}','targetVal',this.value)">
-                                </div>
-                                <div>
-                                    <span class="lw-field-label">Pausa s</span>
-                                    <select class="lw-input" onchange="updateLiveSetupField('${ex.uid}','restSec',this.value)">
-                                        ${[45, 60, 75, 90, 120, 150, 180].map(sec => `<option value="${sec}" ${Number(ex.restSec) === sec ? 'selected' : ''}>${sec}s</option>`).join('')}
-                                    </select>
-                                </div>
-                            </div>
-                            <button type="button" onclick="removeLiveSetupExercise('${ex.uid}')" title="Rimuovi" style="background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.35); color:#f87171; border-radius:8px; width:26px; height:26px; cursor:pointer; font-weight:800;">✕</button>
+                            <button type="button" onclick="toggleLiveWorkoutAudio()" class="btn-auth-secondary" style="padding:5px 10px; font-size:0.74rem; font-weight:700;">${st.audioEnabled ? '🔊 Audio Coach ON' : '🔇 Audio OFF'}</button>
                         </div>
+
+                        <div style="font-size:0.74rem; font-weight:800; color:var(--subtext); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">1. Scegli una scheda (solo skill sbloccate o tue schede salvate):</div>
+                        <div class="lw-preset-grid">${presetsHtml}</div>
+
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                            <span style="font-size:0.76rem; font-weight:800; color:var(--subtext); text-transform:uppercase;">📂 Le Tue Schede Salvate (${savedRoutines.length})</span>
+                            <button type="button" class="btn-auth-secondary" onclick="selectLiveWorkoutPreset('custom')" style="padding:4px 10px; font-size:0.72rem; font-weight:800;">➕ Nuova in Da Zero</button>
+                        </div>
+                        <div class="lw-saved-list">${savedCardsHtml}</div>
                     `;
-                }).join('');
+                    return;
+                }
+
+                const setupItemsHtml = st.exercises.length > 0
+                    ? st.exercises.map(ex => {
+                        const pr = getLiveExercisePersonalRecord(ex);
+                        const maxAttr = (ex.skillId && pr > 0) ? `max="${pr}"` : 'max="600"';
+                        return `
+                            <div class="lw-setup-item">
+                                <div class="lw-mini-svg">${getLiveExerciseSvg(ex)}</div>
+                                <div style="min-width:0;">
+                                    <input type="text" class="lw-input" data-lw-ex-name="${ex.uid}" value="${escapeHtml(ex.name)}" placeholder="Nome esercizio..." maxlength="45" onchange="updateLiveSetupField('${ex.uid}','name',this.value)">
+                                    ${pr > 0 ? `<div style="font-size:0.65rem; color:#10b981; font-weight:700; margin-top:2px;">🏆 Massimale sbloccato: ${pr} ${ex.type === 'time' ? 'sec' : 'rip'}</div>` : ''}
+                                </div>
+                                <div class="lw-setup-controls-wrap">
+                                    <div>
+                                        <span class="lw-field-label">Tipo</span>
+                                        <select class="lw-input" onchange="updateLiveSetupField('${ex.uid}','type',this.value)">
+                                            <option value="rep" ${ex.type === 'rep' ? 'selected' : ''}>Rip</option>
+                                            <option value="time" ${ex.type === 'time' ? 'selected' : ''}>Hold s</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <span class="lw-field-label">Serie</span>
+                                        <input type="number" class="lw-input" min="1" max="20" value="${ex.targetSets}" onchange="updateLiveSetupField('${ex.uid}','targetSets',this.value)">
+                                    </div>
+                                    <div>
+                                        <span class="lw-field-label">${ex.type === 'time' ? 'Target s' : 'Target rip'}</span>
+                                        <input type="number" class="lw-input" min="1" ${maxAttr} value="${ex.targetVal}" onchange="updateLiveSetupField('${ex.uid}','targetVal',this.value)">
+                                    </div>
+                                    <div>
+                                        <span class="lw-field-label">Pausa s</span>
+                                        <select class="lw-input" onchange="updateLiveSetupField('${ex.uid}','restSec',this.value)">
+                                            ${[45, 60, 75, 90, 120, 150, 180].map(sec => `<option value="${sec}" ${Number(ex.restSec) === sec ? 'selected' : ''}>${sec}s</option>`).join('')}
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="button" class="lw-remove-ex-btn" onclick="removeLiveSetupExercise('${ex.uid}')" title="Rimuovi esercizio" aria-label="Rimuovi esercizio">✕</button>
+                            </div>
+                        `;
+                    }).join('')
+                    : `<div style="text-align:center; padding:16px 12px; border:1px dashed var(--line-color); border-radius:11px; color:var(--subtext); font-size:0.8rem;">
+                            Nessuna skill sbloccata in questa selezione. Scegli una skill sbloccata o <strong>✏️ Esercizio libero</strong> dal menu qui sopra e premi <strong>➕ Aggiungi</strong>!
+                       </div>`;
 
                 root.innerHTML = `
                     <div class="lw-header-banner">
                         <div>
                             <h3 style="margin:0; font-size:1.05rem; color:var(--text); display:flex; align-items:center; gap:7px;">⚡ Allenamento Live Guidato</h3>
-                            <div style="font-size:0.76rem; color:var(--subtext); margin-top:2px;">Cronometro pause automatico, timer isometrie 3-2-1, avvisi audio e tracciamento PR in diretta!</div>
+                            <div style="font-size:0.76rem; color:var(--subtext); margin-top:2px;">Solo le tue skill già sbloccate entro i tuoi massimali, cronometro pause 3-2-1 e Schede Salvate!</div>
                         </div>
                         <button type="button" onclick="toggleLiveWorkoutAudio()" class="btn-auth-secondary" style="padding:5px 10px; font-size:0.74rem; font-weight:700;">${st.audioEnabled ? '🔊 Audio Coach ON' : '🔇 Audio OFF'}</button>
                     </div>
 
-                    <div style="font-size:0.74rem; font-weight:800; color:var(--subtext); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">1. Scegli una scheda intelligente (tarata sul tuo Albero Skill):</div>
+                    <div style="font-size:0.74rem; font-weight:800; color:var(--subtext); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">1. Scegli una scheda (solo skill sbloccate entro i massimali):</div>
                     <div class="lw-preset-grid">${presetsHtml}</div>
 
                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
@@ -16803,14 +17493,15 @@ function updateUI() {
                             <span class="lw-field-label">Nome Sessione</span>
                             <input type="text" id="lw-session-name-input" class="lw-input" value="${escapeHtml(st.name)}" maxlength="60" onchange="liveWorkoutState.name=this.value; saveLiveWorkoutState();">
                         </div>
-                        <div style="flex:1.2; min-width:210px;">
-                            <span class="lw-field-label">Aggiungi una delle 90 Skill dell'Albero</span>
+                        <div style="flex:1.25; min-width:220px;">
+                            <span class="lw-field-label">Aggiungi una skill sbloccata o esercizio libero</span>
                             <div style="display:flex; gap:6px;">
-                                <select id="lw-add-skill-select" class="lw-input">
+                                <select id="lw-add-skill-select" class="lw-input" onchange="syncLiveAddSkillBtnState()">
                                     <option value="">— Seleziona skill o esercizio libero —</option>
+                                    <option value="__free__">✏️ Esercizio libero personalizzato</option>
                                     ${skillOptionsHtml}
                                 </select>
-                                <button type="button" class="btn-auth-secondary" onclick="addSkillToLiveSetup()" style="padding:6px 11px; font-size:0.76rem; font-weight:800; white-space:nowrap;">➕ Aggiungi</button>
+                                <button type="button" id="lw-add-skill-btn" class="btn-auth-secondary lw-btn-inactive" onclick="addSkillToLiveSetup()" style="padding:6px 11px; font-size:0.76rem; font-weight:800; white-space:nowrap;">➕ Aggiungi</button>
                             </div>
                         </div>
                     </div>
@@ -16818,7 +17509,10 @@ function updateUI() {
                     <div style="font-size:0.74rem; font-weight:800; color:var(--subtext); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">2. Scaletta esercizi (${st.exercises.length}):</div>
                     <div class="lw-setup-list">${setupItemsHtml}</div>
 
-                    <button type="button" class="lw-start-hero-btn" onclick="startLiveWorkoutSession()">▶ AVVIA ALLENAMENTO IN DIRETTA</button>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        ${st.presetId === 'custom' ? `<button type="button" class="btn-auth-secondary" onclick="saveCurrentLiveRoutineAsTemplate(false)" style="padding:12px 15px; font-size:0.84rem; font-weight:800; border-radius:14px; border-color:rgba(56,189,248,0.5); color:var(--accent); white-space:nowrap;">💾 Salva Scheda</button>` : ''}
+                        <button type="button" class="lw-start-hero-btn" onclick="startLiveWorkoutSession()" style="flex:1; min-width:210px;">▶ AVVIA ALLENAMENTO IN DIRETTA</button>
+                    </div>
                 `;
                 return;
             }
@@ -17230,18 +17924,30 @@ function updateUI() {
         }
 
         function deleteWorkout(workoutId) {
-            const list = getLocalWorkouts().filter(w => w.id !== workoutId);
+            const beforeList = getLocalWorkouts();
+            const deletedWorkout = beforeList.find(w => w.id === workoutId) || null;
+            const list = beforeList.filter(w => w.id !== workoutId);
             saveLocalWorkouts(list);
+
+            const streakRes = (typeof updateStreakOnDeleteWorkout === 'function')
+                ? updateStreakOnDeleteWorkout(deletedWorkout, beforeList, list)
+                : { changed: false, streak: userStreak || 0 };
 
             userWorkoutXp = Math.max(0, (userWorkoutXp || 0) - 500);
             saveState();
             if (currentUser) {
                 db.collection("users").doc(currentUser.uid).update({
                     workoutXp: userWorkoutXp,
-                    totalXp: getTotalXp()
+                    totalXp: getTotalXp(),
+                    streak: userStreak,
+                    lastWorkoutDate: lastWorkoutDate
                 }).catch(() => {});
             }
-            showAppToast("Sessione eliminata (-500 XP)", "info");
+            if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
+            const toastMsg = (streakRes && streakRes.changed)
+                ? `Sessione eliminata (-500 XP · 🔥 Streak: ${streakRes.streak})`
+                : "Sessione eliminata (-500 XP)";
+            showAppToast(toastMsg, "info");
 
             if (currentUser) {
                 const userRef = db.collection("users").doc(currentUser.uid);
@@ -17404,40 +18110,53 @@ function updateUI() {
                     unlockedHtml = `<p style="color: var(--subtext); font-size: 0.85rem;">Nessuna skill sbloccata ancora.</p>`;
                 }
 
+                let nameShieldsHtml = '';
+                if (isFounder) {
+                    nameShieldsHtml += `<span title="Founder" style="display:inline-flex; align-items:center;">${getSvgShield('founder', 17)}</span>`;
+                } else if (isAdmin) {
+                    nameShieldsHtml += `<span title="Admin Collaboratore" style="display:inline-flex; align-items:center;">${getSvgShield('admin', 17)}</span>`;
+                }
+                if (isFullyVerif) {
+                    nameShieldsHtml += `<span title="Utente Verificato" style="display:inline-flex; align-items:center;">${getSvgShield('verified', 17)}</span>`;
+                }
+
                 let roleBadgeHtml = '';
                 if (isFounder) {
-                    roleBadgeHtml = `<span class="verified-badge verified-founder" style="margin-left:6px;">${getSvgShield('founder', 13)} Founder</span>`;
+                    roleBadgeHtml = `<span class="verified-badge verified-founder" style="font-size:0.7rem; padding:2px 9px;">${getSvgShield('founder', 12)} Founder</span>`;
                 } else if (isAdmin) {
-                    roleBadgeHtml = `<span class="verified-badge verified-admin" style="margin-left:6px;">${getSvgShield('admin', 13)} Admin Collaboratore</span>`;
-                } else {
-                    roleBadgeHtml = `<span style="font-size:0.72rem; color:var(--subtext); border:1px solid var(--line-color); padding:1px 8px; border-radius:999px; margin-left:6px; vertical-align:middle; font-weight:700;">Atleta</span>`;
+                    roleBadgeHtml = `<span class="verified-badge verified-admin" style="font-size:0.7rem; padding:2px 9px;">${getSvgShield('admin', 12)} Admin Collaboratore</span>`;
+                } else if (!isFullyVerif) {
+                    roleBadgeHtml = `<span style="font-size:0.7rem; color:var(--subtext); border:1px solid var(--line-color); padding:2px 9px; border-radius:999px; font-weight:700;">Atleta</span>`;
                 }
 
                 let verifyStatusHtml = '';
                 if (isFullyVerif) {
-                    verifyStatusHtml = `<span class="verified-badge verified-athlete" style="margin-left:6px;">${getSvgShield('verified', 13)} Utente Verificato</span>`;
+                    verifyStatusHtml = `<span class="verified-badge verified-athlete" style="font-size:0.7rem; padding:2px 9px;">${getSvgShield('verified', 12)} Utente Verificato</span>`;
                 } else if (verifSummary.unverifiedCount === 0 && verifSummary.verifiedCount < verifSummary.minRequired) {
-                    verifyStatusHtml = `<span style="font-size:0.72rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.12); padding:1px 8px; border-radius:999px; margin-left:6px; vertical-align:middle; font-weight:700;" title="Sblocca e verifica almeno ${verifSummary.minRequired} skill per ottenere il brevetto Utente Verificato">Verificate ${verifSummary.verifiedCount}/${verifSummary.minRequired} skill</span>`;
+                    verifyStatusHtml = `<span style="font-size:0.7rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.14); padding:2px 9px; border-radius:999px; font-weight:700;" title="Sblocca e verifica almeno ${verifSummary.minRequired} skill per ottenere il brevetto Utente Verificato">Verificate ${verifSummary.verifiedCount}/${verifSummary.minRequired} skill</span>`;
                 } else {
-                    verifyStatusHtml = `<span style="font-size:0.72rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.1); padding:1px 8px; border-radius:999px; margin-left:6px; vertical-align:middle; font-weight:700;">In attesa di verifica</span>`;
+                    verifyStatusHtml = `<span style="font-size:0.7rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.12); padding:2px 9px; border-radius:999px; font-weight:700;">In attesa di verifica</span>`;
                 }
 
                 bodyContent.innerHTML = `
-                    <div style="display:flex; align-items:center; gap:12px; justify-content:center; margin-bottom: 12px;">
-                        <div class="rank-badge-wrap rank-tier-${rank.tierId || 'bronze'}" style="width:55px; height:55px; flex-shrink:0;">${rank.iconSvg}</div>
-                        <div style="text-align:left;">
-                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-                                <span style="font-weight:bold; font-size:1.05rem; color:var(--text);">${escapeHtml(nick)}${isOwner ? ' (Tu)' : ''}</span>
+                    <div style="display:flex; align-items:center; gap:14px; justify-content:center; margin-bottom: 14px; padding:10px 12px; background:rgba(255,255,255,0.025); border:1px solid var(--line-color); border-radius:14px;">
+                        <div class="rank-badge-wrap rank-tier-${rank.tierId || 'bronze'}" style="width:60px; height:60px; flex-shrink:0;">${rank.iconSvg}</div>
+                        <div style="text-align:left; min-width:0; flex:1;">
+                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; line-height:1.2;">
+                                <span style="font-weight:900; font-size:1.12rem; color:var(--text);">${escapeHtml(nick)}${isOwner ? ' <span style="font-weight:600; font-size:0.86rem; color:var(--subtext);">(Tu)</span>' : ''}</span>
+                                ${nameShieldsHtml ? `<span style="display:inline-flex; align-items:center; gap:4px;">${nameShieldsHtml}</span>` : ''}
+                            </div>
+                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:6px;">
                                 ${roleBadgeHtml}
                                 ${verifyStatusHtml}
                             </div>
-                            <p style="margin:4px 0 0 0; color: var(--subtext); font-size:0.82rem; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
-                                <span style="display:inline-flex; align-items:center; gap:5px; padding:2px 9px 2px 5px; border-radius:999px; background:${rank.tierColor || '#64748b'}28; border:1px solid ${rank.tierColor || '#64748b'}88; color:var(--text); font-weight:700; font-size:0.76rem;">
+                            <div style="margin-top:7px; display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <span style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 6px; border-radius:999px; background:linear-gradient(135deg, ${rank.tierColor || '#64748b'}44, ${rank.tierColor || '#64748b'}1f); border:1px solid ${rank.tierColor || '#64748b'}99; color:var(--text); font-weight:800; font-size:0.76rem;">
                                     <span class="rank-badge-wrap rank-tier-${rank.tierId || 'bronze'}" style="width:20px; height:20px; flex-shrink:0;">${rank.iconSvg}</span>
                                     <span>${escapeHtml(rank.name)}</span>
                                 </span>
-                                <span>• ${xp.toLocaleString()} XP</span>
-                            </p>
+                                <span style="font-size:0.8rem; font-weight:800; color:var(--accent);">⚡ ${xp.toLocaleString()} XP</span>
+                            </div>
                         </div>
                     </div>
                     ${duelStatsHtml}
@@ -28083,7 +28802,13 @@ function getCalisthenicsExpertResponse(query) {
                     { name: 'Standing Broad Jump', minReps: 5, maxReps: 8, unit: 'reps' },
                     { name: 'Cossack Squat', minReps: 8, maxReps: 12, unit: 'reps/gamba' },
                     { name: 'Nordic Hamstring Curl', minReps: 3, maxReps: 6, unit: 'reps' },
-                    { name: 'Shrimp Squat', minReps: 4, maxReps: 8, unit: 'reps/gamba' }
+                    { name: 'Shrimp Squat', minReps: 4, maxReps: 8, unit: 'reps/gamba' },
+                    { name: 'Tuck Planche Push-Ups', minReps: 3, maxReps: 6, unit: 'reps' },
+                    { name: 'Adv. Tuck Planche Push-Ups', minReps: 2, maxReps: 5, unit: 'reps' },
+                    { name: 'Tuck Front Lever Pull-Ups', minReps: 4, maxReps: 8, unit: 'reps' },
+                    { name: 'Adv. Tuck Front Lever Pull-Ups', minReps: 3, maxReps: 6, unit: 'reps' },
+                    { name: 'Tuck Back Lever Pull-Ups', minReps: 4, maxReps: 8, unit: 'reps' },
+                    { name: 'Adv. Tuck Back Lever Pull-Ups', minReps: 3, maxReps: 6, unit: 'reps' }
                 ]
             },
             estremo: {
@@ -28106,7 +28831,16 @@ function getCalisthenicsExpertResponse(query) {
                     { name: 'One Arm Hang', minReps: 8, maxReps: 15, unit: 'sec' },
                     { name: 'One Arm Muscle Up', minReps: 1, maxReps: 2, unit: 'reps' },
                     { name: 'Victorian Cross on Rings', minReps: 2, maxReps: 4, unit: 'sec' },
-                    { name: 'Impossible Dip', minReps: 1, maxReps: 3, unit: 'reps' }
+                    { name: 'Impossible Dip', minReps: 1, maxReps: 3, unit: 'reps' },
+                    { name: 'One Leg Planche Push-Ups', minReps: 2, maxReps: 5, unit: 'reps' },
+                    { name: 'Straddle Planche Push-Ups', minReps: 2, maxReps: 4, unit: 'reps' },
+                    { name: 'Full Planche Push-Ups', minReps: 1, maxReps: 3, unit: 'reps' },
+                    { name: 'One Leg Front Lever Pull-Ups', minReps: 3, maxReps: 6, unit: 'reps' },
+                    { name: 'Straddle Front Lever Pull-Ups', minReps: 2, maxReps: 5, unit: 'reps' },
+                    { name: 'Full Front Lever Pull-Ups', minReps: 1, maxReps: 4, unit: 'reps' },
+                    { name: 'One Leg Back Lever Pull-Ups', minReps: 3, maxReps: 6, unit: 'reps' },
+                    { name: 'Straddle Back Lever Pull-Ups', minReps: 2, maxReps: 5, unit: 'reps' },
+                    { name: 'Full Back Lever Pull-Ups', minReps: 1, maxReps: 4, unit: 'reps' }
                 ]
             }
         };
@@ -30863,8 +31597,8 @@ function getCalisthenicsExpertResponse(query) {
             return 1 + Math.max(...prereqs.map(p => getSkillDepth(p, new Set(visited))));
         }
 
-                const SKILL_TREE_LAYOUT_OFFSETS = {
-            // Cat 1: Push & Planche Tree (-210 Planche, 0 Pushups, +210 Single arm)
+        const SKILL_TREE_LAYOUT_OFFSETS = {
+            // Cat 1: Push & Planche Tree (-340 Planche Push-Ups, -210 Planche Holds, 0 Pushups, +210 Single arm)
             pseudo_pushups: -210,
             planche_lean: -210,
             tuck_planche: -210,
@@ -30873,6 +31607,12 @@ function getCalisthenicsExpertResponse(query) {
             straddle_planche: -210,
             full_planche: -210,
             maltese: -210,
+
+            tuck_planche_pushup: -340,
+            adv_tuck_planche_pushup: -340,
+            one_leg_planche_pushup: -340,
+            straddle_planche_pushup: -340,
+            full_planche_pushup: -340,
 
             pushups_knee: 0,
             pushups: 0,
@@ -30886,26 +31626,38 @@ function getCalisthenicsExpertResponse(query) {
             one_arm_pushup: 210,
             one_arm_russian: 210,
 
-            // Cat 2: Pull & Front Lever Tree (-240 Muscle Up, -80 Front Lever, 0 Pullups, +80 OAP, +240 Back Lever)
+            // Cat 2: Pull & Lever Tree (-310 Muscle Up, -170 FL Holds, -45 FL Pull-Ups, 0 Pullups, +95 OAP, +215 BL Holds, +340 BL Pull-Ups)
             australian: 0,
             pullups: 0,
-            chest_to_bar: -240,
-            muscle_up: -240,
-            one_arm_muscle_up: -240,
+            chest_to_bar: -310,
+            muscle_up: -310,
+            one_arm_muscle_up: -310,
 
-            tuck_fl: -80,
-            adv_tuck_fl: -80,
-            one_leg_fl: -80,
-            straddle_fl: -80,
-            full_fl: -80,
+            tuck_fl: -170,
+            adv_tuck_fl: -170,
+            one_leg_fl: -170,
+            straddle_fl: -170,
+            full_fl: -170,
 
-            one_arm_pullup: 80,
+            tuck_fl_pullup: -45,
+            adv_tuck_fl_pullup: -45,
+            one_leg_fl_pullup: -45,
+            straddle_fl_pullup: -45,
+            full_fl_pullup: -45,
 
-            tuck_bl: 240,
-            adv_tuck_bl: 240,
-            one_leg_bl: 240,
-            straddle_bl: 240,
-            full_bl: 240,
+            one_arm_pullup: 95,
+
+            tuck_bl: 215,
+            adv_tuck_bl: 215,
+            one_leg_bl: 215,
+            straddle_bl: 215,
+            full_bl: 215,
+
+            tuck_bl_pullup: 340,
+            adv_tuck_bl_pullup: 340,
+            one_leg_bl_pullup: 340,
+            straddle_bl_pullup: 340,
+            full_bl_pullup: 340,
 
             // Cat 3: Ring Skills
             ring_support: 0,
@@ -32067,27 +32819,27 @@ function getCalisthenicsExpertResponse(query) {
 
             if (nickEl) nickEl.innerText = userNickname || (currentUser ? (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Atleta')) : 'Atleta Calisthenico');
 
-            // Badge Utente Verificato / Founder / Admin
+            // Badge Utente Verificato / Founder / Admin (mostra sempre lo scudo verde accanto al nome se verificato, oltre allo scudo arancione Founder!)
             const verifiedBadgeEl = document.getElementById('bento-verified-badge');
             if (verifiedBadgeEl) {
                 const isSuper = isSuperAdminUser(currentUser);
                 const isAdmin = isAdminUser(currentUser) && !isSuper;
                 const isVerified = isUserFullyVerified(userState, currentUser);
+                const pills = [];
                 if (isSuper) {
-                    verifiedBadgeEl.innerHTML = isVerified
-                        ? `${getSvgShield('founder', 15)} Founder Verificato`
-                        : `${getSvgShield('founder', 15)} Founder`;
-                    verifiedBadgeEl.className = 'verified-badge verified-founder';
-                    verifiedBadgeEl.style.display = 'inline-flex';
+                    pills.push(`<span class="verified-badge verified-founder">${getSvgShield('founder', 15)} Founder</span>`);
                 } else if (isAdmin) {
-                    verifiedBadgeEl.innerHTML = `${getSvgShield('admin', 15)} Admin Collaboratore`;
-                    verifiedBadgeEl.className = 'verified-badge verified-admin';
-                    verifiedBadgeEl.style.display = 'inline-flex';
-                } else if (isVerified) {
-                    verifiedBadgeEl.innerHTML = `${getSvgShield('verified', 15)} Utente Verificato`;
-                    verifiedBadgeEl.className = 'verified-badge verified-athlete';
-                    verifiedBadgeEl.style.display = 'inline-flex';
+                    pills.push(`<span class="verified-badge verified-admin">${getSvgShield('admin', 15)} Admin Collaboratore</span>`);
+                }
+                if (isVerified) {
+                    pills.push(`<span class="verified-badge verified-athlete">${getSvgShield('verified', 15)} Utente Verificato</span>`);
+                }
+                if (pills.length > 0) {
+                    verifiedBadgeEl.innerHTML = pills.join('');
+                    verifiedBadgeEl.className = '';
+                    verifiedBadgeEl.style.cssText = 'display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;';
                 } else {
+                    verifiedBadgeEl.innerHTML = '';
                     verifiedBadgeEl.style.display = 'none';
                 }
             }
@@ -35334,6 +36086,21 @@ function getCalisthenicsExpertResponse(query) {
                         `- Presa a una sola mano alla sbarra, mano libera senza contatto o appoggio al polso trazionante.\n` +
                         `- Partenza a braccio completamente disteso e salita col mento netto sopra la sbarra.\n` +
                         `- Lockout di ritorno in discesa controllata prima della ripetizione successiva.\n`;
+            } else if (lowerId.includes('planche_pushup') || (/planche/i.test(name) && /push\s*up/i.test(name))) {
+                rules = `\nCRITERIO BIOMECCANICO TASSATIVO PER "${name.toUpperCase()}" (PLANCHE PUSH-UPS):\n` +
+                        `- Piedi e gambe SEMPRE SOLLEVATI da terra per l'intera ripetizione nella forma richiesta (Tuck, Adv. Tuck, One Leg, Straddle o Full).\n` +
+                        `- Discesa controllata piegando i gomiti mantenendo il corpo parallelo al suolo e il lean delle spalle avanti, seguita da risalita completa fino a lockout dei gomiti e protrazione scapolare.\n` +
+                        `- Se i piedi toccano terra o la forma non rispetta la variante richiesta (es. Tuck invece di Straddle/Full), la ripetizione è NULLA.\n`;
+            } else if (lowerId.includes('fl_pullup') || (/front\s*lever/i.test(name) && /pull\s*up/i.test(name))) {
+                rules = `\nCRITERIO BIOMECCANICO TASSATIVO PER "${name.toUpperCase()}" (FRONT LEVER PULL-UPS):\n` +
+                        `- Corpo sempre orizzontale pancia in su parallelo al suolo nella variante richiesta (Tuck, Adv. Tuck, One Leg, Straddle o Full).\n` +
+                        `- Trazione dinamica piegando i gomiti portando fianchi/addome vicino o a contatto della sbarra, e ritorno completo a braccia tese in orizzontale.\n` +
+                        `- Se l'atleta esegue normali Pull-Ups verticali o fa cadere i fianchi, la ripetizione è NULLA.\n`;
+            } else if (lowerId.includes('bl_pullup') || (/back\s*lever/i.test(name) && /pull\s*up/i.test(name))) {
+                rules = `\nCRITERIO BIOMECCANICO TASSATIVO PER "${name.toUpperCase()}" (BACK LEVER PULL-UPS):\n` +
+                        `- Corpo sempre orizzontale pancia in giù in sospensione dorsale nella variante richiesta (Tuck, Adv. Tuck, One Leg, Straddle o Full).\n` +
+                        `- Trazione dinamica controllata piegando i gomiti avvicinando il corpo/schiena alla sbarra e ritorno controllato a braccia tese in Back Lever.\n` +
+                        `- Se la forma perde l'orizzontalità o la variante non corrisponde, la ripetizione è NULLA.\n`;
             } else if (lowerId.includes('australian') || /australian/i.test(name)) {
                 rules = `\nCRITERIO BIOMECCANICO PER "${name.toUpperCase()}" (AUSTRALIAN PULL UPS):\n` +
                         `- Corpo in asse teso con glutei e addome attivi (no bacino cascante).\n` +
@@ -37488,7 +38255,7 @@ In qualità di Maestro di Calisthenics e Biomeccanica, DEVI comprendere e dedurr
 - Se nel nome è presente "One Arm Handstand": tenuta in verticale su un solo braccio con braccio in blocco e corpo compatto e controllato.
 - Se nel nome è presente "Back Lever": corpo orizzontale in sospensione dorsale, gomiti distesi e scapole controllate.
 - Se nel nome è presente "One Leg": una gamba completamente distesa allineata al busto e l'altra raccolta, corpo perfettamente parallelo al suolo negli hold.
-- Per qualsiasi delle 90 skill dell'app o nuove custom skill, deduci automaticamente dal nome il ROM completo, i punti di contatto obbligatori e i vincoli articolari.
+- Per qualsiasi delle 105 skill dell'app o nuove custom skill, deduci automaticamente dal nome il ROM completo, i punti di contatto obbligatori e i vincoli articolari.
 
 DIVIETO ASSOLUTO DI CONVALIDA SE L'ESERCIZIO È SBAGLIATO O LA PROVA È RESPINTA:
 Se l'atleta esegue un esercizio DIVERSO da quello richiesto (es. trazioni al mento anziché Chest to Bar, Muscle Up anziché Pull Over, Bar Muscle Up anziché Ring Muscle Up) o con tecnica non conforme:
