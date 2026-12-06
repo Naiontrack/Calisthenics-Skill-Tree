@@ -7512,9 +7512,28 @@
         .app-tour-layer.active {
             display: block;
         }
+        body.app-tour-active .skill-detail-drawer-backdrop,
+        body.app-tour-active .modal-overlay {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        body.app-tour-active .modal-overlay {
+            align-items: flex-start !important;
+            padding-top: 16px !important;
+        }
+        .app-tour-click-shield {
+            position: fixed;
+            z-index: 100006;
+            pointer-events: auto;
+            background: transparent;
+            touch-action: none;
+            display: none;
+            cursor: not-allowed;
+        }
         .app-tour-backdrop-fallback {
             position: fixed;
             inset: 0;
+            z-index: 100006;
             background: rgba(2, 6, 23, 0.56);
             pointer-events: auto;
             display: none;
@@ -7523,17 +7542,24 @@
             position: fixed;
             border-radius: 14px;
             pointer-events: none;
-            z-index: 100006;
+            z-index: 100007;
             border: 2.5px solid #38bdf8;
             box-shadow:
                 0 0 0 9999px rgba(2, 6, 23, 0.62),
                 0 0 0 4px rgba(56, 189, 248, 0.32),
                 0 0 26px rgba(56, 189, 248, 0.95);
-            transition: top 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-                        left 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-                        width 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-                        height 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: top 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                        left 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                        width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                        height 0.24s cubic-bezier(0.16, 1, 0.3, 1);
             animation: tourRingGlow 1.6s infinite ease-in-out;
+        }
+        .app-tour-spotlight-ring.tour-ring-nudge {
+            border-color: #fbbf24 !important;
+            box-shadow:
+                0 0 0 9999px rgba(2, 6, 23, 0.68),
+                0 0 0 8px rgba(251, 191, 36, 0.6),
+                0 0 42px rgba(251, 191, 36, 1) !important;
         }
         @keyframes tourRingGlow {
             0%, 100% {
@@ -7553,7 +7579,7 @@
         }
         .app-tour-pointer-badge {
             position: fixed;
-            z-index: 100008;
+            z-index: 100011;
             pointer-events: none;
             background: linear-gradient(135deg, #0284c7, #10b981);
             color: #ffffff;
@@ -7573,7 +7599,7 @@
         }
         .app-tour-vignette {
             position: fixed;
-            z-index: 100007;
+            z-index: 100009;
             pointer-events: auto;
             width: min(390px, calc(100vw - 24px));
             max-height: min(62vh, 430px);
@@ -7595,7 +7621,7 @@
         }
         .app-tour-arrow {
             position: fixed;
-            z-index: 100008;
+            z-index: 100010;
             width: 14px;
             height: 14px;
             background: #0f172a;
@@ -9271,9 +9297,14 @@
     <div class="skill-detail-drawer-backdrop" id="skill-detail-drawer-backdrop" onclick="closeSkillDetailDrawer()"></div>
     <div class="skill-detail-drawer" id="skill-detail-drawer"></div>
 
-    <!-- INTERACTIVE FULL-APP SPOTLIGHT & VIGNETTE TOUR (ZERO BLUR!) -->
+    <!-- INTERACTIVE FULL-APP SPOTLIGHT & VIGNETTE TOUR (ZERO BLUR + STRICT CLICK LOCK!) -->
     <div class="app-tour-layer" id="app-onboarding-tour-overlay" role="dialog" aria-modal="false" aria-label="Guida interattiva dell'app">
-        <div class="app-tour-backdrop-fallback" id="app-tour-backdrop-fallback"></div>
+        <div class="app-tour-click-shield" id="app-tour-shield-top" onclick="nudgeTourSpotlight(event)"></div>
+        <div class="app-tour-click-shield" id="app-tour-shield-bottom" onclick="nudgeTourSpotlight(event)"></div>
+        <div class="app-tour-click-shield" id="app-tour-shield-left" onclick="nudgeTourSpotlight(event)"></div>
+        <div class="app-tour-click-shield" id="app-tour-shield-right" onclick="nudgeTourSpotlight(event)"></div>
+        <div class="app-tour-click-shield" id="app-tour-shield-center" onclick="nudgeTourSpotlight(event)"></div>
+        <div class="app-tour-backdrop-fallback" id="app-tour-backdrop-fallback" onclick="nudgeTourSpotlight(event)"></div>
         <div class="app-tour-spotlight-ring" id="app-tour-spotlight-ring"></div>
         <div class="app-tour-pointer-badge" id="app-tour-pointer-badge">👇 Premi qui!</div>
         <div class="app-tour-arrow" id="app-tour-arrow"></div>
@@ -14358,9 +14389,9 @@ function updateUI() {
                         confirmBtn.innerText = originalText;
                         if (errEl) {
                             errEl.style.display = 'block';
-                            errEl.innerText = (error && error.message)
-                                ? error.message
-                                : "Si è verificato un errore. Riprova.";
+                            errEl.innerText = (typeof translateFirebaseError === 'function')
+                                ? translateFirebaseError(error)
+                                : ((error && error.message) ? error.message : "Si è verificato un errore. Riprova.");
                         }
                     });
             };
@@ -15015,12 +15046,14 @@ function updateUI() {
         }
 
         // =========================================================================
-        // GUIDA INTERATTIVA SPOTLIGHT + VIGNETTE CON FRECCIA (ZERO SFOCATURA!)
+        // GUIDA INTERATTIVA CLICK-LOCKED MENU-PER-MENU (ZERO SFOCATURA!)
         // =========================================================================
         let activeAppTourIndex = -1;
         let activeTourTargetEl = null;
         let activeTourClickCleanup = null;
         let appTourRepositionBound = false;
+        let tourNudgeTimer = null;
+        const TOUR_DEMO_SKILL_ID = 'pushups_knee';
 
         function getAppTourStorageKey() {
             const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? currentUser.uid : 'guest';
@@ -15046,34 +15079,155 @@ function updateUI() {
             }
         }
 
+        function closeAllTourModals() {
+            try {
+                if (typeof closeSkillDetailDrawer === 'function') closeSkillDetailDrawer();
+            } catch (e) {}
+            try {
+                const svm = document.getElementById('skill-verify-modal');
+                if (svm) {
+                    svm.style.display = 'none';
+                    svm.classList.remove('active');
+                }
+            } catch (e) {}
+            try {
+                const cm = document.getElementById('custom-modal');
+                if (cm) cm.classList.remove('active');
+            } catch (e) {}
+        }
+
+        function centerTreeOnSkill(skillId) {
+            try {
+                if (typeof toggleSkillTreeView === 'function') toggleSkillTreeView('graph');
+                if (typeof clearTreeLegendFilters === 'function') clearTreeLegendFilters();
+                if (typeof clearSkillSearch === 'function') clearSkillSearch();
+                const catSel = document.getElementById('categorySelect');
+                if (catSel && catSel.value !== 'all' && typeof changeCategory === 'function') {
+                    catSel.value = 'all';
+                    changeCategory('all');
+                }
+                const nodeEl = document.querySelector(`.tree-node[data-skill-id="${skillId}"]`) ||
+                               document.querySelector('.tree-node.available') ||
+                               document.querySelector('.tree-node.unlocked') ||
+                               document.querySelector('.tree-node');
+                const viewport = document.getElementById('skill-tree-viewport');
+                if (!nodeEl || !viewport) return nodeEl;
+                const nx = (parseFloat(nodeEl.style.left) || 0) + 39;
+                const ny = (parseFloat(nodeEl.style.top) || 0) + 39;
+                const vw = viewport.clientWidth || window.innerWidth || 390;
+                const vh = viewport.clientHeight || 480;
+                if (typeof treeZoom === 'number') treeZoom = 0.95;
+                if (typeof treePanX === 'number') treePanX = Math.round(vw / 2 - nx * (typeof treeZoom === 'number' ? treeZoom : 0.95));
+                if (typeof treePanY === 'number') treePanY = Math.round(vh * 0.58 - ny * (typeof treeZoom === 'number' ? treeZoom : 0.95));
+                if (typeof applyTreeTransform === 'function') applyTreeTransform();
+                if (typeof viewport.scrollIntoView === 'function') {
+                    viewport.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+                }
+                return nodeEl;
+            } catch (e) {
+                return null;
+            }
+        }
+        window.centerTreeOnSkill = centerTreeOnSkill;
+
+        function nudgeTourSpotlight(evt) {
+            if (evt) {
+                if (typeof evt.preventDefault === 'function') evt.preventDefault();
+                if (typeof evt.stopPropagation === 'function') evt.stopPropagation();
+            }
+            const ring = document.getElementById('app-tour-spotlight-ring');
+            if (ring) {
+                ring.classList.remove('tour-ring-nudge');
+                void ring.offsetWidth;
+                ring.classList.add('tour-ring-nudge');
+                if (tourNudgeTimer) clearTimeout(tourNudgeTimer);
+                tourNudgeTimer = setTimeout(() => {
+                    ring.classList.remove('tour-ring-nudge');
+                }, 420);
+            }
+        }
+        window.nudgeTourSpotlight = nudgeTourSpotlight;
+
         const APP_ONBOARDING_TOUR_STEPS = [
             {
                 id: 'tree_legend',
                 icon: '🌳',
                 title: 'Albero Skill RPG & Legenda Filtri',
-                targetSelectors: ['#tree-legend-hud', '#skill-search-input', 'button.bottom-nav-item[data-tab="tree"]'],
+                targetSelectors: ['#tree-legend-hud', '#skill-search-input'],
                 interactivePrompt: false,
+                lockTargetClick: false,
                 points: [
-                    '<strong>106 Skill progressive:</strong> trascina l’albero, fai zoom oppure usa <strong>⛶ Schermo Intero</strong> con ricerca dedicata.',
-                    '<strong>Legenda Cliccabile (evidenziata qui!):</strong> tocca qualsiasi voce di <em>Stato</em> (Bloccata, Sbloccabile, Sbloccata) o <em>Difficoltà</em> (Semplice → Elite) per filtrare l’albero in tempo reale!',
+                    '<strong>106 Skill progressive:</strong> scorri l’albero, fai zoom oppure usa <strong>⛶ Schermo Intero</strong> con barra di ricerca dedicata.',
+                    '<strong>Legenda Cliccabile (evidenziata qui!):</strong> puoi provarla subito toccando uno <em>Stato</em> o una <em>Difficoltà</em> (Semplice → Elite) per filtrare l’albero in tempo reale!',
                     '<strong>XP & 12 Rank:</strong> ogni skill sbloccata e ogni nuovo massimale genera XP per scalare i 12 Rank (da Bronzo a Godlike).'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    if (typeof toggleSkillTreeView === 'function') toggleSkillTreeView('graph');
                 }
             },
             {
-                id: 'ai_referee',
-                icon: '🛡️',
-                title: 'AI Referee & Brevetto Utente Verificato',
-                targetSelectors: ['.tree-node[data-skill-id="pushups_knee"]', '.tree-node', '#btn-view-cards', 'button.bottom-nav-item[data-tab="tree"]'],
-                interactivePrompt: false,
+                id: 'tap_skill',
+                icon: '🎯',
+                title: 'Apri una Skill sull’Albero!',
+                targetSelectors: [`.tree-node[data-skill-id="${TOUR_DEMO_SKILL_ID}"]`, '.tree-node.available', '.tree-node.unlocked', '.tree-node'],
+                interactivePrompt: true,
+                advanceDelayMs: 260,
+                tapPromptText: '👇 Tocca la skill evidenziata per aprirne la scheda (tutto il resto è bloccato)',
+                pointerLabel: '👇 Tocca questa skill!',
                 points: [
-                    '<strong>Coach Ares AI Referee:</strong> toccando una skill come questa puoi caricare o registrare un video: l’AI verifica postura, ROM e conta ripetizioni o secondi di tenuta!',
+                    'Ogni nodo dell’albero apre la sua <strong>Scheda Skill</strong> con prerequisiti, ricompensa XP, aggiornamento massimale e <strong>Verifica AI</strong>.',
+                    'Tocca ora questa skill di partenza per aprirla e vedere tutti i comandi all’interno!'
+                ],
+                navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    centerTreeOnSkill(TOUR_DEMO_SKILL_ID);
+                }
+            },
+            {
+                id: 'tap_verify_ai',
+                icon: '🛡️',
+                title: 'Scheda Skill & Pulsante Verifica AI',
+                targetSelectors: ['#drawer-btn-verify-ai', '.btn-verify-ai-drawer', '#skill-detail-drawer'],
+                interactivePrompt: true,
+                advanceDelayMs: 220,
+                tapPromptText: '👆 Tocca "Verifica AI" evidenziato per aprire il pannello Coach Ares AI Referee!',
+                pointerLabel: '👆 Apri Verifica AI!',
+                points: [
+                    '<strong>Sblocco & Massimali:</strong> qui dentro vedi i prerequisiti richiesti, puoi <strong>sbloccare la skill</strong>, inserire o aggiornare il tuo record (reps o secondi) e guadagnare XP.',
+                    '<strong>Tocca ora "Verifica AI":</strong> aprirai il pannello ufficiale di <strong>Coach Ares AI Referee</strong> per vedere come certificare i tuoi video!'
+                ],
+                navigate: () => {
+                    const svm = document.getElementById('skill-verify-modal');
+                    if (svm) { svm.style.display = 'none'; svm.classList.remove('active'); }
+                    const cm = document.getElementById('custom-modal');
+                    if (cm) cm.classList.remove('active');
+                    if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    const drawer = document.getElementById('skill-detail-drawer');
+                    if (!drawer || !drawer.classList.contains('active')) {
+                        if (typeof openSkillDetailDrawer === 'function') openSkillDetailDrawer(TOUR_DEMO_SKILL_ID);
+                    }
+                }
+            },
+            {
+                id: 'inside_verify_ai',
+                icon: '🎥',
+                title: 'Coach Ares AI Referee & Scudo Verde',
+                targetSelectors: ['#skill-verify-modal .modal-box', '#skill-verify-modal'],
+                interactivePrompt: false,
+                lockTargetClick: true,
+                points: [
+                    '<strong>Analisi Video AI (5 FPS):</strong> da questa schermata potrai caricare o registrare un video dell’esercizio: <strong>Coach Ares</strong> controlla tecnica, ROM e conta automaticamente ripetizioni o secondi validi!',
                     '<strong>Brevetto 🛡️ Utente Verificato (Scudo Verde):</strong> lo ottieni automaticamente accanto al tuo nome appena hai <strong>almeno 5 skill sbloccate e verificate dall’AI</strong> (aggiornate al tuo massimale attuale).'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    const svm = document.getElementById('skill-verify-modal');
+                    if (!svm || svm.style.display === 'none') {
+                        if (typeof openSkillVerificationModal === 'function') openSkillVerificationModal(TOUR_DEMO_SKILL_ID);
+                    }
                 }
             },
             {
@@ -15082,59 +15236,102 @@ function updateUI() {
                 title: 'Apri la sezione Allenamenti!',
                 targetSelectors: ['button.bottom-nav-item[data-tab="workouts"]'],
                 interactivePrompt: true,
-                tapPromptText: '👇 Tocca "Allenamenti" evidenziato in basso (oppure premi Avanti)',
+                tapPromptText: '👇 Tocca "Allenamenti" evidenziato in basso per entrare',
                 pointerLabel: '👇 Premi qui!',
                 points: [
-                    'Qui trovi la <strong>Sessione Live Guidata</strong>, il tuo <strong>Diario Personale</strong> e i <strong>Sondaggi & Ritrovi</strong> della community.'
+                    'Ora esploriamo <strong>Allenamenti</strong>: qui hai la <strong>Sessione Live Guidata</strong>, il <strong>Diario Personale</strong> e i <strong>Sondaggi & Ritrovi</strong>!'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
                 }
             },
             {
-                id: 'live_workout',
+                id: 'live_presets',
                 icon: '⚡',
                 title: 'Sessione Live Guidata & Schede Salvate',
                 targetSelectors: ['.lw-preset-grid', '#btn-subtab-workouts-live'],
                 interactivePrompt: false,
+                lockTargetClick: true,
                 points: [
-                    '<strong>Ti segue in diretta:</strong> cronometro totale, <strong>timer pause circolare automatico</strong> con suoni/vibrazione, <strong>timer isometrie 3-2-1</strong> per gli hold e avvisi <strong>Nuovo Record (PR)</strong>!',
-                    '<strong>Solo skill classiche già sbloccate:</strong> entro i tuoi massimali, con hold mirati in <em>Push & Planche</em>, <em>Pull & Levers</em> e <em>Handstand & Core</em>.',
-                    '<strong>🔥 Full Body, 🛠️ Da Zero & 📂 Schede Salvate:</strong> tutte le schede create in <em>Da Zero</em> vengono salvate automaticamente in <em>Schede Salvate</em>.'
+                    '<strong>Allenamento guidato in diretta:</strong> cronometro totale, <strong>timer pause circolare automatico</strong> con suoni/vibrazione, <strong>timer isometrie 3-2-1</strong> per gli hold e avvisi <strong>Nuovo Record (PR)</strong>!',
+                    '<strong>Solo skill classiche già sbloccate:</strong> calibrate sui tuoi massimali, con hold mirati in <em>Push & Planche</em>, <em>Pull & Levers</em> e <em>Handstand & Core</em>.',
+                    '<strong>🔥 Full Body, 🛠️ Da Zero & 📂 Schede Salvate:</strong> ogni scheda creata in <em>Da Zero</em> si salva automaticamente in <em>Schede Salvate</em>.'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
                     if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
                 }
             },
             {
-                id: 'xp_rules',
+                id: 'tap_xp_info',
                 icon: 'ℹ️',
-                title: 'Regole XP (150 vs 500) & 🔥 Streak',
-                targetSelectors: ['#lw-info-rules-btn', '.lw-quota-strip', '#btn-subtab-workouts-live'],
-                interactivePrompt: false,
+                title: 'Apri le Regole XP & 🔥 Streak!',
+                targetSelectors: ['#lw-info-rules-btn', '.lw-quota-strip'],
+                interactivePrompt: true,
+                advanceDelayMs: 180,
+                tapPromptText: '👆 Tocca "ℹ️ Info XP" evidenziato per leggere le regole giornaliere',
+                pointerLabel: '👆 Tocca Info XP!',
                 points: [
-                    '<strong>Modalità Rapide (+150 XP · max 5/giorno):</strong> <em>Smart, Push & Planche, Pull & Levers, Handstand & Core, Gambe & Potenza</em>. Per far salire la <strong>🔥 Streak</strong> ne basta 1 al giorno!',
-                    '<strong>Modalità Complete (+500 XP · max 1/giorno):</strong> <em>Full Body, Da Zero, Schede Salvate, Registra Manuale</em>.',
-                    '<strong>Esclusività giornaliera:</strong> se oggi hai già fatto una sessione da 150 XP non puoi farne una da 500 XP (e viceversa) — per cambiare scelta basta <strong>eliminare l’allenamento di oggi dal Diario</strong>! Tocca sempre <strong>ℹ️ Info XP</strong> per rivedere le regole.'
+                    'Questo pulsante è sempre a portata di mano per controllare quanti allenamenti puoi registrare oggi e come funziona il limite XP!'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
                     if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
+                }
+            },
+            {
+                id: 'inside_xp_modal',
+                icon: '🔥',
+                title: 'Regole XP (150 vs 500) & 🔥 Streak',
+                targetSelectors: ['#custom-modal .modal-box', '#custom-modal'],
+                interactivePrompt: false,
+                lockTargetClick: true,
+                points: [
+                    '<strong>Modalità Rapide (+150 XP · max 5/giorno):</strong> <em>Smart, Push & Planche, Pull & Levers, Handstand & Core, Gambe & Potenza</em>. Per far salire la <strong>🔥 Streak</strong> basta 1 allenamento al giorno!',
+                    '<strong>Modalità Complete (+500 XP · max 1/giorno):</strong> <em>Full Body, Da Zero, Schede Salvate e Registra Manuale</em>.',
+                    '<strong>Esclusività giornaliera:</strong> 150 XP e 500 XP non si combinano nello stesso giorno — per cambiare scelta basta <strong>eliminare l’allenamento di oggi dal Diario</strong>!'
+                ],
+                navigate: () => {
+                    const cm = document.getElementById('custom-modal');
+                    if (!cm || !cm.classList.contains('active')) {
+                        if (typeof openLiveWorkoutRulesInfoModal === 'function') openLiveWorkoutRulesInfoModal();
+                    }
                 }
             },
             {
                 id: 'tap_diary',
                 icon: '📋',
-                title: 'Diario Personale & Sondaggi',
+                title: 'Apri il Diario Personale!',
                 targetSelectors: ['#btn-subtab-workouts-diary'],
                 interactivePrompt: true,
-                tapPromptText: '👆 Tocca "Diario Personale" evidenziato (oppure premi Avanti)',
-                pointerLabel: '👆 Premi qui!',
+                tapPromptText: '👆 Tocca "Diario Personale" evidenziato qui sopra',
+                pointerLabel: '👆 Apri Diario!',
                 points: [
-                    'Nel <strong>Diario Personale</strong> rivedi ogni sessione (con badge <strong>⚡ Live</strong>, XP reali e tasti 🔁 Ripeti, ✏️ Modifica, 🗑️ Elimina) e accanto hai <strong>📊 Sondaggi & Ritrovi</strong> per allenarti al parco con la community!'
+                    'Tutte le sessioni completate (Live o manuali) vengono salvate nel tuo <strong>Diario Personale</strong>.'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('workouts');
+                    if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
+                }
+            },
+            {
+                id: 'tap_events',
+                icon: '📊',
+                title: 'Diario Personale → Apri Sondaggi!',
+                targetSelectors: ['#btn-subtab-workouts-events'],
+                interactivePrompt: true,
+                tapPromptText: '👆 Ora tocca "Sondaggi" evidenziato per vedere Ritrovi & Sondaggi',
+                pointerLabel: '👆 Apri Sondaggi!',
+                points: [
+                    'Qui nel <strong>Diario Personale</strong> trovi ogni allenamento con badge <strong>⚡ Live</strong>, XP guadagnati e i tasti <strong>🔁 Ripeti</strong>, <strong>✏️ Modifica</strong> e <strong>🗑️ Elimina</strong> (se elimini l’allenamento di oggi si aggiornano XP e Streak!).',
+                    'Tocca ora <strong>Sondaggi</strong> per vedere i ritrovi al parco con la community!'
+                ],
+                navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
                     if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('diary');
                 }
@@ -15142,98 +15339,187 @@ function updateUI() {
             {
                 id: 'tap_arena',
                 icon: '⚔️',
-                title: 'Entra nell’Arena Calisthenica!',
+                title: 'Sondaggi & Ritrovi → Entra nell’Arena!',
                 targetSelectors: ['button.bottom-nav-item[data-tab="arena"]'],
                 interactivePrompt: true,
-                tapPromptText: '👇 Tocca "Arena" evidenziato in basso (oppure premi Avanti)',
-                pointerLabel: '👇 Premi qui!',
+                tapPromptText: '👇 Tocca "Arena" evidenziato in basso per vedere Duelli & Sfide',
+                pointerLabel: '👇 Apri Arena!',
                 points: [
-                    'Sfida altri atleti in <strong>Duelli 1vs1</strong>, completa <strong>Sfide Solitarie</strong> verificate dall’AI e scala la <strong>Classifica Globale</strong>!'
+                    'In <strong>Sondaggi & Ritrovi</strong> puoi votare o proporre allenamenti di gruppo al parco e sondaggi della community!',
+                    'Tocca ora <strong>Arena</strong> in basso per scoprire Duelli 1vs1, Sfide Solitarie e Classifica Globale.'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
-                    if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('diary');
+                    if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('events');
                 }
             },
             {
-                id: 'arena_challenges',
-                icon: '⚔️',
-                title: 'Duelli 1vs1, Sfide Solitarie & Corsa XP',
-                targetSelectors: ['#btn-subtab-challenges', '#arena-subtab-challenges'],
-                interactivePrompt: false,
+                id: 'tap_leaderboard',
+                icon: '🏆',
+                title: 'Duelli & Sfide → Apri Classifica Globale!',
+                targetSelectors: ['#btn-subtab-leaderboard'],
+                interactivePrompt: true,
+                tapPromptText: '👆 Tocca "Classifica Globale" evidenziato per vedere il ranking',
+                pointerLabel: '👆 Apri Classifica!',
                 points: [
-                    '<strong>Duelli 1vs1:</strong> 3 round di esercizi classici estratti a sorte con <strong>+5.000 XP</strong> al vincitore!',
-                    '<strong>Sfide Solitarie:</strong> 4 livelli (<em>Facile → Estremo</em>) da <strong>1.000 a 10.000 XP</strong> verificabili con Coach Ares AI Referee.',
-                    '<strong>Corsa XP & Privacy inviti:</strong> se rifiuti un invito (sfida, chat o gruppo) scegli tu se bloccare nuovi inviti da quell’utente per 3 giorni.'
+                    '<strong>Duelli 1vs1 (+5.000 XP):</strong> 3 round estratti a sorte su esercizi classici · <strong>Sfide Solitarie (1.000–10.000 XP):</strong> 4 livelli verificabili con AI · <strong>Corsa XP</strong> & <strong>scelta blocco 3 giorni</strong> se rifiuti un invito.',
+                    'Tocca ora <strong>Classifica Globale</strong> qui sopra per aprirla!'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
                     if (typeof switchArenaSubTab === 'function') switchArenaSubTab('challenges');
                 }
             },
             {
-                id: 'arena_leaderboard',
-                icon: '🏆',
-                title: 'Classifica Globale & Schede Atleta',
-                targetSelectors: ['#btn-subtab-leaderboard'],
-                interactivePrompt: true,
-                tapPromptText: '👆 Tocca "Classifica Globale" evidenziato (oppure premi Avanti)',
-                pointerLabel: '👆 Premi qui!',
-                points: [
-                    'Confronta XP, Rank e scudo <strong>🛡️ Utente Verificato</strong>. Toccando il nome di qualsiasi atleta con profilo pubblico apri la sua <strong>Scheda Atleta</strong> completa!'
-                ],
-                navigate: () => {
-                    if (typeof switchMainTab === 'function') switchMainTab('arena');
-                    if (typeof switchArenaSubTab === 'function') switchArenaSubTab('leaderboard');
-                }
-            },
-            {
                 id: 'tap_chat',
                 icon: '💬',
-                title: 'Apri Chat, Gruppi & Coach Ares AI!',
+                title: 'Classifica & Schede Atleta → Apri Chat!',
                 targetSelectors: ['button.bottom-nav-item[data-tab="chat"]'],
                 interactivePrompt: true,
-                tapPromptText: '👇 Tocca "Chat" evidenziato in basso (oppure premi Avanti)',
-                pointerLabel: '👇 Premi qui!',
+                tapPromptText: '👇 Tocca "Chat" evidenziato in basso per vedere Chat & Coach Ares',
+                pointerLabel: '👇 Apri Chat!',
                 points: [
-                    'Qui trovi la <strong>Chat Generale</strong>, le <strong>Chat Private & Gruppi</strong> (con classifica interna e stato inviti) e <strong>🤖 Coach Ares AI Helper</strong>.'
+                    'Nella <strong>Classifica Globale</strong> vedi XP, Rank e scudo <strong>🛡️ Utente Verificato</strong>: toccando il nome di qualsiasi atleta pubblico apri la sua <strong>Scheda Atleta</strong> completa!',
+                    'Tocca ora <strong>Chat</strong> in basso per esplorare Chat Generale, Gruppi e Coach Ares AI.'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
                     if (typeof switchArenaSubTab === 'function') switchArenaSubTab('leaderboard');
                 }
             },
             {
-                id: 'coach_ares_ai',
-                icon: '🤖',
-                title: 'Coach Ares — Il Tuo AI Helper 24/7',
-                targetSelectors: ['#chat-tab-ai', '#chat-tabs'],
-                interactivePrompt: false,
+                id: 'tap_chat_private',
+                icon: '👥',
+                title: 'Chat Generale → Apri Private & Gruppi!',
+                targetSelectors: ['#chat-tab-private'],
+                interactivePrompt: true,
+                tapPromptText: '👆 Tocca "Private" evidenziato per aprire Chat Private & Gruppi',
+                pointerLabel: '👆 Apri Private!',
                 points: [
-                    '<strong>Personal Trainer AI su misura:</strong> Coach Ares conosce le <strong>tue skill sbloccate, i tuoi massimali e il tuo Rank</strong>!',
-                    '<strong>12 Domande Suggerite Dinamiche:</strong> cambiano automaticamente in base ai tuoi progressi (e le chat private/gruppi ti mostrano chi ha accettato, rifiutato o è in attesa).'
+                    'Nella <strong>Chat Generale</strong> puoi parlare con tutta la community, mandare note vocali e confrontarti sugli allenamenti.',
+                    'Tocca ora <strong>Private</strong> qui sopra per vedere le Chat Private e i Gruppi!'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('chat');
+                    if (typeof switchChatTab === 'function') switchChatTab('general');
+                }
+            },
+            {
+                id: 'tap_chat_ai',
+                icon: '🤖',
+                title: 'Private & Gruppi → Apri Coach Ares AI!',
+                targetSelectors: ['#chat-tab-ai'],
+                interactivePrompt: true,
+                tapPromptText: '👆 Tocca "AI Helper" evidenziato per parlare con Coach Ares AI!',
+                pointerLabel: '👆 Apri Coach Ares!',
+                points: [
+                    'Nelle <strong>Chat Private & Gruppi</strong> puoi creare gruppi con classifica interna, sondaggi privati, lista inviti (accettati, in attesa, rifiutati) e scelta blocco 3 giorni sul rifiuto.',
+                    'Tocca ora <strong>AI Helper</strong> per aprire il tuo personal trainer AI!'
+                ],
+                navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('chat');
+                    if (typeof switchChatTab === 'function') switchChatTab('private');
+                }
+            },
+            {
+                id: 'tap_profile',
+                icon: '👤',
+                title: 'Coach Ares AI → Apri il tuo Profilo!',
+                targetSelectors: ['button.bottom-nav-item[data-tab="profile"]'],
+                interactivePrompt: true,
+                tapPromptText: '👇 Tocca "Profilo" evidenziato in basso per completare il tour!',
+                pointerLabel: '👇 Apri Profilo!',
+                points: [
+                    '<strong>🤖 Coach Ares AI Helper</strong> conosce le <strong>tue skill sbloccate, i tuoi massimali e il tuo Rank</strong> e ti propone <strong>12 domande suggerite dinamiche</strong> (scorrevoli) che cambiano coi tuoi progressi!',
+                    'Tocca ora <strong>Profilo</strong> in basso per l’ultima tappa!'
+                ],
+                navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('chat');
                     if (typeof switchChatTab === 'function') switchChatTab('ai');
                 }
             },
             {
                 id: 'profile_finish',
-                icon: '👤',
+                icon: '🎁',
                 title: 'Profilo, Invita 3 Amici (+9.000 XP) & Salva',
                 targetSelectors: ['#btn-replay-app-tour', '#profile-settings-section', 'button.bottom-nav-item[data-tab="profile"]'],
                 interactivePrompt: false,
+                lockTargetClick: true,
                 points: [
                     '<strong>🎁 Invita fino a 3 Amici:</strong> condividi il tuo link personale per ottenere <strong>+3.000 XP</strong> per amico (fino a <strong>+9.000 XP</strong> max da dispositivi diversi).',
                     '<strong>Notifiche, Temi & Privacy:</strong> gestisci tutto qui e ricordati sempre di premere <strong>💾 Salva Profilo</strong> dopo ogni modifica.',
-                    '<strong>📖 Rivedi quando vuoi:</strong> questo pulsante evidenziato ti permette di riaprire la guida interattiva in qualsiasi momento!'
+                    '<strong>📖 Rivedi quando vuoi:</strong> questo pulsante evidenziato ti permette di riavviare la guida interattiva in qualsiasi momento!'
                 ],
                 navigate: () => {
+                    closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
                 }
             }
         ];
+
+        function hideTourClickShields() {
+            ['app-tour-shield-top', 'app-tour-shield-bottom', 'app-tour-shield-left', 'app-tour-shield-right', 'app-tour-shield-center'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+        }
+
+        function positionTourClickShields(rLeft, rTop, rW, rH, vw, vh, lockCenter) {
+            const topEl = document.getElementById('app-tour-shield-top');
+            const botEl = document.getElementById('app-tour-shield-bottom');
+            const leftEl = document.getElementById('app-tour-shield-left');
+            const rightEl = document.getElementById('app-tour-shield-right');
+            const centerEl = document.getElementById('app-tour-shield-center');
+
+            const bottomY = Math.min(vh, rTop + rH);
+            const rightX = Math.min(vw, rLeft + rW);
+
+            if (topEl) {
+                topEl.style.display = 'block';
+                topEl.style.left = '0px';
+                topEl.style.top = '0px';
+                topEl.style.width = vw + 'px';
+                topEl.style.height = Math.max(0, rTop) + 'px';
+            }
+            if (botEl) {
+                botEl.style.display = 'block';
+                botEl.style.left = '0px';
+                botEl.style.top = bottomY + 'px';
+                botEl.style.width = vw + 'px';
+                botEl.style.height = Math.max(0, vh - bottomY) + 'px';
+            }
+            if (leftEl) {
+                leftEl.style.display = 'block';
+                leftEl.style.left = '0px';
+                leftEl.style.top = rTop + 'px';
+                leftEl.style.width = Math.max(0, rLeft) + 'px';
+                leftEl.style.height = Math.max(0, rH) + 'px';
+            }
+            if (rightEl) {
+                rightEl.style.display = 'block';
+                rightEl.style.left = rightX + 'px';
+                rightEl.style.top = rTop + 'px';
+                rightEl.style.width = Math.max(0, vw - rightX) + 'px';
+                rightEl.style.height = Math.max(0, rH) + 'px';
+            }
+            if (centerEl) {
+                if (lockCenter) {
+                    centerEl.style.display = 'block';
+                    centerEl.style.left = rLeft + 'px';
+                    centerEl.style.top = rTop + 'px';
+                    centerEl.style.width = Math.max(0, rW) + 'px';
+                    centerEl.style.height = Math.max(0, rH) + 'px';
+                } else {
+                    centerEl.style.display = 'none';
+                }
+            }
+        }
 
         function cleanupAppTourTargetBinding() {
             if (activeTourClickCleanup) {
@@ -15254,8 +15540,12 @@ function updateUI() {
             const isTreeNodeInsideViewport = (el, rect) => {
                 if (!el || !rect) return false;
                 if (el.classList && el.classList.contains('tree-node') && vpRect && vpRect.width > 20 && vpRect.height > 20) {
-                    return rect.left >= vpRect.left + 4 && rect.right <= vpRect.right - 4 &&
-                           rect.top >= vpRect.top + 4 && rect.bottom <= vpRect.bottom - 4;
+                    const rRight = (typeof rect.right === 'number') ? rect.right : (rect.left + rect.width);
+                    const rBottom = (typeof rect.bottom === 'number') ? rect.bottom : (rect.top + rect.height);
+                    const vpRight = (typeof vpRect.right === 'number') ? vpRect.right : (vpRect.left + vpRect.width);
+                    const vpBottom = (typeof vpRect.bottom === 'number') ? vpRect.bottom : (vpRect.top + vpRect.height);
+                    return rect.left >= vpRect.left + 4 && rRight <= vpRight - 4 &&
+                           rect.top >= vpRect.top + 4 && rBottom <= vpBottom - 4;
                 }
                 return true;
             };
@@ -15302,6 +15592,7 @@ function updateUI() {
             const target = activeTourTargetEl || findVisibleTourTarget(step.targetSelectors);
 
             if (!target) {
+                hideTourClickShields();
                 if (ring) ring.style.display = 'none';
                 if (arrow) arrow.style.display = 'none';
                 if (pointer) pointer.style.display = 'none';
@@ -15320,6 +15611,9 @@ function updateUI() {
             const rW = Math.min(vw - 4, Math.round(rect.width + pad * 2));
             const rH = Math.min(vh - 4, Math.round(rect.height + pad * 2));
 
+            // Blocca TUTTI i clic fuori dallo spotlight (e anche dentro lo spotlight se lockTargetClick è attivo)
+            positionTourClickShields(rLeft, rTop, rW, rH, vw, vh, !!step.lockTargetClick);
+
             if (ring) {
                 ring.style.display = 'block';
                 ring.style.left = rLeft + 'px';
@@ -15333,7 +15627,7 @@ function updateUI() {
             const spaceBelow = vh - (rTop + rH);
             const cardRect = vignette.getBoundingClientRect();
             const cardW = cardRect.width || Math.min(390, vw - 24);
-            const cardH = cardRect.height || 240;
+            const cardH = cardRect.height || 235;
 
             const hasPointer = !!(step.interactivePrompt && step.pointerLabel);
             const placeAbove = (spaceAbove > spaceBelow && spaceAbove > 170) || (rTop > vh * 0.62);
@@ -15358,7 +15652,6 @@ function updateUI() {
 
             const overlapsVertically = (vTop < rTop + rH - 2) && (vTop + cardH > rTop + 2);
 
-            // Posiziona la freccia triangolare della vignetta esattamente verso il centro dell'elemento evidenziato!
             if (arrow) {
                 if (overlapsVertically) {
                     arrow.style.display = 'none';
@@ -15376,12 +15669,11 @@ function updateUI() {
                 }
             }
 
-            // Badge rimbalzante "Premi qui!" per le tappe interattive (nel corridoio dedicato senza coprire i pulsanti!)
             if (pointer) {
                 if (hasPointer) {
                     pointer.innerText = step.pointerLabel;
                     pointer.style.display = 'block';
-                    const pX = Math.max(62, Math.min(vw - 62, Math.round(targetCenterX)));
+                    const pX = Math.max(66, Math.min(vw - 66, Math.round(targetCenterX)));
                     pointer.style.left = pX + 'px';
                     pointer.style.top = placeAbove ? Math.max(8, rTop - 32) + 'px' : Math.min(vh - 34, rTop + rH + 8) + 'px';
                 } else {
@@ -15401,6 +15693,10 @@ function updateUI() {
             const idx = Math.max(0, Math.min(total - 1, activeAppTourIndex));
             activeAppTourIndex = idx;
             const step = APP_ONBOARDING_TOUR_STEPS[idx];
+
+            if (document.body && document.body.classList) {
+                document.body.classList.add('app-tour-active');
+            }
 
             try {
                 if (typeof step.navigate === 'function') step.navigate();
@@ -15441,24 +15737,23 @@ function updateUI() {
             overlay.classList.add('active');
             card.scrollTop = 0;
 
-            // Trova l'elemento reale da mettere in risalto e aggancia la vignetta + clic interattivo!
             const bindTargetAndPosition = () => {
                 if (activeAppTourIndex !== idx) return;
                 const target = findVisibleTourTarget(step.targetSelectors);
                 if (target) {
                     activeTourTargetEl = target;
-                    // Scrolla l'elemento in vista solo se non è dentro la barra fissa in basso o dentro il viewport pan/zoom dell'albero
                     const isFixedOrCanvas = !!(target.closest && (target.closest('.bottom-nav-bar') || target.closest('#skill-tree-viewport')));
                     if (!isFixedOrCanvas && typeof target.scrollIntoView === 'function') {
                         try { target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (e) {}
                     }
                     target.classList.add('tour-elevated-target');
 
-                    if (step.interactivePrompt) {
+                    if (step.interactivePrompt && !activeTourClickCleanup) {
+                        const delay = step.advanceDelayMs || 140;
                         const onTargetClick = () => {
                             setTimeout(() => {
                                 if (activeAppTourIndex === idx) nextAppTourStep();
-                            }, 120);
+                            }, delay);
                         };
                         target.addEventListener('click', onTargetClick, { once: true });
                         activeTourClickCleanup = () => target.removeEventListener('click', onTargetClick);
@@ -15469,8 +15764,17 @@ function updateUI() {
 
             bindTargetAndPosition();
             setTimeout(() => {
-                if (activeAppTourIndex === idx) positionAppTourElements(step);
-            }, 90);
+                if (activeAppTourIndex === idx) {
+                    if (!activeTourTargetEl) bindTargetAndPosition();
+                    else positionAppTourElements(step);
+                }
+            }, 120);
+            setTimeout(() => {
+                if (activeAppTourIndex === idx) {
+                    if (!activeTourTargetEl) bindTargetAndPosition();
+                    else positionAppTourElements(step);
+                }
+            }, 380);
 
             if (!appTourRepositionBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
                 appTourRepositionBound = true;
@@ -15518,6 +15822,11 @@ function updateUI() {
 
         function finishAppOnboardingTour(skipped = false) {
             cleanupAppTourTargetBinding();
+            hideTourClickShields();
+            closeAllTourModals();
+            if (document.body && document.body.classList) {
+                document.body.classList.remove('app-tour-active');
+            }
             const overlay = document.getElementById('app-onboarding-tour-overlay');
             if (overlay) overlay.classList.remove('active');
             activeAppTourIndex = -1;
@@ -15543,37 +15852,147 @@ function updateUI() {
         window.toggleWizardGalaxy = toggleWizardGalaxy;
         window.wizardCompleteSetup = wizardCompleteSetup;
 
-        // HELPER TRADUZIONE ERRORI AUTENTICAZIONE
-        function formatAuthErrorMessage(error) {
-            if (!error) return "Si è verificato un errore.";
-            const code = error.code || "";
-            const msg = error.message || "";
+        // HELPER TRADUZIONE COMPLETA IN ITALIANO DI TUTTI GLI ERRORI FIREBASE (AUTH & FIRESTORE)
+        function translateFirebaseError(error, context = '') {
+            if (!error) return "Si è verificato un errore imprevisto. Riprova.";
+            const rawMsg = (typeof error === 'string') ? error : String(error.message || '');
+            let code = (error && error.code) ? String(error.code).trim().toLowerCase() : '';
 
+            // Estrai codice Firebase dal messaggio qualora error.code fosse vuoto (es. "Firebase: Error (auth/invalid-login-credentials).")
+            if (!code && rawMsg) {
+                const codeMatch = rawMsg.match(/\(((?:auth|firestore|storage)\/[a-z0-9-]+)\)/i);
+                if (codeMatch && codeMatch[1]) {
+                    code = codeMatch[1].toLowerCase();
+                }
+            }
+            const lowerMsg = rawMsg.toLowerCase();
+
+            // 1. Codici Firebase Auth
+            if (code === "auth/invalid-login-credentials" || (code === "auth/invalid-credential" && context !== 'google')) {
+                return "❌ Email o password non valide. Controlla di aver digitato correttamente email e password (senza spazi extra), verifica se ti sei registrato con Google oppure premi 'Password dimenticata?' qui sotto.";
+            }
+            if (code === "auth/invalid-credential" && context === 'google') {
+                return "⚠️ Accesso Google momentaneamente non disponibile. Puoi accedere subito con Email e Password qui sotto.";
+            }
+            if (code === "auth/user-not-found") {
+                return "❌ Nessun account trovato con questa email. Controlla l'indirizzo oppure clicca su 'Registrati qui' per creare un account.";
+            }
+            if (code === "auth/wrong-password") {
+                return "❌ Password errata. Controlla la password inserita o usa 'Password dimenticata?' per reimpostarla.";
+            }
+            if (code === "auth/too-many-requests" || lowerMsg.includes("blocked all requests") || lowerMsg.includes("unusual activity") || lowerMsg.includes("too-many-requests")) {
+                return "⏳ Troppi tentativi di accesso falliti da questo dispositivo. Per sicurezza Firebase ha bloccato temporaneamente le richieste: attendi qualche minuto (oppure usa 'Password dimenticata?') e riprova.";
+            }
+            if (code === "auth/email-already-in-use") {
+                return "⚠️ Questa email è già registrata. Clicca su 'Accedi qui' in basso per entrare (oppure usa 'Password dimenticata?').";
+            }
+            if (code === "auth/invalid-email") {
+                return "⚠️ Indirizzo email non valido. Controlla il formato dell'email (es. nome@email.com) e riprova.";
+            }
+            if (code === "auth/weak-password") {
+                return "⚠️ La password è troppo debole. Usa almeno 8 caratteri e un carattere speciale (!@#$%^&*).";
+            }
+            if (code === "auth/missing-email") {
+                return "⚠️ Inserisci il tuo indirizzo email prima di continuare.";
+            }
+            if (code === "auth/missing-password") {
+                return "⚠️ Inserisci la tua password prima di continuare.";
+            }
+            if (code === "auth/user-disabled") {
+                return "🚫 Questo account è stato disabilitato. Contatta l'amministratore per assistenza.";
+            }
+            if (code === "auth/network-request-failed" || lowerMsg.includes("network error") || lowerMsg.includes("failed to fetch")) {
+                return "⚠️ Errore di connessione di rete. Controlla la tua connessione internet e riprova.";
+            }
             if (code === "auth/popup-closed-by-user") {
                 return "Finestra di accesso Google chiusa prima del completamento.";
+            }
+            if (code === "auth/cancelled-popup-request") {
+                return "Richiesta di accesso Google annullata. Riprova.";
             }
             if (code === "auth/popup-blocked") {
                 return "⚠️ Finestra popup bloccata dal browser. Consenti i popup per questo sito e riprova.";
             }
             if (code === "auth/unauthorized-domain") {
-                return "⚠️ <strong>Accesso Google non disponibile da questa finestra:</strong><br>Usa <strong>Email e Password</strong> qui sotto per accedere o registrarti subito!";
-            }
-            if (code === "auth/user-not-found") {
-                return "❌ Nessun account trovato con questa email. Clicca su 'Registrati qui' in basso per crearlo!";
-            }
-            if (code === "auth/wrong-password") {
-                return "❌ Password errata. Controlla e riprova.";
-            }
-            if (code === "auth/email-already-in-use") {
-                return "⚠️ Questa email è già registrata. Clicca su 'Accedi qui' in basso per entrare.";
-            }
-            if (code === "auth/invalid-credential" || msg.includes("userinfo") || msg.includes("401") || code === "auth/internal-error" || msg.includes("500") || msg.includes("Server Error")) {
-                return "⚠️ <strong>Accesso Google momentaneamente non disponibile.</strong><br>💡 Puoi accedere subito con <strong>Email e Password</strong> qui sotto.";
+                return "⚠️ Accesso Google non disponibile da questo indirizzo. Usa Email e Password qui sotto per accedere o registrarti subito!";
             }
             if (code === "auth/operation-not-allowed") {
-                return "⚠️ Questo metodo di accesso non è al momento disponibile. Usa Email e Password qui sotto.";
+                return "⚠️ Questo metodo di accesso non è al momento abilitato. Usa Email e Password qui sotto.";
             }
-            return msg || "Errore di autenticazione.";
+            if (code === "auth/account-exists-with-different-credential") {
+                return "⚠️ Esiste già un account con questa email collegato a un altro metodo di accesso (es. Google o Email/Password).";
+            }
+            if (code === "auth/requires-recent-login") {
+                return "⚠️ Per sicurezza questa operazione richiede un accesso recente. Esci, accedi di nuovo e riprova.";
+            }
+            if (code === "auth/expired-action-code") {
+                return "⚠️ Questo link è scaduto. Richiedi una nuova email di verifica o di recupero password.";
+            }
+            if (code === "auth/invalid-action-code") {
+                return "⚠️ Link non valido o già utilizzato. Richiedi una nuova email.";
+            }
+            if (code === "auth/credential-already-in-use") {
+                return "⚠️ Queste credenziali sono già associate a un altro account.";
+            }
+            if (code === "auth/user-token-expired" || code === "auth/invalid-user-token") {
+                return "⚠️ La tua sessione è scaduta. Effettua nuovamente l'accesso.";
+            }
+            if (code === "auth/quota-exceeded") {
+                return "⏳ Limite temporaneo di richieste raggiunto. Attendi qualche minuto e riprova.";
+            }
+            if (code === "auth/internal-error" || lowerMsg.includes("userinfo") || lowerMsg.includes("401") || lowerMsg.includes("500") || lowerMsg.includes("server error")) {
+                return context === 'google'
+                    ? "⚠️ Accesso Google momentaneamente non disponibile. Puoi accedere subito con Email e Password qui sotto."
+                    : "⚠️ Errore temporaneo del server di autenticazione. Riprova tra qualche secondo.";
+            }
+
+            // 2. Codici Firestore / Database / Storage
+            if (code === "permission-denied" || lowerMsg.includes("missing or insufficient permissions")) {
+                return "🚫 Permessi insufficienti per completare questa operazione. Verifica di aver effettuato l'accesso.";
+            }
+            if (code === "unavailable" || lowerMsg.includes("client is offline") || lowerMsg.includes("could not reach cloud firestore")) {
+                return "⚠️ Connessione al server assente o temporaneamente non disponibile. Controlla internet e riprova.";
+            }
+            if (code === "deadline-exceeded") {
+                return "⏳ Tempo scaduto durante la comunicazione con il server. Riprova tra poco.";
+            }
+            if (code === "not-found") {
+                return "⚠️ Elemento richiesto non trovato nel database.";
+            }
+            if (code === "already-exists") {
+                return "⚠️ Questo elemento è già presente.";
+            }
+            if (code === "resource-exhausted" || lowerMsg.includes("quota exceeded")) {
+                return "⏳ Troppe richieste al server in questo momento. Attendi qualche istante e riprova.";
+            }
+            if (code === "unauthenticated") {
+                return "🔑 Devi accedere al tuo account per completare questa operazione.";
+            }
+            if (code === "failed-precondition") {
+                return "⚠️ Impossibile completare l'operazione in questo momento. Ricarica la pagina e riprova.";
+            }
+            if (code === "aborted" || code === "cancelled") {
+                return "⚠️ Operazione interrotta. Riprova.";
+            }
+
+            // 3. Rete di sicurezza: non mostrare MAI messaggi Firebase grezzi in inglese!
+            if (
+                lowerMsg.includes("firebase:") ||
+                /\(auth\/[a-z0-9-]+\)/i.test(rawMsg) ||
+                lowerMsg.includes("failed to get document") ||
+                lowerMsg.includes("permission_denied") ||
+                lowerMsg.includes("invalid login credentials") ||
+                lowerMsg.includes("try again later")
+            ) {
+                return "⚠️ Si è verificato un errore durante la richiesta. Controlla i dati o la connessione e riprova.";
+            }
+
+            return rawMsg || "Si è verificato un errore. Riprova.";
+        }
+        window.translateFirebaseError = translateFirebaseError;
+
+        function formatAuthErrorMessage(error, context = '') {
+            return translateFirebaseError(error, context);
         }
 
         // Traccia se l'autenticazione appena eseguita ha creato un nuovo account (es. Google Sign-In additionalUserInfo.isNewUser)
@@ -15618,7 +16037,7 @@ function updateUI() {
                     isAuthSubmitting = false;
                     console.warn("Errore accesso Google:", error);
                     const errorEl = document.getElementById('auth-error-msg');
-                    if (errorEl) errorEl.innerHTML = formatAuthErrorMessage(error);
+                    if (errorEl) errorEl.innerText = formatAuthErrorMessage(error, 'google');
                 });
         }
 
@@ -15643,12 +16062,14 @@ function updateUI() {
                 </div>
             ` : '';
 
+            const fieldNonce = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+
             bodyContent.innerHTML = `
                 ${referralBannerHtml}
                 <div class="auth-error" id="auth-error-msg"></div>
 
                 <div class="social-auth-container">
-                    <button class="btn-social btn-google" onclick="loginWithGoogle()">
+                    <button type="button" class="btn-social btn-google" onclick="loginWithGoogle()">
                         <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                         Continua con Google
                     </button>
@@ -15657,20 +16078,22 @@ function updateUI() {
 
                 <div class="auth-divider">oppure usa la tua email</div>
 
-                <div class="auth-form-group">
-                    <label>Email</label>
-                    <input type="email" id="auth-email" placeholder="latua@email.com">
-                </div>
-                <div class="auth-form-group">
-                    <label>Password</label>
-                    <div class="password-container">
-                        <input type="password" id="auth-password" placeholder="••••••••">
-                        <button class="toggle-password-btn" type="button" onclick="togglePasswordVisibility('auth-password', this)">👁️</button>
+                <form id="auth-modal-form" autocomplete="off" novalidate onsubmit="event.preventDefault(); const _b = document.getElementById('auth-submit-btn'); if (_b && !_b.disabled) _b.click();">
+                    <div class="auth-form-group">
+                        <label>Email</label>
+                        <input type="text" inputmode="email" id="auth-email" name="cal_mail_${fieldNonce}" placeholder="latua@email.com" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly>
                     </div>
-                    ${!isLogin
-                        ? `<span class="auth-hint">Minimo 8 caratteri ed almeno un carattere speciale (!@#$%^&*)</span>`
-                        : `<div style="text-align:right; margin-top:6px;"><button type="button" id="btn-forgot-password-login" onclick="sendPasswordResetFromLoginModal()" style="background:none; border:none; padding:0; color:var(--accent); font-size:0.78rem; font-weight:700; cursor:pointer; text-decoration:underline;">Password dimenticata?</button></div>`}
-                </div>
+                    <div class="auth-form-group">
+                        <label>Password</label>
+                        <div class="password-container">
+                            <input type="password" id="auth-password" name="cal_pwd_${fieldNonce}" placeholder="••••••••" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly>
+                            <button class="toggle-password-btn" type="button" onclick="togglePasswordVisibility('auth-password', this)">👁️</button>
+                        </div>
+                        ${!isLogin
+                            ? `<span class="auth-hint">Minimo 8 caratteri ed almeno un carattere speciale (!@#$%^&*)</span>`
+                            : `<div style="text-align:right; margin-top:6px;"><button type="button" id="btn-forgot-password-login" onclick="sendPasswordResetFromLoginModal()" style="background:none; border:none; padding:0; color:var(--accent); font-size:0.78rem; font-weight:700; cursor:pointer; text-decoration:underline;">Password dimenticata?</button></div>`}
+                    </div>
+                </form>
             `;
 
             actionsBox.innerHTML = `
@@ -15684,6 +16107,43 @@ function updateUI() {
             `;
 
             modal.classList.add('active');
+
+            // Scudo anti-autocompilazione e anti-incolla involontario del browser/gestore password su Email & Password
+            const authEmailEl = document.getElementById('auth-email');
+            const authPassEl = document.getElementById('auth-password');
+            const armAuthField = (el, isEmailField) => {
+                if (!el) return;
+                el.value = '';
+                el.dataset.userTouched = '0';
+                const unlockField = () => {
+                    el.removeAttribute('readonly');
+                    el.dataset.userTouched = '1';
+                };
+                el.addEventListener('pointerdown', unlockField);
+                el.addEventListener('touchstart', unlockField, { passive: true });
+                el.addEventListener('focus', () => {
+                    if (el.dataset.userTouched !== '1') {
+                        el.value = '';
+                    }
+                    el.removeAttribute('readonly');
+                });
+                el.addEventListener('keydown', () => { el.dataset.userTouched = '1'; });
+                el.addEventListener('paste', () => { el.dataset.userTouched = '1'; });
+                el.addEventListener('input', () => {
+                    // Se il browser inietta automaticamente un URL (es. link invito) nel campo Email prima che l'utente scriva, ripuliscilo subito!
+                    if (isEmailField && el.dataset.userTouched !== '1' && /^https?:\/\//i.test(el.value.trim())) {
+                        el.value = '';
+                    }
+                });
+            };
+            armAuthField(authEmailEl, true);
+            armAuthField(authPassEl, false);
+            [60, 220, 550].forEach(ms => {
+                setTimeout(() => {
+                    if (authEmailEl && authEmailEl.dataset.userTouched !== '1' && authEmailEl.value) authEmailEl.value = '';
+                    if (authPassEl && authPassEl.dataset.userTouched !== '1' && authPassEl.value) authPassEl.value = '';
+                }, ms);
+            });
 
             if (activeRefCode && typeof db !== 'undefined') {
                 db.collection("users").doc(activeRefCode).get().then(rDoc => {
@@ -15704,19 +16164,27 @@ function updateUI() {
                 const errorEl = document.getElementById('auth-error-msg');
 
                 if (!email || !password) {
-                    errorEl.innerText = "Compila tutti i campi.";
+                    errorEl.innerText = "⚠️ Compila sia il campo Email che il campo Password.";
+                    return;
+                }
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    errorEl.innerText = "⚠️ Inserisci un indirizzo email valido (es. nome@email.com).";
                     return;
                 }
 
                 if (!isLogin) {
+                    if (password !== password.trim()) {
+                        errorEl.innerText = "⚠️ La password non può iniziare o finire con uno spazio.";
+                        return;
+                    }
                     const specialChars = "!@#$%^&*(),.?\":{}|<>_-/\\";
                     const hasSpecialChar = [...password].some(ch => specialChars.includes(ch));
                     if (password.length < 8) {
-                        errorEl.innerText = "La password deve contenere almeno 8 caratteri.";
+                        errorEl.innerText = "⚠️ La password deve contenere almeno 8 caratteri.";
                         return;
                     }
                     if (!hasSpecialChar) {
-                        errorEl.innerText = "La password deve contenere almeno un carattere speciale.";
+                        errorEl.innerText = "⚠️ La password deve contenere almeno un carattere speciale (!@#$%^&*).";
                         return;
                     }
                 }
@@ -15895,7 +16363,7 @@ function updateUI() {
                         submitBtn.disabled = false;
                         submitBtn.innerText = isLogin ? "Accedi" : "Registrati";
                     }
-                    errorEl.innerText = formatAuthErrorMessage(error);
+                    errorEl.innerText = formatAuthErrorMessage(error, isLogin ? 'email-login' : 'email-signup');
                 }
             };
         }
@@ -16458,11 +16926,7 @@ function updateUI() {
                 .catch((err) => {
                     isAuthSubmitting = false;
                     if (errorEl) {
-                        if (err && err.code === 'auth/too-many-requests') {
-                            errorEl.innerText = "⚠️ Troppe richieste inviate. Attendi qualche minuto prima di richiedere un nuovo link.";
-                        } else {
-                            errorEl.innerText = "Errore: " + (err.message || err);
-                        }
+                        errorEl.innerText = translateFirebaseError(err);
                     }
                 });
         };
@@ -16478,11 +16942,7 @@ function updateUI() {
                     alert("📧 Email di verifica inviata con successo a " + user.email + "!\nControlla la tua casella di posta (inclusa la cartella Spam o Promozioni) e clicca sul link di conferma.");
                 })
                 .catch((err) => {
-                    if (err && err.code === 'auth/too-many-requests') {
-                        alert("⚠️ Troppe richieste inviate di recente. Attendi qualche minuto prima di richiedere un nuovo link.");
-                    } else {
-                        alert("⚠️ Errore durante l'invio della verifica: " + (err.message || err));
-                    }
+                    alert(translateFirebaseError(err));
                 });
         }
         window.sendVerificationEmailToCurrentUser = sendVerificationEmailToCurrentUser;
@@ -16588,13 +17048,7 @@ function updateUI() {
                     }
                     console.error("Errore aggiornamento password:", updateError);
                     errEl.style.color = 'var(--danger)';
-                    if (updateError.code === 'auth/weak-password') {
-                        errEl.innerText = "❌ La nuova password è troppo semplice. Usa almeno 8 caratteri e un carattere speciale.";
-                    } else if (updateError.code === 'auth/requires-recent-login') {
-                        errEl.innerText = "⚠️ Sessione scaduta. Effettua nuovamente il login e riprova.";
-                    } else {
-                        errEl.innerText = "❌ Errore durante l'aggiornamento: " + (updateError.message || 'Riprova.');
-                    }
+                    errEl.innerText = translateFirebaseError(updateError);
                 });
             }).catch((authError) => {
                 if (btn) {
@@ -16603,12 +17057,10 @@ function updateUI() {
                 }
                 console.error("Errore riautenticazione password:", authError);
                 errEl.style.color = 'var(--danger)';
-                if (authError.code === 'auth/wrong-password' || authError.code === 'auth/invalid-credential') {
+                if (authError && (authError.code === 'auth/wrong-password' || authError.code === 'auth/invalid-credential' || authError.code === 'auth/invalid-login-credentials')) {
                     errEl.innerText = "❌ La password precedente inserita non è corretta!";
-                } else if (authError.code === 'auth/too-many-requests') {
-                    errEl.innerText = "⚠️ Troppi tentativi falliti. Riprova tra qualche minuto.";
                 } else {
-                    errEl.innerText = "❌ Errore verifica password: " + (authError.message || 'Verifica i dati e riprova.');
+                    errEl.innerText = translateFirebaseError(authError);
                 }
             });
         }
@@ -16657,13 +17109,7 @@ function updateUI() {
                 console.warn("Errore invio email reset password:", resetErr);
                 if (errEl) {
                     errEl.style.color = 'var(--danger)';
-                    if (resetErr && resetErr.code === 'auth/too-many-requests') {
-                        errEl.innerText = "⚠️ Troppe richieste inviate di recente. Attendi qualche minuto prima di riprovare.";
-                    } else if (resetErr && resetErr.code === 'auth/network-request-failed') {
-                        errEl.innerText = "⚠️ Connessione assente o instabile. Riprova quando sei online.";
-                    } else {
-                        errEl.innerText = "❌ Impossibile inviare l'email di recupero: " + ((resetErr && resetErr.message) || 'riprova tra poco.');
-                    }
+                    errEl.innerText = translateFirebaseError(resetErr);
                 }
             } finally {
                 if (btn) {
@@ -16701,15 +17147,7 @@ function updateUI() {
                 }
             } catch (resetErr) {
                 if (errorEl) {
-                    if (resetErr && resetErr.code === 'auth/user-not-found') {
-                        errorEl.innerText = "❌ Nessun account registrato trovato con questa email.";
-                    } else if (resetErr && resetErr.code === 'auth/too-many-requests') {
-                        errorEl.innerText = "⚠️ Troppe richieste inviate. Attendi qualche minuto prima di riprovare.";
-                    } else if (resetErr && resetErr.code === 'auth/invalid-email') {
-                        errorEl.innerText = "⚠️ Inserisci un indirizzo email valido.";
-                    } else {
-                        errorEl.innerText = "❌ Errore invio email di recupero: " + ((resetErr && resetErr.message) || 'riprova tra poco.');
-                    }
+                    errorEl.innerText = translateFirebaseError(resetErr);
                 }
             } finally {
                 if (btn) {
@@ -24740,7 +25178,7 @@ function getCalisthenicsExpertResponse(query) {
                         <div style="margin-top: 14px;">
                             <label style="font-size: 0.8rem; font-weight: 600; color: var(--subtext); display: block; margin-bottom: 4px;">Il tuo link di invito personale (${MAX_REFERRAL_INVITES - referralsCount} ${MAX_REFERRAL_INVITES - referralsCount === 1 ? 'invito rimanente' : 'inviti rimanenti'}):</label>
                             <div class="share-link-container">
-                                <input type="text" class="share-link-input" id="share-link-field" value="${shareUrl}" readonly onclick="this.select();">
+                                <div class="share-link-input" id="share-link-field" role="textbox" aria-readonly="true" onclick="copyShareInviteLink()" title="Tocca per copiare il tuo link di invito" style="cursor:pointer; user-select:all; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(shareUrl)}</div>
                                 <div class="share-link-actions">
                                     <button class="btn-confirm" onclick="copyShareInviteLink()" style="display: flex; align-items: center; gap: 5px; white-space: nowrap; padding: 8px 14px;">
                                         ${window.APP_ICONS ? window.APP_ICONS.clipboard : '📋'} Copia Link
@@ -31688,11 +32126,7 @@ function getCalisthenicsExpertResponse(query) {
             } catch (err) {
                 console.error("Errore creazione sfida:", err);
                 if (errEl) {
-                    if (err && (err.code === 'permission-denied' || (err.message && err.message.toLowerCase().includes('permission')))) {
-                        errEl.innerHTML = "⚠️ Impossibile creare la sfida al momento. Verifica la connessione o riprova tra poco.";
-                    } else {
-                        errEl.innerText = "Errore durante la creazione della sfida: " + (err.message || err);
-                    }
+                    errEl.innerText = "Errore durante la creazione della sfida: " + translateFirebaseError(err);
                 }
                 if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerText = 'Lancia Sfida'; }
             } finally {
@@ -31762,7 +32196,7 @@ function getCalisthenicsExpertResponse(query) {
                 );
             } catch (err) {
                 console.error("Errore creazione sfida solitaria:", err);
-                if (errEl) errEl.innerText = "Errore durante la creazione della sfida: " + (err.message || err);
+                if (errEl) errEl.innerText = "Errore durante la creazione della sfida: " + translateFirebaseError(err);
                 if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerText = '🎯 Inizia Sfida (Solitaria)'; }
             } finally {
                 isCreatingChallengeInFlight = false;
@@ -31861,7 +32295,7 @@ function getCalisthenicsExpertResponse(query) {
                 );
             } catch (err) {
                 console.error("Errore riscatto ricompensa sfida solitaria:", err);
-                alert("Errore durante il riscatto della ricompensa: " + (err.message || err));
+                alert("Errore durante il riscatto della ricompensa: " + translateFirebaseError(err));
             }
         }
 
@@ -32000,7 +32434,7 @@ function getCalisthenicsExpertResponse(query) {
                 );
             } catch (err) {
                 console.error("Errore creazione duello:", err);
-                if (errEl) errEl.innerText = "Errore durante la creazione del duello: " + (err.message || err);
+                if (errEl) errEl.innerText = "Errore durante la creazione del duello: " + translateFirebaseError(err);
                 if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerText = '⚔️ Lancia Duello'; }
             } finally {
                 isCreatingChallengeInFlight = false;
@@ -32218,7 +32652,7 @@ function getCalisthenicsExpertResponse(query) {
                 }
             } catch (err) {
                 console.error("Errore invio punteggio round duello:", err);
-                alert("Errore durante l'invio del punteggio: " + (err.message || err));
+                alert("Errore durante l'invio del punteggio: " + translateFirebaseError(err));
             }
         }
 
@@ -32290,7 +32724,7 @@ function getCalisthenicsExpertResponse(query) {
                 }
             } catch (err) {
                 console.error("Errore riscatto premio duello:", err);
-                alert("Errore durante il riscatto del premio: " + (err.message || err));
+                alert("Errore durante il riscatto del premio: " + translateFirebaseError(err));
             }
         }
 
@@ -32372,7 +32806,7 @@ function getCalisthenicsExpertResponse(query) {
                 showAppToast("🏹 Sfida accettata con successo!", "success");
             } catch (err) {
                 console.error("Errore accettazione sfida:", err);
-                alert("Errore durante l'accettazione della sfida: " + (err.message || err));
+                alert("Errore durante l'accettazione della sfida: " + translateFirebaseError(err));
             }
         }
 
@@ -32417,7 +32851,7 @@ function getCalisthenicsExpertResponse(query) {
                 );
             } catch (err) {
                 console.error("Errore avvio sfida:", err);
-                alert("Errore durante l'avvio della sfida: " + (err.message || err));
+                alert("Errore durante l'avvio della sfida: " + translateFirebaseError(err));
             }
         }
 
@@ -32449,7 +32883,7 @@ function getCalisthenicsExpertResponse(query) {
                         showAppToast("Sfida eliminata con successo.", "info");
                     } catch (err) {
                         console.error("Errore eliminazione sfida:", err);
-                        alert("Errore durante l'eliminazione della sfida: " + (err.message || err));
+                        alert("Errore durante l'eliminazione della sfida: " + translateFirebaseError(err));
                     }
                 }
             );
@@ -33993,7 +34427,7 @@ function getCalisthenicsExpertResponse(query) {
 
                 actionButtonsHtml = `
                     <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
-                        <button type="button" class="btn-verify-ai-drawer" onclick="openSkillVerificationModal('${skill.id}')" style="width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 16px; font-weight:800; font-size:0.95rem; background:rgba(16, 185, 129, 0.15); border:1.5px solid #10b981; color:#34d399; border-radius:12px; cursor:pointer; box-shadow:0 0 14px rgba(16,185,129,0.22); transition:all 0.2s;">
+                        <button type="button" id="drawer-btn-verify-ai" class="btn-verify-ai-drawer" onclick="openSkillVerificationModal('${skill.id}')" style="width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 16px; font-weight:800; font-size:0.95rem; background:rgba(16, 185, 129, 0.15); border:1.5px solid #10b981; color:#34d399; border-radius:12px; cursor:pointer; box-shadow:0 0 14px rgba(16,185,129,0.22); transition:all 0.2s;">
                             ${getSvgShield('verified', 18)} <span>Verifica AI</span>
                         </button>
                         ${(userSkillData.verifiedByAi)
@@ -34055,7 +34489,7 @@ function getCalisthenicsExpertResponse(query) {
                             <span>${window.APP_ICONS ? window.APP_ICONS.unlock : ''} Sblocca Skill</span>
                             <span style="background:rgba(0,0,0,0.28); padding:2px 8px; border-radius:999px; font-size:0.82rem; border:1px solid rgba(255,255,255,0.35); font-weight:900;">+${xpReward} XP</span>
                         </button>
-                        <button type="button" class="btn-auth-secondary" style="width:100%; padding:9px; font-size:0.82rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; border-color:var(--accent); color:var(--accent); border-radius:10px;" onclick="openSkillVerificationModal('${skill.id}');">
+                        <button type="button" id="drawer-btn-verify-ai" class="btn-auth-secondary" style="width:100%; padding:9px; font-size:0.82rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; border-color:var(--accent); color:var(--accent); border-radius:10px;" onclick="openSkillVerificationModal('${skill.id}');">
                             ${getSvgShield('verified', 16)} <span>Verifica AI</span>
                         </button>
                     </div>
@@ -35621,7 +36055,7 @@ function getCalisthenicsExpertResponse(query) {
                 const curQuery = searchInput ? searchInput.value : '';
                 filterAdminVerificationsList(curQuery);
             }).catch(err => {
-                listEl.innerHTML = `<p style="color:#f87171; font-size:0.8rem; text-align:center;">Errore caricamento: ${escapeHtml(err.message)}</p>`;
+                listEl.innerHTML = `<p style="color:#f87171; font-size:0.8rem; text-align:center;">Errore caricamento: ${escapeHtml(translateFirebaseError(err))}</p>`;
             });
         }
 
@@ -35762,7 +36196,7 @@ function getCalisthenicsExpertResponse(query) {
                 filterAdminVerificationsList(curQuery);
                 if (getCloudinaryBridgeUrl()) fetchLiveCloudinaryUsage().catch(() => {});
             } catch (err) {
-                showAppToast("Errore durante l'eliminazione: " + err.message, "error");
+                showAppToast("Errore durante l'eliminazione: " + translateFirebaseError(err), "error");
             }
         }
 
@@ -35831,7 +36265,7 @@ function getCalisthenicsExpertResponse(query) {
                 if (getCloudinaryBridgeUrl()) fetchLiveCloudinaryUsage().catch(() => {});
             } catch (err) {
                 console.error("Errore eliminazione totale:", err);
-                showAppToast("Errore durante l'eliminazione: " + err.message, "error");
+                showAppToast("Errore durante l'eliminazione: " + translateFirebaseError(err), "error");
             }
         }
 
@@ -36122,7 +36556,7 @@ function getCalisthenicsExpertResponse(query) {
                 showAppToast(newStatusApproved ? "Skill convalidata con successo!" : "Verifica skill revocata con successo.", "success");
                 loadAdminVerificationsList();
             }).catch(err => {
-                showAppToast("Errore aggiornamento verifica: " + err.message, "error");
+                showAppToast("Errore aggiornamento verifica: " + translateFirebaseError(err), "error");
             });
         }
         
@@ -36152,7 +36586,7 @@ function getCalisthenicsExpertResponse(query) {
                 });
                 filterAdminUsersList();
             }).catch(err => {
-                listEl.innerHTML = `<p style="color:#f87171; font-size:0.8rem; text-align:center;">Errore caricamento: ${escapeHtml(err.message)}</p>`;
+                listEl.innerHTML = `<p style="color:#f87171; font-size:0.8rem; text-align:center;">Errore caricamento: ${escapeHtml(translateFirebaseError(err))}</p>`;
             });
         }
 
@@ -36222,7 +36656,7 @@ function getCalisthenicsExpertResponse(query) {
                 showAppToast(makeAdmin ? `"${athleteNick}" è ora Admin Collaboratore!` : `Ruolo Admin revocato a "${athleteNick}".`, "success");
                 loadAdminUsersList();
             }).catch(err => {
-                showAppToast("Errore aggiornamento ruolo: " + err.message, "error");
+                showAppToast("Errore aggiornamento ruolo: " + translateFirebaseError(err), "error");
             });
         }
 
@@ -37223,7 +37657,7 @@ function getCalisthenicsExpertResponse(query) {
                 }
             } catch(err) {
                 console.error("Errore eliminazione file storage:", err);
-                showAppToast("Errore durante l'eliminazione: " + err.message, "error");
+                showAppToast("Errore durante l'eliminazione: " + translateFirebaseError(err), "error");
             }
         }
 
@@ -37348,7 +37782,7 @@ function getCalisthenicsExpertResponse(query) {
                 }
             } catch(err) {
                 console.error("Errore svuotamento storage:", err);
-                showAppToast("Errore durante lo svuotamento: " + err.message, "error");
+                showAppToast("Errore durante lo svuotamento: " + translateFirebaseError(err), "error");
             }
         }
 
