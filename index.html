@@ -7038,7 +7038,7 @@
             margin-top: 20px;
         }
 
-        /* PROFILE SECTION REORGANIZATION (BALANCED & NO DEAD GAP) */
+        /* PROFILE SECTION REORGANIZATION (BALANCED, CLEAN & ZERO MOBILE OVERFLOW) */
         .profile-layout-wrapper, .profile-bento-grid {
             width: 100%;
             max-width: 960px;
@@ -7047,19 +7047,24 @@
             flex-direction: column;
             gap: 16px;
             box-sizing: border-box;
+            min-width: 0;
         }
 
         .profile-two-columns {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             gap: 16px;
-            align-items: start;
+            align-items: stretch;
+            width: 100%;
+            min-width: 0;
         }
 
         .profile-col {
             display: flex;
             flex-direction: column;
             gap: 16px;
+            min-width: 0;
+            max-width: 100%;
         }
 
         .bento-card {
@@ -7069,6 +7074,56 @@
             padding: 18px;
             box-shadow: var(--card-shadow);
             box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .profile-settings-subsection {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--line-color);
+            border-radius: 14px;
+            padding: 14px 15px;
+            margin-bottom: 14px;
+            box-sizing: border-box;
+            min-width: 0;
+        }
+        body.theme-light .profile-settings-subsection {
+            background: rgba(15, 23, 42, 0.025);
+        }
+        .profile-settings-subhead {
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.55px;
+            color: var(--accent);
+            margin: 0 0 11px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .profile-settings-actions-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 6px;
+        }
+        @media (max-width: 560px) {
+            .profile-settings-actions-row {
+                grid-template-columns: 1fr;
+            }
+            .bento-card {
+                padding: 14px;
+                border-radius: 16px;
+            }
+            .bento-theme-swatches {
+                flex-wrap: wrap;
+            }
+            .bento-theme-chip {
+                min-width: calc(33% - 6px);
+                padding: 9px 6px;
+                font-size: 0.78rem;
+            }
         }
 
         .bento-hero {
@@ -7268,43 +7323,55 @@
             color: var(--accent);
         }
 
-        /* CONDIVIDI AMICI: PREVENT CUT-OFF */
+        /* CONDIVIDI AMICI: PREVENT CUT-OFF & ZERO HORIZONTAL OVERFLOW */
         .share-link-container {
             display: flex;
             flex-direction: column;
             gap: 10px;
             margin-top: 10px;
             width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
             box-sizing: border-box;
         }
 
         .share-link-input {
+            display: block;
             width: 100%;
+            min-width: 0;
+            max-width: 100%;
             box-sizing: border-box;
             background: var(--bg-color);
             border: 1px solid var(--line-color);
             border-radius: 10px;
             padding: 9px 12px;
             color: var(--text);
-            font-size: 0.84rem;
+            font-size: 0.82rem;
             font-family: monospace;
             outline: none;
             user-select: all;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .share-link-actions {
             display: flex;
             gap: 8px;
             width: 100%;
+            min-width: 0;
+            flex-wrap: wrap;
         }
 
         .share-link-actions button {
-            flex: 1;
+            flex: 1 1 130px;
+            min-width: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 10px 14px;
-            font-size: 0.84rem;
+            padding: 10px 12px;
+            font-size: 0.82rem;
             white-space: nowrap;
             border-radius: 10px;
         }
@@ -7505,6 +7572,9 @@
         .app-tour-layer {
             position: fixed;
             inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
             z-index: 100005;
             pointer-events: none;
             display: none;
@@ -7519,7 +7589,17 @@
         }
         body.app-tour-active .modal-overlay {
             align-items: flex-start !important;
-            padding-top: 16px !important;
+            padding: 12px !important;
+        }
+        body.app-tour-active .modal-overlay .modal-box {
+            max-height: 45dvh !important;
+            overflow-y: auto !important;
+            width: calc(100vw - 24px) !important;
+            max-width: 480px !important;
+            box-sizing: border-box !important;
+        }
+        body.app-tour-active .skill-detail-drawer {
+            max-height: 52dvh !important;
         }
         .app-tour-click-shield {
             position: fixed;
@@ -7760,6 +7840,57 @@
         }
         .tour-elevated-target {
             filter: brightness(1.08) contrast(1.03);
+        }
+        @media (max-width: 640px) {
+            .app-tour-vignette {
+                width: calc(100vw - 20px);
+                max-width: 372px;
+                max-height: min(44dvh, 260px);
+                padding: 11px 12px 10px 12px;
+                border-radius: 15px;
+            }
+            .app-tour-progress-track {
+                margin-bottom: 7px;
+            }
+            .app-tour-top-meta {
+                margin-bottom: 4px;
+            }
+            .app-tour-step-pill {
+                font-size: 0.62rem;
+                padding: 2px 7px;
+            }
+            .app-tour-title {
+                font-size: 0.88rem;
+                margin-bottom: 5px;
+                gap: 6px;
+            }
+            .app-tour-tap-hint {
+                font-size: 0.7rem;
+                padding: 5px 8px;
+                margin-bottom: 6px;
+                line-height: 1.3;
+            }
+            .app-tour-points {
+                gap: 4px;
+                margin-bottom: 8px;
+            }
+            .app-tour-point {
+                font-size: 0.73rem;
+                padding: 5px 8px;
+                line-height: 1.35;
+                border-radius: 8px;
+            }
+            .app-tour-dots {
+                display: none;
+            }
+            .app-tour-pointer-badge {
+                font-size: 0.69rem;
+                padding: 3px 9px;
+            }
+            .app-tour-actions button {
+                padding: 7px 12px !important;
+                font-size: 0.78rem !important;
+            }
         }
         .lw-setup-list {
             display: flex;
@@ -8236,7 +8367,7 @@
                 font-size: 0.85rem;
             }
             .profile-two-columns {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
             }
             .skill-tree-viewport {
                 height: calc(100vh - 290px);
@@ -9152,142 +9283,136 @@
                 </div>
             </div>
 
-            <!-- Two Balanced Columns -->
+            <!-- Riga 1: Panoramica Duelli & Aspetto Grafico (50/50 bilanciato su Desktop, 1 colonna su Mobile) -->
             <div class="profile-two-columns">
-                <!-- Colonna Sinistra -->
-                <div class="profile-col">
-                    <!-- Statistiche Duelli 1vs1 -->
-                    <div class="bento-card bento-duels">
-                        <div class="bento-card-title" style="display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(249, 115, 22, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-swords-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f87171"/><stop offset="50%" stop-color="#fb923c"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs><path d="M14.5 17.5L3 6V3h3l11.5 11.5" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 19l6-6" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M16 16l4 4" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M19 21l2-2" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 19l-6-6" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M8 16l-4 4" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M5 21l-2-2" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/></svg> <span>Statistiche Duelli 1vs1</span></div>
-                        <div class="bento-stats-row">
-                            <div class="bento-stat-pill">
-                                <span class="stat-num" id="bento-stat-total" style="color:var(--text);">0</span>
-                                <span class="stat-lbl">Totali</span>
-                            </div>
-                            <div class="bento-stat-pill">
-                                <span class="stat-num" id="bento-stat-wins" style="color:#22c55e;">0</span>
-                                <span class="stat-lbl">Vinti <svg class="ui-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" style="filter:drop-shadow(0 0 3px rgba(34, 197, 94, 0.8)); vertical-align:-1px;"><defs><linearGradient id="pill-win-trophy" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" stroke="url(#pill-win-trophy)" stroke-width="2"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" stroke="url(#pill-win-trophy)" stroke-width="2"/><path d="M4 22h16" stroke="url(#pill-win-trophy)" stroke-width="2"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z" stroke="url(#pill-win-trophy)" stroke-width="2" fill="rgba(34, 197, 94, 0.25)"/></svg></span>
-                            </div>
-                            <div class="bento-stat-pill">
-                                <span class="stat-num" id="bento-stat-losses" style="color:#ef4444;">0</span>
-                                <span class="stat-lbl">Persi <svg class="ui-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" style="filter:drop-shadow(0 0 3px rgba(239, 68, 68, 0.8)); vertical-align:-1px;"><defs><linearGradient id="pill-loss-x" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#dc2626"/></linearGradient></defs><circle cx="12" cy="12" r="10" stroke="url(#pill-loss-x)" stroke-width="2" fill="rgba(239, 68, 68, 0.15)"/><line x1="15" y1="9" x2="9" y2="15" stroke="url(#pill-loss-x)" stroke-width="2.5" stroke-linecap="round"/><line x1="9" y1="9" x2="15" y2="15" stroke="url(#pill-loss-x)" stroke-width="2.5" stroke-linecap="round"/></svg></span>
-                            </div>
-                            <div class="bento-stat-pill">
-                                <span class="stat-num" id="bento-stat-ties" style="color:#f59e0b;">0</span>
-                                <span class="stat-lbl">Pari <svg class="ui-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" style="filter:drop-shadow(0 0 3px rgba(245, 158, 11, 0.8)); vertical-align:-1px;"><defs><linearGradient id="pill-tie-hshake" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><path d="M11 17l-5-5a3.5 3.5 0 0 1 5-5l2 2 2-2a3.5 3.5 0 0 1 5 5l-5 5" stroke="url(#pill-tie-hshake)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 11l2 2" stroke="url(#pill-tie-hshake)" stroke-width="2" stroke-linecap="round"/></svg></span>
-                            </div>
+                <!-- Statistiche Duelli 1vs1 -->
+                <div class="bento-card bento-duels">
+                    <div class="bento-card-title" style="display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(249, 115, 22, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-swords-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f87171"/><stop offset="50%" stop-color="#fb923c"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs><path d="M14.5 17.5L3 6V3h3l11.5 11.5" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 19l6-6" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M16 16l4 4" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M19 21l2-2" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 19l-6-6" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M8 16l-4 4" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M5 21l-2-2" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/></svg> <span>Statistiche Duelli 1vs1</span></div>
+                    <div class="bento-stats-row">
+                        <div class="bento-stat-pill">
+                            <span class="stat-num" id="bento-stat-total" style="color:var(--text);">0</span>
+                            <span class="stat-lbl">Totali</span>
                         </div>
-                        <div class="bento-winrate-bar">
-                            <div class="bento-winrate-fill" id="bento-winrate-fill" style="width:0%;"></div>
+                        <div class="bento-stat-pill">
+                            <span class="stat-num" id="bento-stat-wins" style="color:#22c55e;">0</span>
+                            <span class="stat-lbl">Vinti <svg class="ui-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" style="filter:drop-shadow(0 0 3px rgba(34, 197, 94, 0.8)); vertical-align:-1px;"><defs><linearGradient id="pill-win-trophy" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" stroke="url(#pill-win-trophy)" stroke-width="2"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" stroke="url(#pill-win-trophy)" stroke-width="2"/><path d="M4 22h16" stroke="url(#pill-win-trophy)" stroke-width="2"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z" stroke="url(#pill-win-trophy)" stroke-width="2" fill="rgba(34, 197, 94, 0.25)"/></svg></span>
                         </div>
-                        <span id="bento-winrate-label" style="font-size:0.78rem; color:var(--subtext); font-weight:600; margin-top:5px; display:block; text-align:right;">Win Rate: 0%</span>
-                    </div>
-
-                    <!-- Composizione Corporea & BMI (Nascosta visivamente: gestita in Impostazioni Account & Privacy) -->
-                    <div class="bento-card bento-body" style="display: none !important;" aria-hidden="true">
-                        <div class="bento-card-title" style="display:flex; align-items:center; gap:8px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" style="filter:drop-shadow(0 0 4px rgba(251, 191, 36, 0.75));"><defs><linearGradient id="bento-scale-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><path d="M16 16l3-8 3 8c0 1.5-1.5 2-3 2s-3-.5-3-2z" stroke="url(#bento-scale-grad)" stroke-width="2" fill="rgba(251, 191, 36, 0.2)"/><path d="M2 16l3-8 3 8c0 1.5-1.5 2-3 2s-3-.5-3-2z" stroke="url(#bento-scale-grad)" stroke-width="2" fill="rgba(251, 191, 36, 0.2)"/><path d="M7 21h10" stroke="url(#bento-scale-grad)" stroke-width="2" stroke-linecap="round"/><path d="M12 3v18" stroke="url(#bento-scale-grad)" stroke-width="2" stroke-linecap="round"/><path d="M3 7h18" stroke="url(#bento-scale-grad)" stroke-width="2" stroke-linecap="round"/></svg> <span>Composizione Corporea & BMI</span></div>
-                        <div class="bento-body-inputs">
-                            <div class="bento-input-group">
-                                <label for="bento-body-weight">Peso (kg):</label>
-                                <input type="number" id="bento-body-weight" placeholder="es. 72" step="0.5" oninput="calculateBentoBMI()">
-                            </div>
-                            <div class="bento-input-group">
-                                <label for="bento-body-height">Altezza (cm):</label>
-                                <input type="number" id="bento-body-height" placeholder="es. 178" step="1" oninput="calculateBentoBMI()">
-                            </div>
+                        <div class="bento-stat-pill">
+                            <span class="stat-num" id="bento-stat-losses" style="color:#ef4444;">0</span>
+                            <span class="stat-lbl">Persi <svg class="ui-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" style="filter:drop-shadow(0 0 3px rgba(239, 68, 68, 0.8)); vertical-align:-1px;"><defs><linearGradient id="pill-loss-x" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#dc2626"/></linearGradient></defs><circle cx="12" cy="12" r="10" stroke="url(#pill-loss-x)" stroke-width="2" fill="rgba(239, 68, 68, 0.15)"/><line x1="15" y1="9" x2="9" y2="15" stroke="url(#pill-loss-x)" stroke-width="2.5" stroke-linecap="round"/><line x1="9" y1="9" x2="15" y2="15" stroke="url(#pill-loss-x)" stroke-width="2.5" stroke-linecap="round"/></svg></span>
                         </div>
-                        <div class="bento-bmi-display">
-                            <span class="bento-bmi-val" id="bento-bmi-val">--</span>
-                            <span class="bento-bmi-status" id="bento-bmi-status">Inserisci peso e altezza</span>
-                        </div>
-                        <button type="button" class="btn-auth-secondary" style="width:100%; margin-top:8px; font-size:0.82rem; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="saveBentoBodyStats()"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" style="filter:drop-shadow(0 0 4px rgba(56, 189, 248, 0.7));"><defs><linearGradient id="save-body-disc" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient></defs><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" stroke="url(#save-body-disc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56, 189, 248, 0.12)"/><polyline points="17 21 17 13 7 13 7 21" stroke="url(#save-body-disc)" stroke-width="2"/><polyline points="7 3 7 8 15 8" stroke="url(#save-body-disc)" stroke-width="2"/></svg> Salva Dati Corporei</button>
-                    </div>
-
-                    <!-- Tema Grafico (Compatto e senza spazio vuoto!) -->
-                    <div class="bento-card bento-theme">
-                        <div class="bento-card-title" style="display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(168, 85, 247, 0.7)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-palette-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f43f5e"/><stop offset="45%" stop-color="#a855f7"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-5.5-4.5-9.8-10-9.8z" stroke="url(#ai-palette-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(168, 85, 247, 0.12)"/><circle cx="13.5" cy="6.5" r="1.3" fill="#38bdf8"/><circle cx="17.5" cy="10.5" r="1.3" fill="#f43f5e"/><circle cx="8.5" cy="7.5" r="1.3" fill="#facc15"/><circle cx="6.5" cy="12.5" r="1.3" fill="#34d399"/></svg> <span>Tema Grafico</span></div>
-                        <div class="bento-theme-swatches">
-                            <button type="button" class="bento-theme-chip active" id="theme-chip-default" onclick="changeTheme('default'); syncBentoThemeChips();">
-                                <span class="swatch" style="background:#38bdf8;"></span> Predefinito
-                            </button>
-                            <button type="button" class="bento-theme-chip" id="theme-chip-light" onclick="changeTheme('light'); syncBentoThemeChips();">
-                                <span class="swatch" style="background:#0284c7;"></span> Chiaro
-                            </button>
-                            <button type="button" class="bento-theme-chip" id="theme-chip-dark" onclick="changeTheme('dark'); syncBentoThemeChips();">
-                                <span class="swatch" style="background:#bb86fc;"></span> Scuro
-                            </button>
-                        </div>
-                        <select id="themeSelect" style="display:none;" aria-hidden="true"><option value="default">Predefinito</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select>
-                        <div class="galaxy-toggle-card-row">
-                            <div class="galaxy-toggle-info">
-                                <span class="galaxy-toggle-star-badge" style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(168, 85, 247, 0.16)); border:1px solid rgba(56, 189, 248, 0.35); box-shadow:0 0 14px rgba(56, 189, 248, 0.25); flex-shrink:0;">
-                                    <svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="margin:0; filter:drop-shadow(0 0 5px rgba(56, 189, 248, 0.85));">
-                                        <defs>
-                                            <linearGradient id="galaxy-sparkle-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                                <stop offset="0%" stop-color="#38bdf8"/>
-                                                <stop offset="50%" stop-color="#818cf8"/>
-                                                <stop offset="100%" stop-color="#c084fc"/>
-                                            </linearGradient>
-                                            <linearGradient id="galaxy-mini-sparkle" x1="0%" y1="0%" x2="100%" y2="100%">
-                                                <stop offset="0%" stop-color="#facc15"/>
-                                                <stop offset="100%" stop-color="#fb923c"/>
-                                            </linearGradient>
-                                        </defs>
-                                        <path d="M12 1.5 C12 7 7 12 1.5 12 C7 12 12 17 12 22.5 C12 17 17 12 22.5 12 C17 12 12 7 12 1.5 Z" fill="url(#galaxy-sparkle-grad)"/>
-                                        <path d="M19.5 2 C19.5 3.8 18 5 16.5 5 C18 5 19.5 6.2 19.5 8 C19.5 6.2 21 5 22.5 5 C21 5 19.5 3.8 19.5 2 Z" fill="url(#galaxy-mini-sparkle)"/>
-                                        <path d="M4.5 17.5 C4.5 18.8 3.5 19.5 2.5 19.5 C3.5 19.5 4.5 20.2 4.5 21.5 C4.5 20.2 5.5 19.5 6.5 19.5 C5.5 19.5 4.5 18.8 4.5 17.5 Z" fill="#38bdf8"/>
-                                    </svg>
-                                </span>
-                                <div>
-                                    <div class="galaxy-toggle-title">Sfondo Galaxy</div>
-                                    <div class="galaxy-toggle-desc">Particelle stellari fluide (compatibile con tutti i temi)</div>
-                                </div>
-                            </div>
-                            <label class="galaxy-switch" title="Attiva/disattiva lo sfondo galattico animato">
-                                <input type="checkbox" id="galaxy-bg-toggle" onchange="toggleGalaxyBackground(this.checked)">
-                                <span class="galaxy-slider"></span>
-                            </label>
+                        <div class="bento-stat-pill">
+                            <span class="stat-num" id="bento-stat-ties" style="color:#f59e0b;">0</span>
+                            <span class="stat-lbl">Pari <svg class="ui-svg-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" style="filter:drop-shadow(0 0 3px rgba(245, 158, 11, 0.8)); vertical-align:-1px;"><defs><linearGradient id="pill-tie-hshake" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><path d="M11 17l-5-5a3.5 3.5 0 0 1 5-5l2 2 2-2a3.5 3.5 0 0 1 5 5l-5 5" stroke="url(#pill-tie-hshake)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 11l2 2" stroke="url(#pill-tie-hshake)" stroke-width="2" stroke-linecap="round"/></svg></span>
                         </div>
                     </div>
-                
-<!-- Pannello Esclusivo SuperAdmin / Verifiche AI -->
-                    <div class="bento-card bento-admin" id="admin-panel-section" style="display:none; margin-top:16px;">
-                        <div class="section-collapsible-header" onclick="toggleAdminPanelSection()" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
-                            <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:8px; color:#fbbf24;">
-                                <svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="vertical-align:middle; overflow:visible; flex-shrink:0; filter:drop-shadow(0 0 4px rgba(245, 158, 11, 0.7));"><path d="M12 2.5L4 6v5.5c0 5 3.4 9.5 8 10.8 4.6-1.3 8-5.8 8-10.8V6l-8-3.5z" stroke="#f59e0b" stroke-width="1.8" stroke-linejoin="round" fill="rgba(245, 158, 11, 0.25)"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg> <span id="admin-panel-title-text">Verifiche AI & Gestione Admin</span>
-                            </div>
-                            <span class="collapsible-icon" id="admin-panel-toggle-icon">▲ Riduci</span>
-                        </div>
-                        <div id="admin-panel-collapsible-content" style="display:block; margin-top:14px;">
-                            <div id="admin-panel-body"></div>
-                        </div>
+                    <div class="bento-winrate-bar">
+                        <div class="bento-winrate-fill" id="bento-winrate-fill" style="width:0%;"></div>
                     </div>
+                    <span id="bento-winrate-label" style="font-size:0.78rem; color:var(--subtext); font-weight:600; margin-top:5px; display:block; text-align:right;">Win Rate: 0%</span>
                 </div>
 
-                <!-- Colonna Destra -->
-                <div class="profile-col">
-                    <!-- Invita Amici & Guadagna XP -->
-                    <div class="bento-card bento-share" id="share-section">
-                        <div class="share-header-left" style="display:flex; justify-content:space-between; align-items:center;">
-                            <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(244, 63, 94, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-gift-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fb7185"/><stop offset="50%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#e11d48"/></linearGradient></defs><polyline points="20 12 20 22 4 22 4 12" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.12)"/><rect x="2" y="7" width="20" height="5" rx="1.5" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(251, 113, 133, 0.22)"/><line x1="12" y1="22" x2="12" y2="7" stroke="url(#ai-gift-bento)" stroke-width="2"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.22)"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.22)"/></svg> <span>Invita Amici & Guadagna XP</span></div>
-                            <span class="share-bonus-badge">+3.000 XP</span>
-                        </div>
-                        <span class="collapsible-icon" id="share-toggle-icon" style="display:none;">▼ Espandi</span>
-                        <div id="share-collapsible-content" style="display:block; margin-top:10px;">
-                            <div id="share-section-body"></div>
-                        </div>
+                <!-- Tema Grafico & Sfondo Galaxy -->
+                <div class="bento-card bento-theme">
+                    <div class="bento-card-title" style="display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(168, 85, 247, 0.7)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-palette-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f43f5e"/><stop offset="45%" stop-color="#a855f7"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-5.5-4.5-9.8-10-9.8z" stroke="url(#ai-palette-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(168, 85, 247, 0.12)"/><circle cx="13.5" cy="6.5" r="1.3" fill="#38bdf8"/><circle cx="17.5" cy="10.5" r="1.3" fill="#f43f5e"/><circle cx="8.5" cy="7.5" r="1.3" fill="#facc15"/><circle cx="6.5" cy="12.5" r="1.3" fill="#34d399"/></svg> <span>Tema Grafico</span></div>
+                    <div class="bento-theme-swatches">
+                        <button type="button" class="bento-theme-chip active" id="theme-chip-default" onclick="changeTheme('default'); syncBentoThemeChips();">
+                            <span class="swatch" style="background:#38bdf8;"></span> Predefinito
+                        </button>
+                        <button type="button" class="bento-theme-chip" id="theme-chip-light" onclick="changeTheme('light'); syncBentoThemeChips();">
+                            <span class="swatch" style="background:#0284c7;"></span> Chiaro
+                        </button>
+                        <button type="button" class="bento-theme-chip" id="theme-chip-dark" onclick="changeTheme('dark'); syncBentoThemeChips();">
+                            <span class="swatch" style="background:#bb86fc;"></span> Scuro
+                        </button>
                     </div>
+                    <select id="themeSelect" style="display:none;" aria-hidden="true"><option value="default">Predefinito</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select>
+                    <div class="galaxy-toggle-card-row">
+                        <div class="galaxy-toggle-info">
+                            <span class="galaxy-toggle-star-badge" style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(168, 85, 247, 0.16)); border:1px solid rgba(56, 189, 248, 0.35); box-shadow:0 0 14px rgba(56, 189, 248, 0.25); flex-shrink:0;">
+                                <svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="margin:0; filter:drop-shadow(0 0 5px rgba(56, 189, 248, 0.85));">
+                                    <defs>
+                                        <linearGradient id="galaxy-sparkle-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#38bdf8"/>
+                                            <stop offset="50%" stop-color="#818cf8"/>
+                                            <stop offset="100%" stop-color="#c084fc"/>
+                                        </linearGradient>
+                                        <linearGradient id="galaxy-mini-sparkle" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#facc15"/>
+                                            <stop offset="100%" stop-color="#fb923c"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="M12 1.5 C12 7 7 12 1.5 12 C7 12 12 17 12 22.5 C12 17 17 12 22.5 12 C17 12 12 7 12 1.5 Z" fill="url(#galaxy-sparkle-grad)"/>
+                                    <path d="M19.5 2 C19.5 3.8 18 5 16.5 5 C18 5 19.5 6.2 19.5 8 C19.5 6.2 21 5 22.5 5 C21 5 19.5 3.8 19.5 2 Z" fill="url(#galaxy-mini-sparkle)"/>
+                                    <path d="M4.5 17.5 C4.5 18.8 3.5 19.5 2.5 19.5 C3.5 19.5 4.5 20.2 4.5 21.5 C4.5 20.2 5.5 19.5 6.5 19.5 C5.5 19.5 4.5 18.8 4.5 17.5 Z" fill="#38bdf8"/>
+                                </svg>
+                            </span>
+                            <div>
+                                <div class="galaxy-toggle-title">Sfondo Galaxy</div>
+                                <div class="galaxy-toggle-desc">Particelle stellari fluide (compatibile con tutti i temi)</div>
+                            </div>
+                        </div>
+                        <label class="galaxy-switch" title="Attiva/disattiva lo sfondo galattico animato">
+                            <input type="checkbox" id="galaxy-bg-toggle" onchange="toggleGalaxyBackground(this.checked)">
+                            <span class="galaxy-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
 
-                    <!-- Impostazioni Account & Privacy -->
-                    <div class="bento-card bento-settings" id="profile-settings-section">
-                        <div class="section-collapsible-header" onclick="toggleProfileSection()" style="display:flex; justify-content:space-between; align-items:center;">
-                            <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(56, 189, 248, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-settings-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#818cf8"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" stroke="url(#ai-settings-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56, 189, 248, 0.1)"/><circle cx="12" cy="12" r="3" stroke="url(#ai-settings-bento)" stroke-width="2" fill="rgba(129, 140, 248, 0.3)"/></svg> <span>Impostazioni Account & Privacy</span></div>
-                            <span class="collapsible-icon" id="profile-toggle-icon">▲ Riduci</span>
-                        </div>
-                        <div id="profile-collapsible-content" style="display:block; margin-top:12px;">
-                            <div id="profile-settings-body"></div>
-                        </div>
+            <!-- Composizione Corporea & BMI (Nascosta visivamente: gestita in Impostazioni Account & Privacy) -->
+            <div class="bento-card bento-body" style="display: none !important;" aria-hidden="true">
+                <div class="bento-card-title" style="display:flex; align-items:center; gap:8px;"><span>Composizione Corporea & BMI</span></div>
+                <div class="bento-body-inputs">
+                    <div class="bento-input-group">
+                        <label for="bento-body-weight">Peso (kg):</label>
+                        <input type="number" id="bento-body-weight" placeholder="es. 72" step="0.5" oninput="calculateBentoBMI()">
                     </div>
+                    <div class="bento-input-group">
+                        <label for="bento-body-height">Altezza (cm):</label>
+                        <input type="number" id="bento-body-height" placeholder="es. 178" step="1" oninput="calculateBentoBMI()">
+                    </div>
+                </div>
+                <div class="bento-bmi-display">
+                    <span class="bento-bmi-val" id="bento-bmi-val">--</span>
+                    <span class="bento-bmi-status" id="bento-bmi-status">Inserisci peso e altezza</span>
+                </div>
+                <button type="button" class="btn-auth-secondary" style="width:100%; margin-top:8px; font-size:0.82rem;" onclick="saveBentoBodyStats()">Salva Dati Corporei</button>
+            </div>
+
+            <!-- Riga 2: Invita Amici & Guadagna XP (Larghezza piena, ordinata e senza overflow) -->
+            <div class="bento-card bento-share" id="share-section">
+                <div class="share-header-left" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(244, 63, 94, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-gift-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fb7185"/><stop offset="50%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#e11d48"/></linearGradient></defs><polyline points="20 12 20 22 4 22 4 12" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.12)"/><rect x="2" y="7" width="20" height="5" rx="1.5" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(251, 113, 133, 0.22)"/><line x1="12" y1="22" x2="12" y2="7" stroke="url(#ai-gift-bento)" stroke-width="2"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.22)"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.22)"/></svg> <span>Invita Amici & Guadagna XP</span></div>
+                    <span class="share-bonus-badge">+3.000 XP</span>
+                </div>
+                <span class="collapsible-icon" id="share-toggle-icon" style="display:none;">▼ Espandi</span>
+                <div id="share-collapsible-content" style="display:block; margin-top:10px;">
+                    <div id="share-section-body"></div>
+                </div>
+            </div>
+
+            <!-- Riga 3: Impostazioni Account, Privacy & Sicurezza (Larghezza piena, divisa in sottosezioni ordinate) -->
+            <div class="bento-card bento-settings" id="profile-settings-section">
+                <div class="section-collapsible-header" onclick="toggleProfileSection()" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(56, 189, 248, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-settings-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#818cf8"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" stroke="url(#ai-settings-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56, 189, 248, 0.1)"/><circle cx="12" cy="12" r="3" stroke="url(#ai-settings-bento)" stroke-width="2" fill="rgba(129, 140, 248, 0.3)"/></svg> <span>Impostazioni Account & Privacy</span></div>
+                    <span class="collapsible-icon" id="profile-toggle-icon">▲ Riduci</span>
+                </div>
+                <div id="profile-collapsible-content" style="display:block; margin-top:12px;">
+                    <div id="profile-settings-body"></div>
+                </div>
+            </div>
+
+            <!-- Riga 4: Pannello Esclusivo SuperAdmin / Verifiche AI (Larghezza piena, design originale 100% intatto e mai deformato!) -->
+            <div class="bento-card bento-admin" id="admin-panel-section" style="display:none;">
+                <div class="section-collapsible-header" onclick="toggleAdminPanelSection()" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                    <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:8px; color:#fbbf24;">
+                        <svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="vertical-align:middle; overflow:visible; flex-shrink:0; filter:drop-shadow(0 0 4px rgba(245, 158, 11, 0.7));"><path d="M12 2.5L4 6v5.5c0 5 3.4 9.5 8 10.8 4.6-1.3 8-5.8 8-10.8V6l-8-3.5z" stroke="#f59e0b" stroke-width="1.8" stroke-linejoin="round" fill="rgba(245, 158, 11, 0.25)"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg> <span id="admin-panel-title-text">Verifiche AI & Gestione Admin</span>
+                    </div>
+                    <span class="collapsible-icon" id="admin-panel-toggle-icon">▲ Riduci</span>
+                </div>
+                <div id="admin-panel-collapsible-content" style="display:block; margin-top:14px;">
+                    <div id="admin-panel-body"></div>
                 </div>
             </div>
         </div>
@@ -15250,7 +15375,7 @@ function updateUI() {
                 id: 'live_presets',
                 icon: '⚡',
                 title: 'Sessione Live Guidata & Schede Salvate',
-                targetSelectors: ['.lw-preset-grid', '#btn-subtab-workouts-live'],
+                targetSelectors: ['.lw-header-banner', '.lw-preset-grid', '#btn-subtab-workouts-live'],
                 interactivePrompt: false,
                 lockTargetClick: true,
                 points: [
@@ -15445,16 +15570,31 @@ function updateUI() {
                 }
             },
             {
-                id: 'profile_finish',
+                id: 'profile_referral',
                 icon: '🎁',
-                title: 'Profilo, Invita 3 Amici (+9.000 XP) & Salva',
-                targetSelectors: ['#btn-replay-app-tour', '#profile-settings-section', 'button.bottom-nav-item[data-tab="profile"]'],
+                title: 'Invita 3 Amici & Guadagna +9.000 XP',
+                targetSelectors: ['#share-section', '#share-section-body'],
                 interactivePrompt: false,
                 lockTargetClick: true,
                 points: [
-                    '<strong>🎁 Invita fino a 3 Amici:</strong> condividi il tuo link personale per ottenere <strong>+3.000 XP</strong> per amico (fino a <strong>+9.000 XP</strong> max da dispositivi diversi).',
-                    '<strong>Notifiche, Temi & Privacy:</strong> gestisci tutto qui e ricordati sempre di premere <strong>💾 Salva Profilo</strong> dopo ogni modifica.',
-                    '<strong>📖 Rivedi quando vuoi:</strong> questo pulsante evidenziato ti permette di riavviare la guida interattiva in qualsiasi momento!'
+                    '<strong>🎁 Bonus Inviti (evidenziato qui!):</strong> condividi il tuo link personale con un massimo di <strong>3 amici</strong> (da dispositivi diversi) per ricevere <strong>+3.000 XP</strong> per ciascuno (fino a <strong>+9.000 XP</strong>)!',
+                    'Qui sotto puoi controllare in tempo reale quanti amici hanno aperto il link (<strong>x/3</strong>) e il loro stato.'
+                ],
+                navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('profile');
+                }
+            },
+            {
+                id: 'profile_save_finish',
+                icon: '💾',
+                title: 'Impostazioni, Salva Profilo & Guida',
+                targetSelectors: ['#btn-save-profile-settings', '#profile-save-reminder', '#profile-settings-section'],
+                interactivePrompt: false,
+                lockTargetClick: true,
+                points: [
+                    '<strong>Notifiche, Privacy, BMI & Password:</strong> gestisci tutto in questa sezione e ricordati sempre di premere <strong>💾 Salva Profilo</strong> (evidenziato qui!) dopo ogni modifica.',
+                    '<strong>📖 Rivedi quando vuoi:</strong> proprio accanto al pulsante Salva trovi <strong>Apri Guida Completa dell’App</strong> per riavviare questo tour in qualsiasi momento!'
                 ],
                 navigate: () => {
                     closeAllTourModals();
@@ -15579,6 +15719,53 @@ function updateUI() {
             return null;
         }
 
+        function getTourViewportSize() {
+            const docW = (typeof document !== 'undefined' && document.documentElement && document.documentElement.clientWidth) ? document.documentElement.clientWidth : 0;
+            const winW = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 390;
+            const vvW = (typeof window !== 'undefined' && window.visualViewport && window.visualViewport.width) ? Math.round(window.visualViewport.width) : 0;
+            const vw = Math.max(280, Math.min(winW || 390, docW || winW || 390, vvW || winW || 390));
+
+            const vvH = (typeof window !== 'undefined' && window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : 0;
+            const winH = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 720;
+            const vh = Math.max(420, vvH || winH);
+            return { vw, vh };
+        }
+
+        function scrollTargetForTour(target, step) {
+            if (!target) return;
+            const isFixedOrTreeOrModal = !!(target.closest && (
+                target.closest('.bottom-nav-bar') ||
+                target.closest('#skill-tree-viewport') ||
+                target.closest('.modal-overlay')
+            ));
+            if (isFixedOrTreeOrModal) return;
+
+            const drawer = target.closest ? target.closest('#skill-detail-drawer') : null;
+            if (drawer) {
+                try {
+                    const targetTopInDrawer = target.offsetTop || 0;
+                    drawer.scrollTop = Math.max(0, targetTopInDrawer - 48);
+                } catch (e) {}
+                return;
+            }
+
+            try {
+                const { vh } = getTourViewportSize();
+                const rect = target.getBoundingClientRect();
+                const targetAbsTop = rect.top + (window.scrollY || window.pageYOffset || 0);
+                // Posiziona l'elemento nel terzo superiore così resta ampio spazio pulito sotto per la vignetta anche su telefono!
+                const desiredTop = (rect.height > vh * 0.25) ? Math.round(vh * 0.12) : Math.round(vh * 0.2);
+                const needsScroll = (rect.top < 14) || (rect.bottom > vh - 110) || (rect.top > vh * 0.52);
+                if (needsScroll && typeof window.scrollTo === 'function') {
+                    window.scrollTo({ top: Math.max(0, Math.round(targetAbsTop - desiredTop)), behavior: 'auto' });
+                }
+            } catch (e) {
+                if (typeof target.scrollIntoView === 'function') {
+                    try { target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (e2) {}
+                }
+            }
+        }
+
         function positionAppTourElements(step) {
             const ring = document.getElementById('app-tour-spotlight-ring');
             const fallback = document.getElementById('app-tour-backdrop-fallback');
@@ -15587,8 +15774,7 @@ function updateUI() {
             const pointer = document.getElementById('app-tour-pointer-badge');
             if (!vignette) return;
 
-            const vw = window.innerWidth || 390;
-            const vh = window.innerHeight || 760;
+            const { vw, vh } = getTourViewportSize();
             const target = activeTourTargetEl || findVisibleTourTarget(step.targetSelectors);
 
             if (!target) {
@@ -15597,19 +15783,32 @@ function updateUI() {
                 if (arrow) arrow.style.display = 'none';
                 if (pointer) pointer.style.display = 'none';
                 if (fallback) fallback.style.display = 'block';
-                const cardW = Math.min(390, vw - 24);
-                vignette.style.left = Math.max(12, Math.round((vw - cardW) / 2)) + 'px';
-                vignette.style.top = Math.max(24, Math.round((vh - Math.min(vignette.offsetHeight || 280, vh - 80)) / 2)) + 'px';
+                const cardW = Math.min(372, vw - 20);
+                const cardH = Math.min(vignette.offsetHeight || 220, vh - 40);
+                vignette.style.left = Math.max(10, Math.round((vw - cardW) / 2)) + 'px';
+                vignette.style.top = Math.max(16, Math.round((vh - cardH) / 2)) + 'px';
                 return;
             }
 
             if (fallback) fallback.style.display = 'none';
             const rect = target.getBoundingClientRect();
-            const pad = 6;
-            const rLeft = Math.max(2, Math.round(rect.left - pad));
-            const rTop = Math.max(2, Math.round(rect.top - pad));
-            const rW = Math.min(vw - 4, Math.round(rect.width + pad * 2));
-            const rH = Math.min(vh - 4, Math.round(rect.height + pad * 2));
+            const pad = vw <= 640 ? 4 : 6;
+            const rectRight = (typeof rect.right === 'number') ? rect.right : (rect.left + rect.width);
+            const rectBottom = (typeof rect.bottom === 'number') ? rect.bottom : (rect.top + rect.height);
+
+            // Clampa sempre il riquadro spotlight dentro il viewport reale (mai fuori schermo su mobile!)
+            const rLeft = Math.max(4, Math.min(vw - 24, Math.round(rect.left - pad)));
+            const rTop = Math.max(4, Math.min(vh - 24, Math.round(rect.top - pad)));
+            const maxRRight = Math.min(vw - 4, Math.max(rLeft + 20, Math.round(rectRight + pad)));
+            let maxRBottom = Math.min(vh - 4, Math.max(rTop + 20, Math.round(rectBottom + pad)));
+
+            // Se una card informativa (non interattiva) è altissima su un telefono piccolo, limita la finestra spotlight al 44% dello schermo così la vignetta non ci finisce mai sopra!
+            if (!step.interactivePrompt && (maxRBottom - rTop) > Math.round(vh * 0.46)) {
+                maxRBottom = Math.min(vh - 4, rTop + Math.round(vh * 0.44));
+            }
+
+            const rW = Math.max(20, maxRRight - rLeft);
+            const rH = Math.max(20, maxRBottom - rTop);
 
             // Blocca TUTTI i clic fuori dallo spotlight (e anche dentro lo spotlight se lockTargetClick è attivo)
             positionTourClickShields(rLeft, rTop, rW, rH, vw, vh, !!step.lockTargetClick);
@@ -15623,27 +15822,35 @@ function updateUI() {
             }
 
             const targetCenterX = rLeft + rW / 2;
-            const spaceAbove = rTop;
-            const spaceBelow = vh - (rTop + rH);
+            const spaceAbove = rTop - 10;
+            const spaceBelow = (vh - (rTop + rH)) - 10;
             const cardRect = vignette.getBoundingClientRect();
-            const cardW = cardRect.width || Math.min(390, vw - 24);
-            const cardH = cardRect.height || 235;
+            const cardW = Math.min(vw - 20, cardRect.width || Math.min(372, vw - 20));
+            const cardH = Math.min(vh - 24, vignette.offsetHeight || cardRect.height || 205);
 
             const hasPointer = !!(step.interactivePrompt && step.pointerLabel);
-            const placeAbove = (spaceAbove > spaceBelow && spaceAbove > 170) || (rTop > vh * 0.62);
-            const gap = hasPointer ? 48 : 16;
+            const pointerH = 26;
+            const fullGap = hasPointer ? 42 : 14;
+            const compactGap = hasPointer ? 34 : 10;
+
+            let placeAbove = (spaceAbove >= spaceBelow && spaceAbove >= cardH + compactGap) || (rTop > vh * 0.56);
+            if (placeAbove && spaceAbove < cardH + compactGap && spaceBelow > spaceAbove) {
+                placeAbove = false;
+            }
+            const availSpace = placeAbove ? spaceAbove : spaceBelow;
+            const gap = (availSpace >= cardH + fullGap) ? fullGap : compactGap;
 
             let vLeft = Math.round(targetCenterX - cardW / 2);
-            vLeft = Math.max(12, Math.min(vw - cardW - 12, vLeft));
+            vLeft = Math.max(10, Math.min(vw - cardW - 10, vLeft));
 
             let vTop;
             if (placeAbove) {
                 vTop = Math.round(rTop - cardH - gap);
-                if (vTop < 12) vTop = 12;
+                if (vTop < 8) vTop = 8;
             } else {
                 vTop = Math.round(rTop + rH + gap);
-                if (vTop + cardH > vh - 12) {
-                    vTop = Math.max(12, vh - cardH - 12);
+                if (vTop + cardH > vh - 8) {
+                    vTop = Math.max(8, vh - cardH - 8);
                 }
             }
 
@@ -15656,7 +15863,7 @@ function updateUI() {
                 if (overlapsVertically) {
                     arrow.style.display = 'none';
                 } else {
-                    const clampedArrowX = Math.max(vLeft + 20, Math.min(vLeft + cardW - 34, Math.round(targetCenterX - 7)));
+                    const clampedArrowX = Math.max(vLeft + 18, Math.min(vLeft + cardW - 32, Math.round(targetCenterX - 7)));
                     arrow.style.display = 'block';
                     arrow.style.left = clampedArrowX + 'px';
                     if (placeAbove) {
@@ -15675,7 +15882,16 @@ function updateUI() {
                     pointer.style.display = 'block';
                     const pX = Math.max(66, Math.min(vw - 66, Math.round(targetCenterX)));
                     pointer.style.left = pX + 'px';
-                    pointer.style.top = placeAbove ? Math.max(8, rTop - 32) + 'px' : Math.min(vh - 34, rTop + rH + 8) + 'px';
+                    let pTop = placeAbove
+                        ? Math.max(6, rTop - pointerH - 4)
+                        : Math.min(vh - pointerH - 6, rTop + rH + 5);
+                    // Evita sovrapposizione con la vignetta anche su schermi molto bassi
+                    if (placeAbove && pTop < vTop + cardH + 2) {
+                        pTop = Math.max(6, rTop - Math.round(pointerH * 0.72));
+                    } else if (!placeAbove && pTop + pointerH > vTop - 2) {
+                        pTop = Math.min(vh - pointerH - 6, rTop + rH - Math.round(pointerH * 0.35));
+                    }
+                    pointer.style.top = pTop + 'px';
                 } else {
                     pointer.style.display = 'none';
                 }
@@ -15742,10 +15958,7 @@ function updateUI() {
                 const target = findVisibleTourTarget(step.targetSelectors);
                 if (target) {
                     activeTourTargetEl = target;
-                    const isFixedOrCanvas = !!(target.closest && (target.closest('.bottom-nav-bar') || target.closest('#skill-tree-viewport')));
-                    if (!isFixedOrCanvas && typeof target.scrollIntoView === 'function') {
-                        try { target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (e) {}
-                    }
+                    scrollTargetForTour(target, step);
                     target.classList.add('tour-elevated-target');
 
                     if (step.interactivePrompt && !activeTourClickCleanup) {
@@ -15785,6 +15998,10 @@ function updateUI() {
                 };
                 window.addEventListener('resize', onReposition, { passive: true });
                 window.addEventListener('scroll', onReposition, { passive: true });
+                if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+                    window.visualViewport.addEventListener('resize', onReposition, { passive: true });
+                    window.visualViewport.addEventListener('scroll', onReposition, { passive: true });
+                }
             }
         }
 
@@ -17294,52 +17511,62 @@ function updateUI() {
             `;
 
             container.innerHTML = `
-                ${nicknameSettingsBoxHtml}
-                <div class="profile-settings-grid">
-                    <div class="auth-form-group">
-                        <label>${window.APP_ICONS ? window.APP_ICONS.ruler : '📏'} Altezza in cm (facoltativa, 120-220)</label>
-                        <input type="number" id="profile-height-input" min="120" max="220" placeholder="es. 175" value="${height}">
+                <div class="profile-settings-subsection">
+                    <div class="profile-settings-subhead">👤 Identità & Dati Corporei</div>
+                    ${nicknameSettingsBoxHtml}
+                    <div class="profile-settings-grid">
+                        <div class="auth-form-group" style="margin-bottom:0;">
+                            <label>${window.APP_ICONS ? window.APP_ICONS.ruler : '📏'} Altezza in cm (120-220)</label>
+                            <input type="number" id="profile-height-input" min="120" max="220" placeholder="es. 175" value="${height}">
+                        </div>
+                        <div class="auth-form-group" style="margin-bottom:0;">
+                            <label>${window.APP_ICONS ? window.APP_ICONS.scale : '⚖️'} Peso in kg (40-140)</label>
+                            <input type="number" id="profile-weight-input" min="40" max="140" placeholder="es. 70" value="${weight}">
+                        </div>
                     </div>
-                    <div class="auth-form-group">
-                        <label>${window.APP_ICONS ? window.APP_ICONS.scale : '⚖️'} Peso in kg (facoltativo, 40-140)</label>
-                        <input type="number" id="profile-weight-input" min="40" max="140" placeholder="es. 70" value="${weight}">
-                    </div>
+                    <div id="bmi-display-box"></div>
                 </div>
-                <div id="bmi-display-box"></div>
-                <div class="privacy-toggle-row">
-                    <label class="switch">
-                        <input type="checkbox" id="profile-public-toggle" ${isPublic ? 'checked' : ''} onchange="onPrivacyToggleChange()">
-                        <span class="slider"></span>
-                    </label>
-                    <span id="privacy-toggle-label" style="font-size: 0.85rem; font-weight: 600; display:inline-flex; align-items:center; gap:6px;">${isPublic ? (window.APP_ICONS ? window.APP_ICONS.globe : '🌐') + ' <span style="color:#38bdf8; font-weight:700;">Profilo Pubblico</span>' : (window.APP_ICONS ? window.APP_ICONS.lock : '🔒') + ' <span style="color:#f59e0b; font-weight:700;">Profilo Privato</span>'}</span>
-                </div>
-                <p style="font-size: 0.75rem; color: var(--subtext); margin-top: 6px;">Se il profilo è pubblico, gli altri utenti potranno vedere le skill sbloccate, l'altezza e il peso cliccando sul tuo nome in classifica. Se è privato, nessuno potrà vederli.</p>
-                <div class="privacy-toggle-row" style="${pushRowStyle}">
-                    <div style="display:flex; align-items:center; gap: 8px;">
-                        <label class="switch" style="${isUnsupportedIOS ? 'cursor: not-allowed;' : ''}">
-                            <input type="checkbox" id="profile-push-toggle" ${isToggleActive ? 'checked' : ''} ${isUnsupportedIOS ? 'disabled' : ''} onchange="togglePushNotifications()">
-                            <span class="slider" style="${isUnsupportedIOS ? 'cursor: not-allowed;' : ''}"></span>
+
+                <div class="profile-settings-subsection">
+                    <div class="profile-settings-subhead">🔔 Privacy & Notifiche</div>
+                    <div class="privacy-toggle-row">
+                        <label class="switch">
+                            <input type="checkbox" id="profile-public-toggle" ${isPublic ? 'checked' : ''} onchange="onPrivacyToggleChange()">
+                            <span class="slider"></span>
                         </label>
-                        <span id="push-toggle-label" style="font-size: 0.85rem; font-weight: 600; display:inline-flex; align-items:center; gap:6px;">${isToggleActive ? (window.APP_ICONS ? window.APP_ICONS.bell : '🔔') + ' Notifiche Telefono: Attive' : (window.APP_ICONS ? window.APP_ICONS.bellOff : '🔕') + ' Notifiche Telefono: Disattivate'}</span>
+                        <span id="privacy-toggle-label" style="font-size: 0.85rem; font-weight: 600; display:inline-flex; align-items:center; gap:6px;">${isPublic ? (window.APP_ICONS ? window.APP_ICONS.globe : '🌐') + ' <span style="color:#38bdf8; font-weight:700;">Profilo Pubblico</span>' : (window.APP_ICONS ? window.APP_ICONS.lock : '🔒') + ' <span style="color:#f59e0b; font-weight:700;">Profilo Privato</span>'}</span>
                     </div>
+                    <p style="font-size: 0.75rem; color: var(--subtext); margin-top: 6px; margin-bottom: 0;">Se il profilo è pubblico, gli altri utenti potranno vedere le skill sbloccate, l'altezza e il peso cliccando sul tuo nome in classifica. Se è privato, nessuno potrà vederli.</p>
+                    <div class="privacy-toggle-row" style="${pushRowStyle}">
+                        <div style="display:flex; align-items:center; gap: 8px;">
+                            <label class="switch" style="${isUnsupportedIOS ? 'cursor: not-allowed;' : ''}">
+                                <input type="checkbox" id="profile-push-toggle" ${isToggleActive ? 'checked' : ''} ${isUnsupportedIOS ? 'disabled' : ''} onchange="togglePushNotifications()">
+                                <span class="slider" style="${isUnsupportedIOS ? 'cursor: not-allowed;' : ''}"></span>
+                            </label>
+                            <span id="push-toggle-label" style="font-size: 0.85rem; font-weight: 600; display:inline-flex; align-items:center; gap:6px;">${isToggleActive ? (window.APP_ICONS ? window.APP_ICONS.bell : '🔔') + ' Notifiche Telefono: Attive' : (window.APP_ICONS ? window.APP_ICONS.bellOff : '🔕') + ' Notifiche Telefono: Disattivate'}</span>
+                        </div>
+                    </div>
+                    ${isUnsupportedIOS ? `
+                    <p style="font-size: 0.76rem; color: #f59e0b; margin-top: 6px; margin-bottom: 0; font-weight: 600; display: flex; align-items: center; gap: 5px;">
+                        ⚠️ Funzione notifiche supportata per iOS 16.4 o più recente
+                    </p>
+                    ` : `
+                    <p style="font-size: 0.75rem; color: var(--subtext); margin-top: 4px; margin-bottom: 0;">Ricevi notifiche sul tuo telefono per chat privata, pubblica, sfide, sondaggi e inattività.</p>
+                    `}
+                    <p id="push-diagnostic-info" style="font-size: 0.76rem; color: var(--accent); margin-top: 6px; margin-bottom: 0; font-weight: 600;">${isUnsupportedIOS ? '' : getPushDiagnosticInfo()}</p>
                 </div>
-                ${isUnsupportedIOS ? `
-                <p style="font-size: 0.76rem; color: #f59e0b; margin-top: 6px; font-weight: 600; display: flex; align-items: center; gap: 5px;">
-                    ⚠️ Funzione notifiche supportata per iOS 16.4 o più recente
-                </p>
-                ` : `
-                <p style="font-size: 0.75rem; color: var(--subtext); margin-top: 4px;">Ricevi notifiche sul tuo telefono per chat privata, pubblica, sfide, sondaggi e inattività.</p>
-                `}
-                <p id="push-diagnostic-info" style="font-size: 0.76rem; color: var(--accent); margin-top: 4px; font-weight: 600;">${isUnsupportedIOS ? '' : getPushDiagnosticInfo()}</p>
-                <div id="profile-save-reminder" style="margin-top: 8px; margin-bottom: 4px; padding: 8px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.42); color: #fbbf24; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; gap: 7px; line-height: 1.35; transition: all 0.2s ease;">
+
+                <div id="profile-save-reminder" style="margin-top: 2px; margin-bottom: 6px; padding: 9px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.42); color: #fbbf24; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; gap: 7px; line-height: 1.35; transition: all 0.2s ease;">
                     <span style="flex-shrink:0;">💡</span>
                     <span>Ricordati di premere su <strong>'Salva Profilo'</strong> per salvare le modifiche!</span>
                 </div>
-                <p class="auth-error" id="profile-settings-error" style="min-height: 16px; margin-top: 4px;"></p>
-                <button class="btn-confirm" id="btn-save-profile-settings" style="width: 100%; margin-top: 4px;" onclick="saveProfileSettings()">💾 Salva Profilo</button>
-                <button type="button" class="btn-auth-secondary" id="btn-replay-app-tour" onclick="startAppOnboardingTour(0)" style="width: 100%; margin-top: 10px; padding: 9px 14px; font-size: 0.84rem; font-weight: 800; border-radius: 10px; border-color: rgba(56, 189, 248, 0.45); color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 7px;">
-                    📖 Apri Guida Completa dell'App
-                </button>
+                <p class="auth-error" id="profile-settings-error" style="min-height: 16px; margin: 2px 0 4px 0;"></p>
+                <div class="profile-settings-actions-row">
+                    <button class="btn-confirm" id="btn-save-profile-settings" style="width: 100%; padding: 11px 14px; font-weight: 800; border-radius: 10px;" onclick="saveProfileSettings()">💾 Salva Profilo</button>
+                    <button type="button" class="btn-auth-secondary" id="btn-replay-app-tour" onclick="startAppOnboardingTour(0)" style="width: 100%; padding: 11px 14px; font-size: 0.84rem; font-weight: 800; border-radius: 10px; border-color: rgba(56, 189, 248, 0.45); color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 7px;">
+                        📖 Apri Guida Completa dell'App
+                    </button>
+                </div>
 
                 ${passwordBoxHtml}
             `;
@@ -25178,7 +25405,7 @@ function getCalisthenicsExpertResponse(query) {
                         <div style="margin-top: 14px;">
                             <label style="font-size: 0.8rem; font-weight: 600; color: var(--subtext); display: block; margin-bottom: 4px;">Il tuo link di invito personale (${MAX_REFERRAL_INVITES - referralsCount} ${MAX_REFERRAL_INVITES - referralsCount === 1 ? 'invito rimanente' : 'inviti rimanenti'}):</label>
                             <div class="share-link-container">
-                                <div class="share-link-input" id="share-link-field" role="textbox" aria-readonly="true" onclick="copyShareInviteLink()" title="Tocca per copiare il tuo link di invito" style="cursor:pointer; user-select:all; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(shareUrl)}</div>
+                                <div class="share-link-input" id="share-link-field" role="textbox" aria-readonly="true" onclick="copyShareInviteLink()" title="Tocca per copiare il tuo link di invito" style="cursor:pointer; display:block; width:100%; min-width:0; max-width:100%; box-sizing:border-box; user-select:all; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(shareUrl)}</div>
                                 <div class="share-link-actions">
                                     <button class="btn-confirm" onclick="copyShareInviteLink()" style="display: flex; align-items: center; gap: 5px; white-space: nowrap; padding: 8px 14px;">
                                         ${window.APP_ICONS ? window.APP_ICONS.clipboard : '📋'} Copia Link
