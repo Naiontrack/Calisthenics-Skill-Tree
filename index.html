@@ -8715,6 +8715,438 @@
             flex-shrink: 0;
         }
 
+        /* =========================================================================
+           PROFILE HUB: BIG CATEGORY BUTTONS & FOCUSED SUBPANELS (MOBILE & DESKTOP)
+           ========================================================================= */
+        .profile-hub-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 12px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .profile-hub-btn {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            width: 100%;
+            min-height: 74px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: var(--card-bg);
+            border: 1.5px solid var(--line-color);
+            box-shadow: var(--card-shadow);
+            color: var(--text);
+            text-align: left;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+            min-width: 0;
+        }
+        .profile-hub-btn:hover {
+            border-color: rgba(56, 189, 248, 0.55);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+        }
+        .profile-hub-btn:active {
+            transform: scale(0.985);
+        }
+        .profile-hub-btn-admin {
+            grid-column: 1 / -1;
+            border-color: rgba(245, 158, 11, 0.52) !important;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(30, 41, 59, 0.72)) !important;
+        }
+        body.theme-light .profile-hub-btn-admin {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(255, 255, 255, 0.96)) !important;
+        }
+        .profile-hub-btn-share {
+            border-color: rgba(244, 63, 94, 0.42);
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.08), var(--card-bg));
+        }
+        .profile-hub-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1.35rem;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+        }
+        .profile-hub-icon.icon-duels { background: rgba(249, 115, 22, 0.14); border-color: rgba(249, 115, 22, 0.35); }
+        .profile-hub-icon.icon-theme { background: rgba(168, 85, 247, 0.14); border-color: rgba(168, 85, 247, 0.35); }
+        .profile-hub-icon.icon-share { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.38); }
+        .profile-hub-icon.icon-identity { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.35); }
+        .profile-hub-icon.icon-privacy { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
+        .profile-hub-icon.icon-security { background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.38); }
+        .profile-hub-icon.icon-admin { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.45); }
+        .profile-hub-meta {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .profile-hub-title-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .profile-hub-title {
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.25;
+        }
+        .profile-hub-pill {
+            font-size: 0.66rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(244, 63, 94, 0.18);
+            border: 1px solid rgba(244, 63, 94, 0.45);
+            color: #fb7185;
+            white-space: nowrap;
+        }
+        .profile-hub-sub {
+            font-size: 0.76rem;
+            color: var(--subtext);
+            line-height: 1.3;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .profile-hub-chevron {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--subtext);
+            flex-shrink: 0;
+            line-height: 1;
+            opacity: 0.75;
+        }
+        .profile-hub-back-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+        .profile-hub-back-bar.active {
+            display: flex;
+        }
+        .profile-hub-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .profile-hub-active-label {
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: var(--text);
+            text-align: right;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .profile-hub-panel {
+            display: none;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        .profile-hub-panel.active {
+            display: block;
+            animation: tabFadeIn 0.2s ease-out forwards;
+        }
+
+        /* =========================================================================
+           COLLAPSIBLE SKILL TREE LEGEND ON MOBILE
+           ========================================================================= */
+        .tree-legend-mobile-toggle {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 2px 2px;
+            cursor: pointer;
+        }
+        .tree-legend-mobile-badge {
+            display: none;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: var(--accent);
+            color: #ffffff;
+            font-size: 0.64rem;
+            font-weight: 900;
+        }
+        .tree-legend-rows-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        /* =========================================================================
+           AUTHORITATIVE MOBILE-FIRST ERGONOMICS & CENTERING (<= 680px)
+           ========================================================================= */
+        @media (max-width: 680px) {
+            .m-hide {
+                display: none !important;
+            }
+            body {
+                padding-left: 10px !important;
+                padding-right: 10px !important;
+            }
+            .main-tab-view {
+                padding-top: 8px !important;
+                padding-bottom: calc(96px + max(14px, env(safe-area-inset-bottom, 14px))) !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .tab-header-banner {
+                padding: 11px 12px !important;
+                margin: 0 auto 10px auto !important;
+                border-radius: 14px !important;
+                width: 100% !important;
+            }
+            .tab-header-banner h2 {
+                font-size: 1.04rem !important;
+                line-height: 1.25 !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 6px !important;
+                flex-wrap: wrap !important;
+            }
+            .tab-header-banner h2 .ui-svg-icon {
+                margin-right: 0 !important;
+                width: 20px !important;
+                height: 20px !important;
+            }
+            .tab-header-banner p {
+                font-size: 0.75rem !important;
+                margin-top: 4px !important;
+                line-height: 1.35 !important;
+            }
+
+            /* Subtabs 100% centrati e MAI tagliati ai lati su schermo piccolo! */
+            .workouts-subtabs-nav {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                margin: 0 auto 10px auto !important;
+                width: 100% !important;
+            }
+            .workouts-subtab-btn {
+                width: 100% !important;
+                justify-content: center !important;
+                padding: 9px 6px !important;
+                font-size: 0.78rem !important;
+                gap: 4px !important;
+                box-sizing: border-box !important;
+            }
+            .workouts-subtab-btn .ui-svg-icon {
+                margin-right: 0 !important;
+                width: 15px !important;
+                height: 15px !important;
+                flex-shrink: 0 !important;
+            }
+            .arena-subtabs-nav {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                margin: 0 auto 10px auto !important;
+                width: 100% !important;
+            }
+            .arena-subtab-btn {
+                width: 100% !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 5px !important;
+                padding: 9px 8px !important;
+                font-size: 0.78rem !important;
+                box-sizing: border-box !important;
+            }
+            #tab-view-chat .chat-tabs {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            #tab-view-chat .chat-tab-btn {
+                width: 100% !important;
+                justify-content: center !important;
+                padding: 8px 6px !important;
+                font-size: 0.76rem !important;
+            }
+
+            /* Albero RPG controlli centrati + legenda compatta collassabile */
+            .tree-view-header-controls {
+                width: 100% !important;
+                max-width: 100% !important;
+                gap: 8px !important;
+                margin: 0 auto 10px auto !important;
+                box-sizing: border-box !important;
+            }
+            .tree-view-toggle-bar {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 6px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .tree-view-toggle-btn {
+                width: 100% !important;
+                justify-content: center !important;
+                padding: 9px 8px !important;
+                font-size: 0.8rem !important;
+            }
+            .skill-search-wrapper,
+            .skill-search-box {
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .skill-tree-viewport {
+                height: calc(100dvh - 245px) !important;
+                min-height: 430px !important;
+            }
+            .tree-legend-hud {
+                top: 8px !important;
+                left: 8px !important;
+                max-width: calc(100% - 16px) !important;
+                padding: 5px 9px !important;
+            }
+            .tree-legend-mobile-toggle {
+                display: flex !important;
+            }
+            .tree-legend-hud.legend-mobile-collapsed .tree-legend-rows-wrap,
+            .tree-legend-hud.legend-mobile-collapsed .tree-legend-filter-status {
+                display: none !important;
+            }
+            .tree-legend-hud.legend-mobile-collapsed {
+                max-width: fit-content !important;
+                border-radius: 999px !important;
+                padding: 5px 11px !important;
+            }
+            .tree-legend-hud:not(.legend-mobile-collapsed) .tree-legend-rows-wrap {
+                margin-top: 6px;
+                padding-top: 6px;
+                border-top: 1px solid rgba(148, 163, 184, 0.22);
+            }
+
+            /* Allenamento Live ergonomico su telefono */
+            .live-workout-studio {
+                padding: 12px !important;
+                border-radius: 15px !important;
+            }
+            .lw-header-banner {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 8px !important;
+                padding-bottom: 10px !important;
+                margin-bottom: 10px !important;
+            }
+            .lw-preset-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 7px !important;
+            }
+            .lw-preset-card {
+                padding: 9px 9px !important;
+                border-radius: 12px !important;
+            }
+            .lw-preset-title {
+                font-size: 0.78rem !important;
+                line-height: 1.2 !important;
+            }
+            .lw-preset-desc {
+                font-size: 0.67rem !important;
+                line-height: 1.25 !important;
+            }
+            .lw-preset-xp-pill {
+                font-size: 0.61rem !important;
+                padding: 2px 6px !important;
+            }
+            .lw-quota-strip {
+                padding: 8px 10px !important;
+                font-size: 0.72rem !important;
+                justify-content: center !important;
+                text-align: center !important;
+            }
+
+            /* Profile Hero & Hub pulsanti grandi comodissimi per il pollice */
+            .bento-hero {
+                padding: 14px !important;
+                text-align: left !important;
+            }
+            .bento-hero-top-row {
+                justify-content: flex-start !important;
+            }
+            .bento-rank-tag {
+                font-size: 0.68rem !important;
+                padding: 4px 10px 4px 6px !important;
+                max-width: 100% !important;
+            }
+            .bento-rank-tag-logo {
+                width: 24px !important;
+                height: 24px !important;
+            }
+            .profile-hub-grid {
+                grid-template-columns: minmax(0, 1fr) !important;
+                gap: 10px !important;
+            }
+            .profile-hub-btn {
+                min-height: 68px !important;
+                padding: 13px 14px !important;
+                border-radius: 15px !important;
+            }
+            .profile-hub-icon {
+                width: 42px !important;
+                height: 42px !important;
+                font-size: 1.25rem !important;
+            }
+            .profile-hub-title {
+                font-size: 0.9rem !important;
+            }
+            .profile-hub-sub {
+                font-size: 0.73rem !important;
+            }
+            .workouts-section-header,
+            .arena-card-box-header {
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+            }
+        }
+
     </style>
 <body>
     <!-- Sfondo Dinamico Galaxy con particelle stellari fluide -->
@@ -9066,20 +9498,26 @@
                     <button type="button" id="tree-fullscreen-search-next" class="tree-fs-search-btn" onclick="focusNextMatchedSkillInTree()" title="Vai al prossimo risultato">↓</button>
                     <button type="button" id="tree-fullscreen-search-clear" class="tree-fs-search-btn" onclick="clearSkillSearch()" title="Cancella ricerca">✕</button>
                 </div>
-                <div class="tree-legend-hud" id="tree-legend-hud" aria-label="Legenda e filtri albero skill" onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();" onwheel="event.stopPropagation();">
-                    <div class="tree-legend-row">
-                        <span class="tree-legend-row-title">Stato:</span>
-                        <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="state" data-filter-val="locked" onclick="toggleTreeLegendFilter('state','locked')" title="Filtra skill bloccate"><span class="legend-badge-lock">🔒</span> Bloccata</button>
-                        <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="state" data-filter-val="available" onclick="toggleTreeLegendFilter('state','available')" title="Filtra skill sbloccabili ora"><span class="legend-badge-open"></span> Sbloccabile</button>
-                        <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="state" data-filter-val="unlocked" onclick="toggleTreeLegendFilter('state','unlocked')" title="Filtra skill già sbloccate"><span class="legend-badge-check">✓</span> Sbloccata</button>
-                    </div>
-                    <div class="tree-legend-row">
-                        <span class="tree-legend-row-title">Difficoltà:</span>
-                        <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="semplice" onclick="toggleTreeLegendFilter('rarity','semplice')" title="Filtra difficoltà Semplice"><span class="legend-ring semplice"></span> Semplice</button>
-                        <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="normale" onclick="toggleTreeLegendFilter('rarity','normale')" title="Filtra difficoltà Normale"><span class="legend-ring normale"></span> Normale</button>
-                        <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="difficile" onclick="toggleTreeLegendFilter('rarity','difficile')" title="Filtra difficoltà Difficile"><span class="legend-ring difficile"></span> Difficile</button>
-                        <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="molto_difficile" onclick="toggleTreeLegendFilter('rarity','molto_difficile')" title="Filtra difficoltà Molto Difficile"><span class="legend-ring molto-difficile"></span> Molto Diff.</button>
-                        <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="elite" onclick="toggleTreeLegendFilter('rarity','elite')" title="Filtra difficoltà Elite"><span class="legend-ring elite"></span> Elite</button>
+                <div class="tree-legend-hud legend-mobile-collapsed" id="tree-legend-hud" aria-label="Legenda e filtri albero skill" onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();" onwheel="event.stopPropagation();">
+                    <button type="button" class="tree-legend-mobile-toggle" id="tree-legend-mobile-toggle" onclick="toggleTreeLegendMobileCollapse()" aria-expanded="false">
+                        <span style="display:inline-flex; align-items:center; gap:6px;">🎯 <span>Legenda & Filtri</span> <span class="tree-legend-mobile-badge" id="tree-legend-mobile-badge"></span></span>
+                        <span id="tree-legend-mobile-caret" style="font-size:0.85rem;">▾</span>
+                    </button>
+                    <div class="tree-legend-rows-wrap" id="tree-legend-rows-wrap">
+                        <div class="tree-legend-row">
+                            <span class="tree-legend-row-title">Stato:</span>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="state" data-filter-val="locked" onclick="toggleTreeLegendFilter('state','locked')" title="Filtra skill bloccate"><span class="legend-badge-lock">🔒</span> Bloccata</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="state" data-filter-val="available" onclick="toggleTreeLegendFilter('state','available')" title="Filtra skill sbloccabili ora"><span class="legend-badge-open"></span> Sbloccabile</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="state" data-filter-val="unlocked" onclick="toggleTreeLegendFilter('state','unlocked')" title="Filtra skill già sbloccate"><span class="legend-badge-check">✓</span> Sbloccata</button>
+                        </div>
+                        <div class="tree-legend-row">
+                            <span class="tree-legend-row-title">Difficoltà:</span>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="semplice" onclick="toggleTreeLegendFilter('rarity','semplice')" title="Filtra difficoltà Semplice"><span class="legend-ring semplice"></span> Semplice</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="normale" onclick="toggleTreeLegendFilter('rarity','normale')" title="Filtra difficoltà Normale"><span class="legend-ring normale"></span> Normale</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="difficile" onclick="toggleTreeLegendFilter('rarity','difficile')" title="Filtra difficoltà Difficile"><span class="legend-ring difficile"></span> Difficile</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="molto_difficile" onclick="toggleTreeLegendFilter('rarity','molto_difficile')" title="Filtra difficoltà Molto Difficile"><span class="legend-ring molto-difficile"></span> Molto Diff.</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-filter-type="rarity" data-filter-val="elite" onclick="toggleTreeLegendFilter('rarity','elite')" title="Filtra difficoltà Elite"><span class="legend-ring elite"></span> Elite</button>
+                        </div>
                     </div>
                     <div class="tree-legend-filter-status" id="tree-legend-filter-status">
                         <span id="tree-legend-filter-count">Filtri attivi</span>
@@ -9103,9 +9541,9 @@
         </div>
 
         <div class="workouts-subtabs-nav">
-            <button type="button" class="workouts-subtab-btn active" id="btn-subtab-workouts-live" onclick="switchWorkoutsSubTab('live')"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" style="filter:drop-shadow(0 0 5px rgba(16, 185, 129, 0.85)); margin-right:5px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="#10b981" stroke="#6ee7b7" stroke-width="1.5" stroke-linejoin="round"/></svg> Sessione Live <span id="lw-subtab-live-dot" class="lw-live-dot" style="display:none; margin-left:6px; margin-right:0;"></span></button>
-            <button type="button" class="workouts-subtab-btn" id="btn-subtab-workouts-diary" onclick="switchWorkoutsSubTab('diary')"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" style="filter:drop-shadow(0 0 4px rgba(45, 212, 191, 0.75)); margin-right:4px;"><defs><linearGradient id="subtab-diary" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" stroke="url(#subtab-diary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(45, 212, 191, 0.12)"/><rect x="8" y="2" width="8" height="4" rx="1" stroke="url(#subtab-diary)" stroke-width="2" fill="rgba(14, 165, 233, 0.3)"/></svg> Diario Personale</button>
-            <button type="button" class="workouts-subtab-btn" id="btn-subtab-workouts-events" onclick="switchWorkoutsSubTab('events')"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" style="filter:drop-shadow(0 0 5px rgba(251, 113, 133, 0.8)); margin-right:5px; vertical-align:-3px;"><defs><linearGradient id="subtab-events" x1="0%" y1="0%" x2="100%" y2="100%" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fb7185"/><stop offset="50%" stop-color="#fb923c"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs><rect x="3" y="13" width="4.5" height="8" rx="1.5" fill="url(#subtab-events)"/><rect x="9.75" y="6" width="4.5" height="15" rx="1.5" fill="url(#subtab-events)"/><rect x="16.5" y="10" width="4.5" height="11" rx="1.5" fill="url(#subtab-events)"/><circle cx="12" cy="3" r="1.5" fill="#facc15"/></svg> Sondaggi & Ritrovi <span class="events-badge-dot" id="events-badge-dot" style="display:none; position:relative; top:auto; right:auto; width:8px; height:8px; background:#ef4444; border-radius:50%; margin-left:6px; vertical-align:middle;"></span></button>
+            <button type="button" class="workouts-subtab-btn active" id="btn-subtab-workouts-live" onclick="switchWorkoutsSubTab('live')"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" style="filter:drop-shadow(0 0 5px rgba(16, 185, 129, 0.85)); margin-right:5px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="#10b981" stroke="#6ee7b7" stroke-width="1.5" stroke-linejoin="round"/></svg> <span><span class="m-hide">Sessione </span>Live</span> <span id="lw-subtab-live-dot" class="lw-live-dot" style="display:none; margin-left:6px; margin-right:0;"></span></button>
+            <button type="button" class="workouts-subtab-btn" id="btn-subtab-workouts-diary" onclick="switchWorkoutsSubTab('diary')"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" style="filter:drop-shadow(0 0 4px rgba(45, 212, 191, 0.75)); margin-right:4px;"><defs><linearGradient id="subtab-diary" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" stroke="url(#subtab-diary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(45, 212, 191, 0.12)"/><rect x="8" y="2" width="8" height="4" rx="1" stroke="url(#subtab-diary)" stroke-width="2" fill="rgba(14, 165, 233, 0.3)"/></svg> <span>Diario<span class="m-hide"> Personale</span></span></button>
+            <button type="button" class="workouts-subtab-btn" id="btn-subtab-workouts-events" onclick="switchWorkoutsSubTab('events')"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" style="filter:drop-shadow(0 0 5px rgba(251, 113, 133, 0.8)); margin-right:5px; vertical-align:-3px;"><defs><linearGradient id="subtab-events" x1="0%" y1="0%" x2="100%" y2="100%" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fb7185"/><stop offset="50%" stop-color="#fb923c"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs><rect x="3" y="13" width="4.5" height="8" rx="1.5" fill="url(#subtab-events)"/><rect x="9.75" y="6" width="4.5" height="15" rx="1.5" fill="url(#subtab-events)"/><rect x="16.5" y="10" width="4.5" height="11" rx="1.5" fill="url(#subtab-events)"/><circle cx="12" cy="3" r="1.5" fill="#facc15"/></svg> <span>Sondaggi<span class="m-hide"> & Ritrovi</span></span> <span class="events-badge-dot" id="events-badge-dot" style="display:none; position:relative; top:auto; right:auto; width:8px; height:8px; background:#ef4444; border-radius:50%; margin-left:6px; vertical-align:middle;"></span></button>
         </div>
 
         <!-- Subtab 0 (Featured): Live Workout Companion -->
@@ -9264,28 +9702,101 @@
             <!-- Hero Card -->
             <div class="bento-card bento-hero">
                 <div class="bento-hero-avatar" id="bento-avatar-box" style="display:none !important;"></div>
-                <div class="bento-hero-info" style="width:100%;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                            <h3 id="bento-nickname" style="margin:0; font-size:1.35rem; color:var(--text); font-weight:800;">Atleta</h3>
+                <div class="bento-hero-info" style="width:100%; min-width:0;">
+                    <div class="bento-hero-top-row" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <h3 id="bento-nickname" style="margin:0; font-size:1.3rem; color:var(--text); font-weight:800;">Atleta</h3>
                             <span id="bento-verified-badge" class="verified-badge" style="display:none;"></span>
                             <span id="bento-streak-badge" class="streak-badge" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.35); color:#f87171; border-radius:999px; padding:3px 10px; font-size:0.82rem; font-weight:800; display:none; align-items:center; gap:4px;">🔥 0</span>
                             <button type="button" class="btn-profile-info" id="btn-profile-info" onclick="openUserProfileModal(currentUser ? currentUser.uid : '')" title="Visualizza Scheda Tecnica Completa" style="background:rgba(255,255,255,0.06); border:1px solid var(--line-color); color:var(--text); padding:4px 10px; border-radius:8px; font-size:0.78rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s;">
                                 <svg class="ui-svg-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" style="vertical-align:middle; color:var(--accent);"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                                 <span>Info Scheda</span>
                             </button>
-
                         </div>
                         <span id="bento-rank-badge" class="bento-rank-tag">Unranked</span>
                     </div>
-                    <p id="bento-email" style="margin:6px 0 0 0; color:var(--subtext); font-size:0.85rem;">Locale</p>
-                    <p id="bento-total-xp" style="margin:6px 0 0 0; font-weight:700; color:var(--accent);">XP: 0</p>
+                    <p id="bento-email" style="margin:6px 0 0 0; color:var(--subtext); font-size:0.84rem; overflow-wrap:anywhere;">Locale</p>
+                    <p id="bento-total-xp" style="margin:5px 0 0 0; font-weight:700; color:var(--accent);">XP: 0</p>
                 </div>
             </div>
 
-            <!-- Riga 1: Panoramica Duelli & Aspetto Grafico (50/50 bilanciato su Desktop, 1 colonna su Mobile) -->
-            <div class="profile-two-columns">
-                <!-- Statistiche Duelli 1vs1 -->
+            <!-- HUB PROFILO: Grandi pulsanti comodi per categorie (stile app mobile nativa) -->
+            <div class="profile-hub-grid" id="profile-hub-menu">
+                <button type="button" class="profile-hub-btn" id="profile-hub-btn-duels" onclick="openProfileHubPanel('duels')">
+                    <span class="profile-hub-icon icon-duels">⚔️</span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title">Statistiche Duelli 1vs1</span>
+                        <span class="profile-hub-sub" id="hub-sub-duels">Vittorie, sconfitte, pareggi e Win Rate</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+
+                <button type="button" class="profile-hub-btn" id="profile-hub-btn-theme" onclick="openProfileHubPanel('theme')">
+                    <span class="profile-hub-icon icon-theme">🎨</span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title">Tema & Sfondo Galaxy</span>
+                        <span class="profile-hub-sub" id="hub-sub-theme">Predefinito, Chiaro, Scuro e particelle</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+
+                <button type="button" class="profile-hub-btn profile-hub-btn-share" id="profile-hub-btn-share" onclick="openProfileHubPanel('share')">
+                    <span class="profile-hub-icon icon-share">🎁</span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title-row">
+                            <span class="profile-hub-title">Invita Amici & XP</span>
+                            <span class="profile-hub-pill">+3.000 XP</span>
+                        </span>
+                        <span class="profile-hub-sub" id="hub-sub-share">Invita fino a 3 amici · max +9.000 XP</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+
+                <button type="button" class="profile-hub-btn" id="profile-hub-btn-identity" onclick="openProfileHubPanel('identity')">
+                    <span class="profile-hub-icon icon-identity">👤</span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title">Dati Account & Fisico (BMI)</span>
+                        <span class="profile-hub-sub" id="hub-sub-identity">Nickname, Altezza, Peso e calcolo BMI</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+
+                <button type="button" class="profile-hub-btn" id="profile-hub-btn-privacy" onclick="openProfileHubPanel('privacy')">
+                    <span class="profile-hub-icon icon-privacy">🔔</span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title">Privacy, Notifiche & Guida</span>
+                        <span class="profile-hub-sub" id="hub-sub-privacy">Visibilità profilo, notifiche push e tour app</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+
+                <button type="button" class="profile-hub-btn" id="profile-hub-btn-security" onclick="openProfileHubPanel('security')">
+                    <span class="profile-hub-icon icon-security">🔐</span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title">Sicurezza & Password</span>
+                        <span class="profile-hub-sub" id="hub-sub-security">Modifica o recupera la password dell’account</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+
+                <button type="button" class="profile-hub-btn profile-hub-btn-admin" id="profile-hub-btn-admin" onclick="openProfileHubPanel('admin')" style="display:none;">
+                    <span class="profile-hub-icon icon-admin">🛡️</span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title" id="hub-title-admin" style="color:#fbbf24;">Verifiche AI & Gestione Admin</span>
+                        <span class="profile-hub-sub" id="hub-sub-admin">Registro Verifiche AI, Gestione Ruoli e Monitor Storage</span>
+                    </span>
+                    <span class="profile-hub-chevron" style="color:#fbbf24;">›</span>
+                </button>
+            </div>
+
+            <!-- Barra Ritorno Rapido quando un pannello del Profilo è aperto -->
+            <div class="profile-hub-back-bar" id="profile-hub-back-bar">
+                <button type="button" class="profile-hub-back-btn" id="profile-hub-back-btn" onclick="closeProfileHubPanel()">⬅️ Torna al Profilo</button>
+                <span class="profile-hub-active-label" id="profile-hub-active-label">Impostazioni</span>
+            </div>
+
+            <!-- PANNELLO 1: Statistiche Duelli 1vs1 -->
+            <div class="profile-hub-panel" id="profile-panel-duels">
                 <div class="bento-card bento-duels">
                     <div class="bento-card-title" style="display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(249, 115, 22, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-swords-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f87171"/><stop offset="50%" stop-color="#fb923c"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs><path d="M14.5 17.5L3 6V3h3l11.5 11.5" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 19l6-6" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M16 16l4 4" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M19 21l2-2" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 19l-6-6" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M8 16l-4 4" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/><path d="M5 21l-2-2" stroke="url(#ai-swords-bento)" stroke-width="2" stroke-linecap="round"/></svg> <span>Statistiche Duelli 1vs1</span></div>
                     <div class="bento-stats-row">
@@ -9311,18 +9822,20 @@
                     </div>
                     <span id="bento-winrate-label" style="font-size:0.78rem; color:var(--subtext); font-weight:600; margin-top:5px; display:block; text-align:right;">Win Rate: 0%</span>
                 </div>
+            </div>
 
-                <!-- Tema Grafico & Sfondo Galaxy -->
+            <!-- PANNELLO 2: Tema Grafico & Sfondo Galaxy -->
+            <div class="profile-hub-panel" id="profile-panel-theme">
                 <div class="bento-card bento-theme">
                     <div class="bento-card-title" style="display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(168, 85, 247, 0.7)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-palette-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f43f5e"/><stop offset="45%" stop-color="#a855f7"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-5.5-4.5-9.8-10-9.8z" stroke="url(#ai-palette-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(168, 85, 247, 0.12)"/><circle cx="13.5" cy="6.5" r="1.3" fill="#38bdf8"/><circle cx="17.5" cy="10.5" r="1.3" fill="#f43f5e"/><circle cx="8.5" cy="7.5" r="1.3" fill="#facc15"/><circle cx="6.5" cy="12.5" r="1.3" fill="#34d399"/></svg> <span>Tema Grafico</span></div>
                     <div class="bento-theme-swatches">
-                        <button type="button" class="bento-theme-chip active" id="theme-chip-default" onclick="changeTheme('default'); syncBentoThemeChips();">
+                        <button type="button" class="bento-theme-chip active" id="theme-chip-default" onclick="changeTheme('default'); syncBentoThemeChips(); updateProfileHubSubtitles();">
                             <span class="swatch" style="background:#38bdf8;"></span> Predefinito
                         </button>
-                        <button type="button" class="bento-theme-chip" id="theme-chip-light" onclick="changeTheme('light'); syncBentoThemeChips();">
+                        <button type="button" class="bento-theme-chip" id="theme-chip-light" onclick="changeTheme('light'); syncBentoThemeChips(); updateProfileHubSubtitles();">
                             <span class="swatch" style="background:#0284c7;"></span> Chiaro
                         </button>
-                        <button type="button" class="bento-theme-chip" id="theme-chip-dark" onclick="changeTheme('dark'); syncBentoThemeChips();">
+                        <button type="button" class="bento-theme-chip" id="theme-chip-dark" onclick="changeTheme('dark'); syncBentoThemeChips(); updateProfileHubSubtitles();">
                             <span class="swatch" style="background:#bb86fc;"></span> Scuro
                         </button>
                     </div>
@@ -9353,14 +9866,14 @@
                             </div>
                         </div>
                         <label class="galaxy-switch" title="Attiva/disattiva lo sfondo galattico animato">
-                            <input type="checkbox" id="galaxy-bg-toggle" onchange="toggleGalaxyBackground(this.checked)">
+                            <input type="checkbox" id="galaxy-bg-toggle" onchange="toggleGalaxyBackground(this.checked); updateProfileHubSubtitles();">
                             <span class="galaxy-slider"></span>
                         </label>
                     </div>
                 </div>
             </div>
 
-            <!-- Composizione Corporea & BMI (Nascosta visivamente: gestita in Impostazioni Account & Privacy) -->
+            <!-- Composizione Corporea & BMI (Nascosta visivamente: gestita in Dati Account & Fisico) -->
             <div class="bento-card bento-body" style="display: none !important;" aria-hidden="true">
                 <div class="bento-card-title" style="display:flex; align-items:center; gap:8px;"><span>Composizione Corporea & BMI</span></div>
                 <div class="bento-body-inputs">
@@ -9380,39 +9893,45 @@
                 <button type="button" class="btn-auth-secondary" style="width:100%; margin-top:8px; font-size:0.82rem;" onclick="saveBentoBodyStats()">Salva Dati Corporei</button>
             </div>
 
-            <!-- Riga 2: Invita Amici & Guadagna XP (Larghezza piena, ordinata e senza overflow) -->
-            <div class="bento-card bento-share" id="share-section">
-                <div class="share-header-left" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(244, 63, 94, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-gift-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fb7185"/><stop offset="50%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#e11d48"/></linearGradient></defs><polyline points="20 12 20 22 4 22 4 12" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.12)"/><rect x="2" y="7" width="20" height="5" rx="1.5" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(251, 113, 133, 0.22)"/><line x1="12" y1="22" x2="12" y2="7" stroke="url(#ai-gift-bento)" stroke-width="2"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.22)"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.22)"/></svg> <span>Invita Amici & Guadagna XP</span></div>
-                    <span class="share-bonus-badge">+3.000 XP</span>
-                </div>
-                <span class="collapsible-icon" id="share-toggle-icon" style="display:none;">▼ Espandi</span>
-                <div id="share-collapsible-content" style="display:block; margin-top:10px;">
-                    <div id="share-section-body"></div>
-                </div>
-            </div>
-
-            <!-- Riga 3: Impostazioni Account, Privacy & Sicurezza (Larghezza piena, divisa in sottosezioni ordinate) -->
-            <div class="bento-card bento-settings" id="profile-settings-section">
-                <div class="section-collapsible-header" onclick="toggleProfileSection()" style="display:flex; justify-content:space-between; align-items:center;">
-                    <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(56, 189, 248, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-settings-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#818cf8"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" stroke="url(#ai-settings-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56, 189, 248, 0.1)"/><circle cx="12" cy="12" r="3" stroke="url(#ai-settings-bento)" stroke-width="2" fill="rgba(129, 140, 248, 0.3)"/></svg> <span>Impostazioni Account & Privacy</span></div>
-                    <span class="collapsible-icon" id="profile-toggle-icon">▲ Riduci</span>
-                </div>
-                <div id="profile-collapsible-content" style="display:block; margin-top:12px;">
-                    <div id="profile-settings-body"></div>
-                </div>
-            </div>
-
-            <!-- Riga 4: Pannello Esclusivo SuperAdmin / Verifiche AI (Larghezza piena, design originale 100% intatto e mai deformato!) -->
-            <div class="bento-card bento-admin" id="admin-panel-section" style="display:none;">
-                <div class="section-collapsible-header" onclick="toggleAdminPanelSection()" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
-                    <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:8px; color:#fbbf24;">
-                        <svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="vertical-align:middle; overflow:visible; flex-shrink:0; filter:drop-shadow(0 0 4px rgba(245, 158, 11, 0.7));"><path d="M12 2.5L4 6v5.5c0 5 3.4 9.5 8 10.8 4.6-1.3 8-5.8 8-10.8V6l-8-3.5z" stroke="#f59e0b" stroke-width="1.8" stroke-linejoin="round" fill="rgba(245, 158, 11, 0.25)"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg> <span id="admin-panel-title-text">Verifiche AI & Gestione Admin</span>
+            <!-- PANNELLO 3: Invita Amici & Guadagna XP -->
+            <div class="profile-hub-panel" id="profile-panel-share">
+                <div class="bento-card bento-share" id="share-section">
+                    <div class="share-header-left" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(244, 63, 94, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-gift-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fb7185"/><stop offset="50%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#e11d48"/></linearGradient></defs><polyline points="20 12 20 22 4 22 4 12" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.12)"/><rect x="2" y="7" width="20" height="5" rx="1.5" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(251, 113, 133, 0.22)"/><line x1="12" y1="22" x2="12" y2="7" stroke="url(#ai-gift-bento)" stroke-width="2"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.22)"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" stroke="url(#ai-gift-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(244, 63, 94, 0.22)"/></svg> <span>Invita Amici & Guadagna XP</span></div>
+                        <span class="share-bonus-badge">+3.000 XP</span>
                     </div>
-                    <span class="collapsible-icon" id="admin-panel-toggle-icon">▲ Riduci</span>
+                    <span class="collapsible-icon" id="share-toggle-icon" style="display:none;">▼ Espandi</span>
+                    <div id="share-collapsible-content" style="display:block; margin-top:10px;">
+                        <div id="share-section-body"></div>
+                    </div>
                 </div>
-                <div id="admin-panel-collapsible-content" style="display:block; margin-top:14px;">
-                    <div id="admin-panel-body"></div>
+            </div>
+
+            <!-- PANNELLO 4/5/6: Impostazioni Account, Privacy & Sicurezza (mostra solo la sottosezione scelta!) -->
+            <div class="profile-hub-panel" id="profile-panel-settings">
+                <div class="bento-card bento-settings" id="profile-settings-section">
+                    <div class="section-collapsible-header" style="display:flex; justify-content:space-between; align-items:center; cursor:default;">
+                        <div class="bento-card-title" id="profile-settings-panel-title" style="margin:0; display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(56, 189, 248, 0.75)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-settings-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#818cf8"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" stroke="url(#ai-settings-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56, 189, 248, 0.1)"/><circle cx="12" cy="12" r="3" stroke="url(#ai-settings-bento)" stroke-width="2" fill="rgba(129, 140, 248, 0.3)"/></svg> <span id="profile-settings-panel-title-text">Impostazioni Account & Privacy</span></div>
+                        <span class="collapsible-icon" id="profile-toggle-icon" style="display:none;">▲ Riduci</span>
+                    </div>
+                    <div id="profile-collapsible-content" style="display:block; margin-top:12px;">
+                        <div id="profile-settings-body"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANNELLO 7: Esclusivo SuperAdmin / Verifiche AI (design originale 100% intatto, larghezza piena!) -->
+            <div class="profile-hub-panel" id="profile-panel-admin">
+                <div class="bento-card bento-admin" id="admin-panel-section" style="display:none;">
+                    <div class="section-collapsible-header" onclick="toggleAdminPanelSection()" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                        <div class="bento-card-title" style="margin:0; display:flex; align-items:center; gap:8px; color:#fbbf24;">
+                            <svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="vertical-align:middle; overflow:visible; flex-shrink:0; filter:drop-shadow(0 0 4px rgba(245, 158, 11, 0.7));"><path d="M12 2.5L4 6v5.5c0 5 3.4 9.5 8 10.8 4.6-1.3 8-5.8 8-10.8V6l-8-3.5z" stroke="#f59e0b" stroke-width="1.8" stroke-linejoin="round" fill="rgba(245, 158, 11, 0.25)"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg> <span id="admin-panel-title-text">Verifiche AI & Gestione Admin</span>
+                        </div>
+                        <span class="collapsible-icon" id="admin-panel-toggle-icon">▲ Riduci</span>
+                    </div>
+                    <div id="admin-panel-collapsible-content" style="display:block; margin-top:14px;">
+                        <div id="admin-panel-body"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -15290,6 +15809,7 @@ function updateUI() {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
                     if (typeof toggleSkillTreeView === 'function') toggleSkillTreeView('graph');
+                    if (typeof toggleTreeLegendMobileCollapse === 'function') toggleTreeLegendMobileCollapse(true);
                 }
             },
             {
@@ -15308,6 +15828,7 @@ function updateUI() {
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    if (typeof toggleTreeLegendMobileCollapse === 'function') toggleTreeLegendMobileCollapse(false);
                     centerTreeOnSkill(TOUR_DEMO_SKILL_ID);
                 }
             },
@@ -15572,33 +16093,37 @@ function updateUI() {
             {
                 id: 'profile_referral',
                 icon: '🎁',
-                title: 'Invita 3 Amici & Guadagna +9.000 XP',
-                targetSelectors: ['#share-section', '#share-section-body'],
-                interactivePrompt: false,
-                lockTargetClick: true,
+                title: 'Menu Profilo → Invita 3 Amici (+9.000 XP)',
+                targetSelectors: ['#profile-hub-btn-share', '#share-section'],
+                interactivePrompt: true,
+                advanceDelayMs: 200,
+                tapPromptText: '👆 Tocca il pulsante "Invita Amici & XP" per aprirlo (o premi Avanti)',
+                pointerLabel: '👆 Apri Invita Amici!',
                 points: [
-                    '<strong>🎁 Bonus Inviti (evidenziato qui!):</strong> condividi il tuo link personale con un massimo di <strong>3 amici</strong> (da dispositivi diversi) per ricevere <strong>+3.000 XP</strong> per ciascuno (fino a <strong>+9.000 XP</strong>)!',
-                    'Qui sotto puoi controllare in tempo reale quanti amici hanno aperto il link (<strong>x/3</strong>) e il loro stato.'
+                    '<strong>Profilo organizzato in grandi pulsanti:</strong> ogni sezione (Duelli, Tema, Invita Amici, Dati & BMI, Privacy/Notifiche e Sicurezza) si apre con un tocco!',
+                    '<strong>🎁 Bonus Inviti:</strong> condividi il tuo link personale con max <strong>3 amici</strong> (da dispositivi diversi) per guadagnare <strong>+3.000 XP</strong> ciascuno (fino a <strong>+9.000 XP</strong>)!'
                 ],
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
+                    if (typeof closeProfileHubPanel === 'function') closeProfileHubPanel();
                 }
             },
             {
                 id: 'profile_save_finish',
                 icon: '💾',
-                title: 'Impostazioni, Salva Profilo & Guida',
-                targetSelectors: ['#btn-save-profile-settings', '#profile-save-reminder', '#profile-settings-section'],
+                title: 'Privacy, Notifiche, Salva Profilo & Guida',
+                targetSelectors: ['#btn-save-profile-settings', '#profile-save-reminder', '#profile-hub-btn-privacy'],
                 interactivePrompt: false,
                 lockTargetClick: true,
                 points: [
-                    '<strong>Notifiche, Privacy, BMI & Password:</strong> gestisci tutto in questa sezione e ricordati sempre di premere <strong>💾 Salva Profilo</strong> (evidenziato qui!) dopo ogni modifica.',
-                    '<strong>📖 Rivedi quando vuoi:</strong> proprio accanto al pulsante Salva trovi <strong>Apri Guida Completa dell’App</strong> per riavviare questo tour in qualsiasi momento!'
+                    '<strong>Notifiche, Privacy & Dati:</strong> entra nei pulsanti del Profilo per personalizzare tutto e ricordati sempre di premere <strong>💾 Salva Profilo</strong> (evidenziato qui!) dopo ogni modifica.',
+                    '<strong>📖 Rivedi quando vuoi:</strong> proprio accanto al tasto Salva trovi <strong>Apri Guida Completa dell’App</strong> per riavviare questo tour in qualsiasi momento!'
                 ],
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
+                    if (typeof openProfileHubPanel === 'function') openProfileHubPanel('privacy');
                 }
             }
         ];
@@ -17511,7 +18036,7 @@ function updateUI() {
             `;
 
             container.innerHTML = `
-                <div class="profile-settings-subsection">
+                <div class="profile-settings-subsection" id="profile-subpanel-identity">
                     <div class="profile-settings-subhead">👤 Identità & Dati Corporei</div>
                     ${nicknameSettingsBoxHtml}
                     <div class="profile-settings-grid">
@@ -17527,11 +18052,11 @@ function updateUI() {
                     <div id="bmi-display-box"></div>
                 </div>
 
-                <div class="profile-settings-subsection">
+                <div class="profile-settings-subsection" id="profile-subpanel-privacy">
                     <div class="profile-settings-subhead">🔔 Privacy & Notifiche</div>
                     <div class="privacy-toggle-row">
                         <label class="switch">
-                            <input type="checkbox" id="profile-public-toggle" ${isPublic ? 'checked' : ''} onchange="onPrivacyToggleChange()">
+                            <input type="checkbox" id="profile-public-toggle" ${isPublic ? 'checked' : ''} onchange="onPrivacyToggleChange(); if(typeof updateProfileHubSubtitles==='function') updateProfileHubSubtitles();">
                             <span class="slider"></span>
                         </label>
                         <span id="privacy-toggle-label" style="font-size: 0.85rem; font-weight: 600; display:inline-flex; align-items:center; gap:6px;">${isPublic ? (window.APP_ICONS ? window.APP_ICONS.globe : '🌐') + ' <span style="color:#38bdf8; font-weight:700;">Profilo Pubblico</span>' : (window.APP_ICONS ? window.APP_ICONS.lock : '🔒') + ' <span style="color:#f59e0b; font-weight:700;">Profilo Privato</span>'}</span>
@@ -17556,16 +18081,18 @@ function updateUI() {
                     <p id="push-diagnostic-info" style="font-size: 0.76rem; color: var(--accent); margin-top: 6px; margin-bottom: 0; font-weight: 600;">${isUnsupportedIOS ? '' : getPushDiagnosticInfo()}</p>
                 </div>
 
-                <div id="profile-save-reminder" style="margin-top: 2px; margin-bottom: 6px; padding: 9px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.42); color: #fbbf24; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; gap: 7px; line-height: 1.35; transition: all 0.2s ease;">
-                    <span style="flex-shrink:0;">💡</span>
-                    <span>Ricordati di premere su <strong>'Salva Profilo'</strong> per salvare le modifiche!</span>
-                </div>
-                <p class="auth-error" id="profile-settings-error" style="min-height: 16px; margin: 2px 0 4px 0;"></p>
-                <div class="profile-settings-actions-row">
-                    <button class="btn-confirm" id="btn-save-profile-settings" style="width: 100%; padding: 11px 14px; font-weight: 800; border-radius: 10px;" onclick="saveProfileSettings()">💾 Salva Profilo</button>
-                    <button type="button" class="btn-auth-secondary" id="btn-replay-app-tour" onclick="startAppOnboardingTour(0)" style="width: 100%; padding: 11px 14px; font-size: 0.84rem; font-weight: 800; border-radius: 10px; border-color: rgba(56, 189, 248, 0.45); color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 7px;">
-                        📖 Apri Guida Completa dell'App
-                    </button>
+                <div id="profile-save-controls-wrap">
+                    <div id="profile-save-reminder" style="margin-top: 2px; margin-bottom: 6px; padding: 9px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.42); color: #fbbf24; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; gap: 7px; line-height: 1.35; transition: all 0.2s ease;">
+                        <span style="flex-shrink:0;">💡</span>
+                        <span>Ricordati di premere su <strong>'Salva Profilo'</strong> per salvare le modifiche!</span>
+                    </div>
+                    <p class="auth-error" id="profile-settings-error" style="min-height: 16px; margin: 2px 0 4px 0;"></p>
+                    <div class="profile-settings-actions-row">
+                        <button class="btn-confirm" id="btn-save-profile-settings" style="width: 100%; padding: 11px 14px; font-weight: 800; border-radius: 10px;" onclick="saveProfileSettings()">💾 Salva Profilo</button>
+                        <button type="button" class="btn-auth-secondary" id="btn-replay-app-tour" onclick="startAppOnboardingTour(0)" style="width: 100%; padding: 11px 14px; font-size: 0.84rem; font-weight: 800; border-radius: 10px; border-color: rgba(56, 189, 248, 0.45); color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 7px;">
+                            📖 Apri Guida Completa dell'App
+                        </button>
+                    </div>
                 </div>
 
                 ${passwordBoxHtml}
@@ -17585,11 +18112,178 @@ function updateUI() {
             if (wInput) wInput.oninput = () => { updateBmiPreview(); highlightProfileSaveReminder(); };
             window.highlightProfileSaveReminder = highlightProfileSaveReminder;
             updateBmiPreview();
+            if (typeof applyProfileSettingsSubpanelFilter === 'function') applyProfileSettingsSubpanelFilter();
+            if (typeof updateProfileHubSubtitles === 'function') updateProfileHubSubtitles();
             if (typeof clearAutofilledSkillSearchIfNeeded === 'function') {
                 setTimeout(clearAutofilledSkillSearchIfNeeded, 120);
                 setTimeout(clearAutofilledSkillSearchIfNeeded, 650);
             }
         }
+
+        // =========================================================================
+        // PROFILE HUB CONTROLLER (GRANDI PULSANTI CATEGORIE COMODI DA TELEFONO)
+        // =========================================================================
+        let activeProfileHubPanel = null; // null | 'duels' | 'theme' | 'share' | 'identity' | 'privacy' | 'security' | 'admin'
+
+        const PROFILE_HUB_LABELS = {
+            duels: '⚔️ Statistiche Duelli 1vs1',
+            theme: '🎨 Tema & Sfondo Galaxy',
+            share: '🎁 Invita Amici & XP',
+            identity: '👤 Dati Account & Fisico (BMI)',
+            privacy: '🔔 Privacy, Notifiche & Guida',
+            security: '🔐 Sicurezza & Password',
+            admin: '🛡️ Verifiche AI & Gestione Admin'
+        };
+
+        function applyProfileSettingsSubpanelFilter() {
+            const idBox = document.getElementById('profile-subpanel-identity');
+            const privBox = document.getElementById('profile-subpanel-privacy');
+            const saveWrap = document.getElementById('profile-save-controls-wrap');
+            const tourBtn = document.getElementById('btn-replay-app-tour');
+            const pwdBox = document.getElementById('profile-password-box');
+            const titleTxt = document.getElementById('profile-settings-panel-title-text');
+
+            if (activeProfileHubPanel === 'identity') {
+                if (idBox) idBox.style.display = 'block';
+                if (privBox) privBox.style.display = 'none';
+                if (saveWrap) saveWrap.style.display = 'block';
+                if (tourBtn) tourBtn.style.display = 'none';
+                if (pwdBox) pwdBox.style.display = 'none';
+                if (titleTxt) titleTxt.innerText = 'Dati Account & Fisico (BMI)';
+            } else if (activeProfileHubPanel === 'privacy') {
+                if (idBox) idBox.style.display = 'none';
+                if (privBox) privBox.style.display = 'block';
+                if (saveWrap) saveWrap.style.display = 'block';
+                if (tourBtn) tourBtn.style.display = 'flex';
+                if (pwdBox) pwdBox.style.display = 'none';
+                if (titleTxt) titleTxt.innerText = 'Privacy, Notifiche & Guida';
+            } else if (activeProfileHubPanel === 'security') {
+                if (idBox) idBox.style.display = 'none';
+                if (privBox) privBox.style.display = 'none';
+                if (saveWrap) saveWrap.style.display = 'none';
+                if (pwdBox) { pwdBox.style.display = 'block'; pwdBox.style.marginTop = '0px'; }
+                if (titleTxt) titleTxt.innerText = 'Sicurezza & Password';
+            } else {
+                if (idBox) idBox.style.display = 'block';
+                if (privBox) privBox.style.display = 'block';
+                if (saveWrap) saveWrap.style.display = 'block';
+                if (tourBtn) tourBtn.style.display = 'flex';
+                if (pwdBox) { pwdBox.style.display = 'block'; pwdBox.style.marginTop = '22px'; }
+                if (titleTxt) titleTxt.innerText = 'Impostazioni Account & Privacy';
+            }
+        }
+        window.applyProfileSettingsSubpanelFilter = applyProfileSettingsSubpanelFilter;
+
+        function openProfileHubPanel(panelKey) {
+            activeProfileHubPanel = panelKey;
+            const hubMenu = document.getElementById('profile-hub-menu');
+            const backBar = document.getElementById('profile-hub-back-bar');
+            const activeLbl = document.getElementById('profile-hub-active-label');
+            if (hubMenu) hubMenu.style.display = 'none';
+            if (backBar) backBar.classList.add('active');
+            if (activeLbl) activeLbl.innerText = PROFILE_HUB_LABELS[panelKey] || 'Profilo';
+
+            ['duels', 'theme', 'share', 'settings', 'admin'].forEach(k => {
+                const el = document.getElementById('profile-panel-' + k);
+                if (el) el.classList.remove('active');
+            });
+
+            const targetId = (panelKey === 'identity' || panelKey === 'privacy' || panelKey === 'security')
+                ? 'profile-panel-settings'
+                : ('profile-panel-' + panelKey);
+            const targetEl = document.getElementById(targetId);
+            if (targetEl) targetEl.classList.add('active');
+
+            if (panelKey === 'identity' || panelKey === 'privacy' || panelKey === 'security') {
+                const coll = document.getElementById('profile-collapsible-content');
+                if (coll) coll.style.display = 'block';
+                applyProfileSettingsSubpanelFilter();
+            } else if (panelKey === 'share') {
+                if (typeof renderShareSection === 'function') renderShareSection();
+            } else if (panelKey === 'admin') {
+                if (typeof renderAdminPanel === 'function') renderAdminPanel();
+            } else if (panelKey === 'duels') {
+                if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
+            } else if (panelKey === 'theme') {
+                if (typeof syncBentoThemeChips === 'function') syncBentoThemeChips();
+            }
+
+            if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
+            }
+        }
+        window.openProfileHubPanel = openProfileHubPanel;
+
+        function closeProfileHubPanel() {
+            activeProfileHubPanel = null;
+            const hubMenu = document.getElementById('profile-hub-menu');
+            const backBar = document.getElementById('profile-hub-back-bar');
+            if (hubMenu) hubMenu.style.display = '';
+            if (backBar) backBar.classList.remove('active');
+            ['duels', 'theme', 'share', 'settings', 'admin'].forEach(k => {
+                const el = document.getElementById('profile-panel-' + k);
+                if (el) el.classList.remove('active');
+            });
+            updateProfileHubSubtitles();
+        }
+        window.closeProfileHubPanel = closeProfileHubPanel;
+
+        function updateProfileHubSubtitles() {
+            try {
+                const duelsSub = document.getElementById('hub-sub-duels');
+                const totEl = document.getElementById('bento-stat-total');
+                const wrEl = document.getElementById('bento-winrate-label');
+                if (duelsSub && totEl) {
+                    const tot = totEl.innerText || '0';
+                    const wr = wrEl ? wrEl.innerText : 'Win Rate: 0%';
+                    duelsSub.innerText = `${tot} duelli · ${wr}`;
+                }
+
+                const themeSub = document.getElementById('hub-sub-theme');
+                if (themeSub) {
+                    const tMap = { default: 'Predefinito', light: 'Chiaro', dark: 'Scuro' };
+                    const tName = tMap[typeof currentTheme !== 'undefined' ? currentTheme : 'default'] || 'Predefinito';
+                    const gOn = (typeof document !== 'undefined' && document.body && document.body.classList.contains('galaxy-bg-active'));
+                    themeSub.innerText = `Tema ${tName} · Sfondo Galaxy ${gOn ? 'ON' : 'OFF'}`;
+                }
+
+                const shareSub = document.getElementById('hub-sub-share');
+                if (shareSub && typeof currentUserReferralsCount !== 'undefined') {
+                    const maxRef = (typeof MAX_REFERRAL_INVITES !== 'undefined') ? MAX_REFERRAL_INVITES : 3;
+                    shareSub.innerText = `Amici invitati: ${Math.min(maxRef, Number(currentUserReferralsCount) || 0)}/${maxRef} · fino a +9.000 XP`;
+                }
+
+                const idSub = document.getElementById('hub-sub-identity');
+                if (idSub) {
+                    const nick = (typeof userNickname !== 'undefined' && userNickname) ? userNickname : 'Imposta Nickname';
+                    const h = (userProfileData && userProfileData.heightCm) || '';
+                    const w = (userProfileData && userProfileData.weightKg) || '';
+                    if (h && w && typeof computeBmi === 'function') {
+                        const b = computeBmi(Number(h), Number(w));
+                        idSub.innerText = `${nick} · BMI ${b.value} (${b.label})`;
+                    } else {
+                        idSub.innerText = `${nick} · Altezza, Peso & BMI`;
+                    }
+                }
+
+                const privSub = document.getElementById('hub-sub-privacy');
+                if (privSub) {
+                    const isPub = userProfileData ? (userProfileData.isPublic !== false) : true;
+                    const pushOn = (typeof notificationsEnabled !== 'undefined' && notificationsEnabled);
+                    privSub.innerText = `${isPub ? 'Profilo Pubblico' : 'Profilo Privato'} · Notifiche ${pushOn ? 'ON' : 'OFF'} · Guida`;
+                }
+
+                const secSub = document.getElementById('hub-sub-security');
+                if (secSub) {
+                    if (currentUser && typeof isEmailPasswordUser === 'function' && !isEmailPasswordUser()) {
+                        secSub.innerText = 'Accesso protetto con Google Sign-In';
+                    } else {
+                        secSub.innerText = 'Cambia o recupera password account';
+                    }
+                }
+            } catch (e) {}
+        }
+        window.updateProfileHubSubtitles = updateProfileHubSubtitles;
 
         function onPrivacyToggleChange() {
             const checkbox = document.getElementById('profile-public-toggle');
@@ -19583,7 +20277,6 @@ function updateUI() {
                 const quotaStripHtml = `
                     <div class="lw-quota-strip">
                         <span>${quotaStatusText}</span>
-                        <button type="button" onclick="openLiveWorkoutRulesInfoModal()" class="btn-auth-secondary" style="padding:3px 9px; font-size:0.7rem; font-weight:800; border-color:rgba(56,189,248,0.45); color:var(--accent);">ℹ️ Regole XP</button>
                     </div>
                 `;
 
@@ -33776,6 +34469,11 @@ function getCalisthenicsExpertResponse(query) {
                 if (typeof renderProfileSettings === 'function') renderProfileSettings();
                 if (typeof renderShareSection === 'function') renderShareSection();
                 updateBentoProfileStats();
+                if (typeof activeAppTourIndex === 'undefined' || activeAppTourIndex < 0) {
+                    if (typeof closeProfileHubPanel === 'function') closeProfileHubPanel();
+                } else if (typeof updateProfileHubSubtitles === 'function') {
+                    updateProfileHubSubtitles();
+                }
             }
 
             if (tabName !== 'arena') {
@@ -33974,6 +34672,20 @@ function getCalisthenicsExpertResponse(query) {
         const activeTreeLegendStateFilters = new Set();
         const activeTreeLegendRarityFilters = new Set();
 
+        function toggleTreeLegendMobileCollapse(forceExpand = null) {
+            const hud = document.getElementById('tree-legend-hud');
+            const btn = document.getElementById('tree-legend-mobile-toggle');
+            const caret = document.getElementById('tree-legend-mobile-caret');
+            if (!hud) return;
+            const willExpand = (forceExpand === true)
+                ? true
+                : (forceExpand === false ? false : hud.classList.contains('legend-mobile-collapsed'));
+            hud.classList.toggle('legend-mobile-collapsed', !willExpand);
+            if (btn) btn.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+            if (caret) caret.innerText = willExpand ? '▴' : '▾';
+        }
+        if (typeof window !== 'undefined') window.toggleTreeLegendMobileCollapse = toggleTreeLegendMobileCollapse;
+
         function updateTreeLegendFilterUI(matchCount = null) {
             const buttons = document.querySelectorAll('#tree-legend-hud .tree-legend-filter-btn');
             buttons.forEach(btn => {
@@ -33985,9 +34697,15 @@ function getCalisthenicsExpertResponse(query) {
                 btn.classList.toggle('active', isActive);
                 btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
             });
-            const hasFilters = activeTreeLegendStateFilters.size > 0 || activeTreeLegendRarityFilters.size > 0;
+            const totalFilters = activeTreeLegendStateFilters.size + activeTreeLegendRarityFilters.size;
+            const hasFilters = totalFilters > 0;
             const statusRow = document.getElementById('tree-legend-filter-status');
             const countEl = document.getElementById('tree-legend-filter-count');
+            const mobBadge = document.getElementById('tree-legend-mobile-badge');
+            if (mobBadge) {
+                mobBadge.style.display = hasFilters ? 'inline-block' : 'none';
+                mobBadge.innerText = hasFilters ? String(totalFilters) : '';
+            }
             if (statusRow) {
                 statusRow.style.display = hasFilters ? 'flex' : 'none';
             }
@@ -36167,8 +36885,11 @@ function getCalisthenicsExpertResponse(query) {
             if (!section || !container) return;
 
             const activeUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (typeof window !== 'undefined' ? window.currentUser : null);
+            const adminHubBtn = document.getElementById('profile-hub-btn-admin');
+            const adminHubTitle = document.getElementById('hub-title-admin');
             if (!activeUser || !isAdminUser(activeUser)) {
                 section.style.display = 'none';
+                if (adminHubBtn) adminHubBtn.style.display = 'none';
                 container.innerHTML = '';
                 adminActiveTab = 'verifications';
                 return;
@@ -36176,6 +36897,8 @@ function getCalisthenicsExpertResponse(query) {
 
             section.style.display = 'block';
             const isSuper = isSuperAdminUser(activeUser);
+            if (adminHubBtn) adminHubBtn.style.display = 'flex';
+            if (adminHubTitle) adminHubTitle.innerText = isSuper ? 'Verifiche AI & Gestione Admin' : 'Registro Verifiche AI (Admin)';
 
             const titleTextEl = document.getElementById('admin-panel-title-text');
             if (titleTextEl) {
