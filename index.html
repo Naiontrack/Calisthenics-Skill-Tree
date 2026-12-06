@@ -3641,6 +3641,16 @@
             display: none;
         }
 
+        /* Impedisce la finestra automatica in inglese di OneSignal all'ingresso sul sito:
+           il permesso viene richiesto solo quando l'utente preme "Attiva Notifiche ora" (Fase 4) o il toggle in Impostazioni */
+        #onesignal-slidedown-container,
+        .onesignal-slidedown-container,
+        #onesignal-bell-container {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
         #skill-search-clear {
             position: absolute;
             right: 12px;
@@ -7490,60 +7500,125 @@
         }
 
         /* =====================================================================
-           INTERACTIVE FULL-APP ONBOARDING TOUR OVERLAY
+           INTERACTIVE FULL-APP SPOTLIGHT & VIGNETTE TOUR (ZERO BLUR!)
            ===================================================================== */
-        .app-tour-overlay {
+        .app-tour-layer {
             position: fixed;
             inset: 0;
             z-index: 100005;
-            background: rgba(2, 6, 23, 0.54);
-            backdrop-filter: blur(2px);
-            -webkit-backdrop-filter: blur(2px);
+            pointer-events: none;
             display: none;
-            align-items: flex-end;
-            justify-content: center;
-            padding: 14px 12px max(86px, calc(env(safe-area-inset-bottom, 0px) + 80px)) 12px;
-            box-sizing: border-box;
         }
-        .app-tour-overlay.active {
-            display: flex;
-            animation: appTourFadeIn 0.24s ease;
+        .app-tour-layer.active {
+            display: block;
         }
-        @keyframes appTourFadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
+        .app-tour-backdrop-fallback {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.56);
+            pointer-events: auto;
+            display: none;
         }
-        .app-tour-card {
-            width: 100%;
-            max-width: 530px;
-            max-height: min(74vh, 560px);
+        .app-tour-spotlight-ring {
+            position: fixed;
+            border-radius: 14px;
+            pointer-events: none;
+            z-index: 100006;
+            border: 2.5px solid #38bdf8;
+            box-shadow:
+                0 0 0 9999px rgba(2, 6, 23, 0.62),
+                0 0 0 4px rgba(56, 189, 248, 0.32),
+                0 0 26px rgba(56, 189, 248, 0.95);
+            transition: top 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                        left 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                        width 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                        height 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+            animation: tourRingGlow 1.6s infinite ease-in-out;
+        }
+        @keyframes tourRingGlow {
+            0%, 100% {
+                border-color: #38bdf8;
+                box-shadow:
+                    0 0 0 9999px rgba(2, 6, 23, 0.62),
+                    0 0 0 3px rgba(56, 189, 248, 0.35),
+                    0 0 22px rgba(56, 189, 248, 0.85);
+            }
+            50% {
+                border-color: #34d399;
+                box-shadow:
+                    0 0 0 9999px rgba(2, 6, 23, 0.62),
+                    0 0 0 6px rgba(52, 211, 153, 0.42),
+                    0 0 34px rgba(52, 211, 153, 1);
+            }
+        }
+        .app-tour-pointer-badge {
+            position: fixed;
+            z-index: 100008;
+            pointer-events: none;
+            background: linear-gradient(135deg, #0284c7, #10b981);
+            color: #ffffff;
+            font-size: 0.74rem;
+            font-weight: 900;
+            padding: 4px 11px;
+            border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 14px rgba(56, 189, 248, 0.75);
+            white-space: nowrap;
+            display: none;
+            transform: translateX(-50%);
+            animation: tourPointerBounce 1.1s infinite ease-in-out;
+        }
+        @keyframes tourPointerBounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-5px); }
+        }
+        .app-tour-vignette {
+            position: fixed;
+            z-index: 100007;
+            pointer-events: auto;
+            width: min(390px, calc(100vw - 24px));
+            max-height: min(62vh, 430px);
             overflow-y: auto;
-            background: linear-gradient(165deg, rgba(15, 23, 42, 0.97), rgba(10, 17, 34, 0.98));
-            border: 1.5px solid rgba(56, 189, 248, 0.55);
-            border-radius: 20px;
-            padding: 16px 18px 15px 18px;
-            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.68), 0 0 28px rgba(56, 189, 248, 0.25);
+            background: linear-gradient(165deg, rgba(15, 23, 42, 0.98), rgba(10, 17, 34, 0.99));
+            border: 1.5px solid rgba(56, 189, 248, 0.7);
+            border-radius: 18px;
+            padding: 14px 16px 13px 16px;
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68), 0 0 24px rgba(56, 189, 248, 0.28);
             color: var(--text);
             box-sizing: border-box;
-            animation: appTourSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: top 0.25s cubic-bezier(0.16, 1, 0.3, 1), left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        @keyframes appTourSlideUp {
-            from { opacity: 0; transform: translateY(18px) scale(0.98); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        body.theme-light .app-tour-card {
-            background: linear-gradient(165deg, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.99));
+        body.theme-light .app-tour-vignette {
+            background: linear-gradient(165deg, rgba(255, 255, 255, 0.99), rgba(241, 245, 249, 0.99));
             color: #0f172a;
-            border-color: rgba(14, 165, 233, 0.55);
-            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.24), 0 0 24px rgba(14, 165, 233, 0.2);
+            border-color: rgba(14, 165, 233, 0.7);
+            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.25), 0 0 20px rgba(14, 165, 233, 0.22);
+        }
+        .app-tour-arrow {
+            position: fixed;
+            z-index: 100008;
+            width: 14px;
+            height: 14px;
+            background: #0f172a;
+            border-left: 1.5px solid rgba(56, 189, 248, 0.75);
+            border-top: 1.5px solid rgba(56, 189, 248, 0.75);
+            pointer-events: none;
+            display: none;
+            transform: rotate(45deg);
+        }
+        body.theme-light .app-tour-arrow {
+            background: #ffffff;
+            border-color: rgba(14, 165, 233, 0.75);
+        }
+        .app-tour-arrow.arrow-down {
+            transform: rotate(225deg);
         }
         .app-tour-progress-track {
             width: 100%;
-            height: 5px;
+            height: 4px;
             border-radius: 999px;
             background: rgba(148, 163, 184, 0.22);
             overflow: hidden;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
         .app-tour-progress-fill {
             height: 100%;
@@ -7556,14 +7631,14 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
         .app-tour-step-pill {
-            font-size: 0.68rem;
+            font-size: 0.66rem;
             font-weight: 900;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.45px;
             text-transform: uppercase;
-            padding: 3px 9px;
+            padding: 2px 8px;
             border-radius: 999px;
             background: rgba(56, 189, 248, 0.16);
             border: 1px solid rgba(56, 189, 248, 0.42);
@@ -7573,9 +7648,9 @@
             background: none;
             border: 1px solid rgba(148, 163, 184, 0.35);
             color: var(--subtext);
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
-            padding: 3px 9px;
+            padding: 2px 8px;
             border-radius: 999px;
             cursor: pointer;
         }
@@ -7584,34 +7659,41 @@
             border-color: var(--accent);
         }
         .app-tour-title {
-            margin: 0 0 4px 0;
-            font-size: 1.08rem;
+            margin: 0 0 6px 0;
+            font-size: 0.98rem;
             font-weight: 900;
             color: var(--text);
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
             line-height: 1.25;
         }
-        .app-tour-location {
-            font-size: 0.73rem;
-            font-weight: 700;
+        .app-tour-tap-hint {
+            margin: 0 0 8px 0;
+            padding: 6px 10px;
+            border-radius: 9px;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.45);
             color: #34d399;
-            margin-bottom: 10px;
+            font-size: 0.75rem;
+            font-weight: 800;
+        }
+        body.theme-light .app-tour-tap-hint {
+            color: #059669;
         }
         .app-tour-points {
             display: flex;
             flex-direction: column;
-            gap: 7px;
-            margin-bottom: 12px;
+            gap: 6px;
+            margin-bottom: 10px;
         }
         .app-tour-point {
-            padding: 8px 11px;
-            border-radius: 11px;
-            background: rgba(56, 189, 248, 0.07);
+            padding: 7px 10px;
+            border-radius: 10px;
+            background: rgba(56, 189, 248, 0.08);
             border: 1px solid rgba(56, 189, 248, 0.22);
-            font-size: 0.8rem;
-            line-height: 1.42;
+            font-size: 0.78rem;
+            line-height: 1.4;
             color: var(--text);
             text-align: left;
         }
@@ -7622,13 +7704,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            margin-bottom: 12px;
+            gap: 5px;
+            margin-bottom: 10px;
             flex-wrap: wrap;
         }
         .app-tour-dot {
-            width: 8px;
-            height: 8px;
+            width: 7px;
+            height: 7px;
             border-radius: 999px;
             border: none;
             padding: 0;
@@ -7637,7 +7719,7 @@
             transition: all 0.2s ease;
         }
         .app-tour-dot.active {
-            width: 22px;
+            width: 20px;
             background: var(--accent);
             box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
         }
@@ -7648,18 +7730,10 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
+            gap: 8px;
         }
-        .tour-spotlight-pulse {
-            position: relative !important;
-            z-index: 100006 !important;
-            box-shadow: 0 0 0 2.5px #38bdf8, 0 0 22px rgba(56, 189, 248, 0.85) !important;
-            border-radius: 14px !important;
-            animation: tourSpotPulse 1.5s infinite ease-in-out !important;
-        }
-        @keyframes tourSpotPulse {
-            0%, 100% { box-shadow: 0 0 0 2.5px #38bdf8, 0 0 16px rgba(56, 189, 248, 0.65); }
-            50% { box-shadow: 0 0 0 4px #34d399, 0 0 28px rgba(52, 211, 153, 0.95); }
+        .tour-elevated-target {
+            filter: brightness(1.08) contrast(1.03);
         }
         .lw-setup-list {
             display: flex;
@@ -9197,9 +9271,13 @@
     <div class="skill-detail-drawer-backdrop" id="skill-detail-drawer-backdrop" onclick="closeSkillDetailDrawer()"></div>
     <div class="skill-detail-drawer" id="skill-detail-drawer"></div>
 
-    <!-- INTERACTIVE FULL-APP ONBOARDING TOUR OVERLAY -->
-    <div class="app-tour-overlay" id="app-onboarding-tour-overlay" role="dialog" aria-modal="true" aria-label="Guida interattiva dell'app">
-        <div class="app-tour-card" id="app-onboarding-tour-card"></div>
+    <!-- INTERACTIVE FULL-APP SPOTLIGHT & VIGNETTE TOUR (ZERO BLUR!) -->
+    <div class="app-tour-layer" id="app-onboarding-tour-overlay" role="dialog" aria-modal="false" aria-label="Guida interattiva dell'app">
+        <div class="app-tour-backdrop-fallback" id="app-tour-backdrop-fallback"></div>
+        <div class="app-tour-spotlight-ring" id="app-tour-spotlight-ring"></div>
+        <div class="app-tour-pointer-badge" id="app-tour-pointer-badge">👇 Premi qui!</div>
+        <div class="app-tour-arrow" id="app-tour-arrow"></div>
+        <div class="app-tour-vignette" id="app-onboarding-tour-card"></div>
     </div>
 
     <!-- FIXED BOTTOM NAVIGATION BAR -->
@@ -9575,42 +9653,121 @@
         const ONESIGNAL_APP_ID = "d3e5039e-0c18-4717-9c75-b2467d2f57b1";
         const PUSH_RELAY_URL = "https://curly-thunder-bdf1.severino-occhionero.workers.dev";
 
-        // Associa in background il dispositivo all'UID dell'utente
-        function autoRegisterDevice(uid) {
-            if (!uid) return;
-            // SU iOS: le notifiche push Web Push funzionano e devono essere registrate
-            // ESCLUSIVAMENTE quando l'app è aperta come PWA dalla Schermata Home (standalone).
-            // Se aperta da Safari normale nel browser, disattiviamo la sottoscrizione del browser
-            // per evitare di generare token duplicati sullo stesso iPhone!
-            if (typeof isIOSBrowserTab === 'function' && isIOSBrowserTab()) {
+        let oneSignalInitPromise = null;
+        let oneSignalInitialized = false;
+
+        function ensureOneSignalInitialized() {
+            if (oneSignalInitialized) return Promise.resolve(true);
+            if (oneSignalInitPromise) return oneSignalInitPromise;
+            if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR-ONESIGNAL-APP-ID") {
+                return Promise.resolve(false);
+            }
+            oneSignalInitPromise = new Promise((resolve) => {
                 window.OneSignalDeferred = window.OneSignalDeferred || [];
                 window.OneSignalDeferred.push(async function(OneSignal) {
+                    if (oneSignalInitialized) { resolve(true); return; }
                     try {
-                        if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn) {
-                            console.log("[OneSignal] Safari browser su iOS: optOut eseguito per evitare notifiche doppie.");
-                            await OneSignal.User.PushSubscription.optOut();
+                        const isGhPages = window.location.pathname.includes('/Calisthenics-Skill-Tree');
+                        await OneSignal.init({
+                            appId: ONESIGNAL_APP_ID,
+                            allowLocalhostAsSecureOrigin: true,
+                            autoRegister: false,
+                            autoResubscribe: false,
+                            notifyButton: { enable: false },
+                            promptOptions: {
+                                slidedown: { prompts: [] }
+                            },
+                            serviceWorkerPath: isGhPages ? "Calisthenics-Skill-Tree/OneSignalSDKWorker.js" : "OneSignalSDKWorker.js",
+                            serviceWorkerParam: {
+                                scope: isGhPages ? "/Calisthenics-Skill-Tree/" : "/"
+                            }
+                        });
+                        oneSignalInitialized = true;
+                        console.log("[OneSignal] Inizializzato su richiesta con percorso service worker dedicato!");
+
+                        // Evita la comparsa di notifiche OneSignal quando l'utente è attivamente dentro l'app
+                        if (OneSignal.Notifications && typeof OneSignal.Notifications.addEventListener === 'function') {
+                            OneSignal.Notifications.addEventListener('foregroundWillDisplay', function(event) {
+                                if (event && typeof event.preventDefault === 'function') {
+                                    event.preventDefault();
+                                }
+                            });
                         }
-                    } catch(e) {}
+
+                        // Su iOS: se aperto da Safari normale nel browser, NON registrare push
+                        if (typeof isIOSBrowserTab === 'function' && isIOSBrowserTab()) {
+                            if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn) {
+                                try { await OneSignal.User.PushSubscription.optOut(); } catch(e) {}
+                            }
+                            resolve(true);
+                            return;
+                        }
+
+                        // Ascolta cambi di stato iscrizione push per associare automaticamente l'utente
+                        if (OneSignal.User && OneSignal.User.PushSubscription) {
+                            OneSignal.User.PushSubscription.addEventListener('change', async function(change) {
+                                if (change && change.current && change.current.optedIn && currentUser && currentUser.uid) {
+                                    try {
+                                        await OneSignal.login(currentUser.uid);
+                                        console.log("[OneSignal] Push token agganciato automaticamente a UID:", currentUser.uid);
+                                        setPushNotificationsState(true);
+                                    } catch(e) {}
+                                }
+                            });
+                        }
+
+                        if (currentUser && currentUser.uid) {
+                            await OneSignal.login(currentUser.uid);
+                        }
+                        resolve(true);
+                    } catch (e) {
+                        console.warn("[OneSignal] Errore init:", e);
+                        oneSignalInitPromise = null;
+                        resolve(false);
+                    }
                 });
+            });
+            return oneSignalInitPromise;
+        }
+        window.ensureOneSignalInitialized = ensureOneSignalInitialized;
+
+        // Associa in background il dispositivo all'UID dell'utente SOLO se il permesso notifiche è già concesso!
+        // Così non si apre MAI la finestra automatica di OneSignal appena entri nel sito.
+        function autoRegisterDevice(uid) {
+            if (!uid) return;
+            if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+                return;
+            }
+            // SU iOS: le notifiche push Web Push funzionano e devono essere registrate
+            // ESCLUSIVAMENTE quando l'app è aperta come PWA dalla Schermata Home (standalone).
+            if (typeof isIOSBrowserTab === 'function' && isIOSBrowserTab()) {
+                if (oneSignalInitialized) {
+                    window.OneSignalDeferred = window.OneSignalDeferred || [];
+                    window.OneSignalDeferred.push(async function(OneSignal) {
+                        try {
+                            if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn) {
+                                await OneSignal.User.PushSubscription.optOut();
+                            }
+                        } catch(e) {}
+                    });
+                }
                 return;
             }
 
-            window.OneSignalDeferred = window.OneSignalDeferred || [];
-            window.OneSignalDeferred.push(async function(OneSignal) {
-                try {
-                    if (OneSignal.User && OneSignal.User.PushSubscription) {
-                        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            ensureOneSignalInitialized().then(() => {
+                window.OneSignalDeferred = window.OneSignalDeferred || [];
+                window.OneSignalDeferred.push(async function(OneSignal) {
+                    try {
+                        if (OneSignal.User && OneSignal.User.PushSubscription) {
                             await OneSignal.User.PushSubscription.optIn();
                         }
-                    }
-                    await OneSignal.login(uid);
-                    console.log("[OneSignal] User collegato con successo:", uid);
-                    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                        await OneSignal.login(uid);
+                        console.log("[OneSignal] User collegato con successo:", uid);
                         setPushNotificationsState(true);
+                    } catch(e) {
+                        console.warn("[OneSignal autoRegisterDevice err]", e);
                     }
-                } catch(e) {
-                    console.warn("[OneSignal autoRegisterDevice err]", e);
-                }
+                });
             });
         }
         const autoRegisterOneSignalPush = autoRegisterDevice;
@@ -9619,62 +9776,11 @@
             autoRegisterDevice(uid);
         }
 
-        window.OneSignalDeferred = window.OneSignalDeferred || [];
-        OneSignalDeferred.push(async function(OneSignal) {
-            if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR-ONESIGNAL-APP-ID") {
-                return;
-            }
-            try {
-                const isGhPages = window.location.pathname.includes('/Calisthenics-Skill-Tree');
-                await OneSignal.init({
-                    appId: ONESIGNAL_APP_ID,
-                    allowLocalhostAsSecureOrigin: true,
-                    notifyButton: { enable: false },
-                    serviceWorkerPath: isGhPages ? "Calisthenics-Skill-Tree/OneSignalSDKWorker.js" : "OneSignalSDKWorker.js",
-                    serviceWorkerParam: {
-                        scope: isGhPages ? "/Calisthenics-Skill-Tree/" : "/"
-                    }
-                });
-                console.log("[OneSignal] Inizializzato con successo con percorso service worker dedicato!");
-
-                // Evita la comparsa di notifiche OneSignal quando l'utente è attivamente dentro l'app
-                if (OneSignal.Notifications && typeof OneSignal.Notifications.addEventListener === 'function') {
-                    OneSignal.Notifications.addEventListener('foregroundWillDisplay', function(event) {
-                        if (event && typeof event.preventDefault === 'function') {
-                            event.preventDefault();
-                        }
-                    });
-                }
-
-                // Su iOS: se aperto da Safari normale nel browser, NON registrare push
-                if (typeof isIOSBrowserTab === 'function' && isIOSBrowserTab()) {
-                    if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn) {
-                        try { await OneSignal.User.PushSubscription.optOut(); } catch(e) {}
-                    }
-                    console.log("[OneSignal] Safari browser su iOS: notifiche push gestite solo da Schermata Home.");
-                    return;
-                }
-
-                // Ascolta cambi di stato iscrizione push per associare automaticamente l'utente
-                if (OneSignal.User && OneSignal.User.PushSubscription) {
-                    OneSignal.User.PushSubscription.addEventListener('change', async function(change) {
-                        if (change && change.current && change.current.optedIn && currentUser && currentUser.uid) {
-                            try {
-                                await OneSignal.login(currentUser.uid);
-                                console.log("[OneSignal] Push token agganciato automaticamente a UID:", currentUser.uid);
-                                setPushNotificationsState(true);
-                            } catch(e) {}
-                        }
-                    });
-                }
-
-                if (currentUser && currentUser.uid) {
-                    await OneSignal.login(currentUser.uid);
-                }
-            } catch (e) {
-                console.warn("[OneSignal] Errore init:", e);
-            }
-        });
+        // All'apertura del sito: inizializza OneSignal SOLO se l'utente ha già concesso le notifiche in precedenza.
+        // Per i nuovi visitatori, OneSignal verrà inizializzato solo quando premono "Attiva Notifiche ora" (Fase 4) o il toggle in Impostazioni!
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !(typeof isIOSBrowserTab === 'function' && isIOSBrowserTab())) {
+            ensureOneSignalInitialized();
+        }
 
         // Funzione per inviare notifiche push in background tramite il Relay Cloudflare
         async function dispatchBackgroundPush({ targetUids = [], sendToAll = false, excludeUids = [], title, body, data = {} }) {
@@ -12736,10 +12842,13 @@ let currentUser = null;
             // 4. Controllo permesso già negato
             if (Notification.permission === 'denied') {
                 setPushNotificationsState(false);
+                const blockedMsg = ios.isIOS
+                    ? "❌ Notifiche bloccate nelle impostazioni del telefono. Su iPhone riattivale da Impostazioni → Notifiche (o riaggiungi l'app alla Home)."
+                    : "❌ Notifiche bloccate dal browser (o finestra in Incognito). Tocca l'icona accanto all'indirizzo del sito e consenti le Notifiche per riattivarle.";
                 return { 
                     success: false, 
                     reason: "permission_denied", 
-                    message: "❌ Notifiche bloccate nelle impostazioni del telefono. Su iPhone elimina l'app dalla Home e riaggiungila per sbloccarle." 
+                    message: blockedMsg
                 };
             }
 
@@ -12759,38 +12868,43 @@ let currentUser = null;
 
             setPushNotificationsState(true);
 
-            // 6. Chiamata a OneSignal protetta da timeout a 3s (impossibile rimanere bloccati)
+            // 6. Inizializza OneSignal su richiesta e collega l'UID con timeout protetto a 3.5s
             let subId = null;
             await Promise.race([
-                new Promise((resolve) => {
-                    try {
-                        window.OneSignalDeferred = window.OneSignalDeferred || [];
-                        window.OneSignalDeferred.push(async function(OneSignal) {
-                            try {
-                                if (OneSignal.User && OneSignal.User.PushSubscription) {
-                                    await OneSignal.User.PushSubscription.optIn();
-                                }
-                                await OneSignal.login(currentUser.uid);
-                                console.log("[OneSignal] Login effettuato per UID:", currentUser.uid);
-
-                                subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
-                                let attempts = 0;
-                                while (!subId && attempts < 5) {
-                                    await new Promise(r => setTimeout(r, 400));
-                                    subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
-                                    attempts++;
-                                }
-                            } catch(osErr) {
-                                console.warn("[OneSignal osErr]", osErr);
-                            } finally {
-                                resolve();
-                            }
-                        });
-                    } catch(e) {
-                        resolve();
+                (async () => {
+                    if (typeof ensureOneSignalInitialized === 'function') {
+                        await ensureOneSignalInitialized();
                     }
-                }),
-                new Promise(resolve => setTimeout(resolve, 3000))
+                    await new Promise((resolve) => {
+                        try {
+                            window.OneSignalDeferred = window.OneSignalDeferred || [];
+                            window.OneSignalDeferred.push(async function(OneSignal) {
+                                try {
+                                    if (OneSignal.User && OneSignal.User.PushSubscription) {
+                                        await OneSignal.User.PushSubscription.optIn();
+                                    }
+                                    await OneSignal.login(currentUser.uid);
+                                    console.log("[OneSignal] Login effettuato per UID:", currentUser.uid);
+
+                                    subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
+                                    let attempts = 0;
+                                    while (!subId && attempts < 5) {
+                                        await new Promise(r => setTimeout(r, 400));
+                                        subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
+                                        attempts++;
+                                    }
+                                } catch(osErr) {
+                                    console.warn("[OneSignal osErr]", osErr);
+                                } finally {
+                                    resolve();
+                                }
+                            });
+                        } catch(e) {
+                            resolve();
+                        }
+                    });
+                })(),
+                new Promise(resolve => setTimeout(resolve, 3500))
             ]);
 
             // 7. Salva stato push su Firestore
@@ -12810,11 +12924,19 @@ let currentUser = null;
         }
 
         // Toggle impostazioni con avviso immediato per iOS < 16.4 e dispositivi non supportati
+        // Mostra sempre lo stato notifiche UNA SOLA VOLTA sopra il riquadro giallo (#push-diagnostic-info), mai duplicato sotto!
         async function togglePushNotifications() {
             const toggle = document.getElementById('profile-push-toggle');
             const shouldEnable = toggle ? toggle.checked : !notificationsEnabled;
             const errEl = document.getElementById('profile-settings-error');
             const diagEl = document.getElementById('push-diagnostic-info');
+            const setPushDiagMsg = (msg, color = 'var(--accent)') => {
+                if (diagEl) {
+                    diagEl.style.color = color;
+                    diagEl.innerText = msg || '';
+                }
+                if (errEl) errEl.innerText = '';
+            };
 
             if (shouldEnable) {
                 // Controllo istantaneo versione iOS all'attivazione
@@ -12822,11 +12944,7 @@ let currentUser = null;
                 if (ios.isIOS && !ios.isSupported) {
                     setPushNotificationsState(false);
                     if (toggle) toggle.checked = false;
-                    if (errEl) {
-                        errEl.style.color = '#ef4444';
-                        errEl.innerText = "Funzione notifiche supportata per iOS 16.4 o più recente";
-                    }
-                    if (diagEl && typeof getPushDiagnosticInfo === 'function') diagEl.innerText = getPushDiagnosticInfo();
+                    setPushDiagMsg("⚠️ Funzione notifiche supportata per iOS 16.4 o più recente", '#ef4444');
                     return;
                 }
 
@@ -12835,29 +12953,20 @@ let currentUser = null;
                 if (ios.isIOS && !isStandalone) {
                     setPushNotificationsState(false);
                     if (toggle) toggle.checked = false;
-                    if (errEl) {
-                        errEl.style.color = '#ef4444';
-                        errEl.innerText = "ℹ️ Su iPhone tocca Condividi ➔ 'Aggiungi a Schermata Home' e apri l'app da lì per attivare le notifiche.";
-                    }
-                    if (diagEl && typeof getPushDiagnosticInfo === 'function') diagEl.innerText = getPushDiagnosticInfo();
+                    setPushDiagMsg("ℹ️ Su iPhone tocca Condividi ➔ 'Aggiungi a Schermata Home' e apri l'app da lì per attivare le notifiche.", '#f59e0b');
                     return;
                 }
 
-                if (errEl) { errEl.style.color = 'var(--text)'; errEl.innerText = "Attivazione in corso... ⏳"; }
+                setPushDiagMsg("Attivazione in corso... ⏳", 'var(--text)');
                 const res = await subscribeUserToPush();
                 if (!res.success) {
                     setPushNotificationsState(false);
                     if (toggle) toggle.checked = false;
-                    if (errEl) { 
-                        errEl.style.color = '#ef4444'; 
-                        errEl.innerText = res.message; 
-                    }
-                    if (diagEl && typeof getPushDiagnosticInfo === 'function') diagEl.innerText = getPushDiagnosticInfo();
+                    setPushDiagMsg(res.message || (typeof getPushDiagnosticInfo === 'function' ? getPushDiagnosticInfo() : ''), '#ef4444');
                     return;
                 }
                 setPushNotificationsState(true);
-                if (errEl) errEl.innerText = '';
-                if (diagEl && typeof getPushDiagnosticInfo === 'function') diagEl.innerText = getPushDiagnosticInfo();
+                setPushDiagMsg(typeof getPushDiagnosticInfo === 'function' ? getPushDiagnosticInfo() : '', 'var(--accent)');
 
                 // Notifica richiesta all'attivazione: esce solo "Le notifiche sono state attivate!"
                 if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
@@ -12886,12 +12995,26 @@ let currentUser = null;
                 }
             } else {
                 setPushNotificationsState(false);
-                if (errEl) {
-                    errEl.style.color = 'var(--subtext)';
-                    errEl.innerText = "Notifiche telefono disattivate.";
-                    setTimeout(() => { if (errEl) errEl.innerText = ''; }, 3000);
+                // Opt-out pulito su OneSignal senza bloccare il permesso browser così l'utente può riattivarle sempre in futuro!
+                if (oneSignalInitialized) {
+                    try {
+                        window.OneSignalDeferred = window.OneSignalDeferred || [];
+                        window.OneSignalDeferred.push(async function(OneSignal) {
+                            try {
+                                if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn) {
+                                    await OneSignal.User.PushSubscription.optOut();
+                                }
+                            } catch (e) {}
+                        });
+                    } catch (e) {}
                 }
-                if (diagEl && typeof getPushDiagnosticInfo === 'function') diagEl.innerText = getPushDiagnosticInfo();
+                setPushDiagMsg("Notifiche telefono disattivate. Puoi riattivarle in qualsiasi momento!", 'var(--subtext)');
+                setTimeout(() => {
+                    if (diagEl && diagEl.innerText.includes('disattivate')) {
+                        diagEl.innerText = typeof getPushDiagnosticInfo === 'function' ? getPushDiagnosticInfo() : '';
+                        diagEl.style.color = 'var(--accent)';
+                    }
+                }, 3500);
             }
         }
 
@@ -12927,10 +13050,11 @@ let currentUser = null;
                 if (ios.isIOS && !ios.isSupported) {
                     clearTimeout(safetyTimer);
                     resetButton("iOS 16.4+ ⚠️", 3500);
-                    if (errEl) {
-                        errEl.style.color = '#ef4444';
-                        errEl.innerText = `⚠️ Il tuo iPhone ha iOS ${ios.raw}. Apple ha introdotto le notifiche push solo da iOS 16.4 in poi.`;
+                    if (diagEl) {
+                        diagEl.style.color = '#ef4444';
+                        diagEl.innerText = `⚠️ Il tuo iPhone ha iOS ${ios.raw}. Apple ha introdotto le notifiche push solo da iOS 16.4 in poi.`;
                     }
+                    if (errEl) errEl.innerText = '';
                     return;
                 }
 
@@ -12946,10 +13070,11 @@ let currentUser = null;
                     else if (subRes.reason === 'permission_denied') btnMsg = "Permesso negato ❌";
 
                     resetButton(btnMsg, 3500);
-                    if (errEl) { 
-                        errEl.style.color = '#ef4444'; 
-                        errEl.innerText = subRes.message; 
+                    if (diagEl) { 
+                        diagEl.style.color = '#ef4444'; 
+                        diagEl.innerText = subRes.message; 
                     }
+                    if (errEl) errEl.innerText = '';
                     return;
                 }
 
@@ -14890,9 +15015,12 @@ function updateUI() {
         }
 
         // =========================================================================
-        // GUIDA INTERATTIVA COMPLETA DELL'APP (TOUR LIVE DI TUTTE LE FUNZIONI)
+        // GUIDA INTERATTIVA SPOTLIGHT + VIGNETTE CON FRECCIA (ZERO SFOCATURA!)
         // =========================================================================
         let activeAppTourIndex = -1;
+        let activeTourTargetEl = null;
+        let activeTourClickCleanup = null;
+        let appTourRepositionBound = false;
 
         function getAppTourStorageKey() {
             const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? currentUser.uid : 'guest';
@@ -14920,187 +15048,363 @@ function updateUI() {
 
         const APP_ONBOARDING_TOUR_STEPS = [
             {
-                id: 'tree',
+                id: 'tree_legend',
                 icon: '🌳',
-                title: 'Albero Skill RPG, Filtri & 12 Rank',
-                location: '📍 Sezione: Albero Skill',
+                title: 'Albero Skill RPG & Legenda Filtri',
+                targetSelectors: ['#tree-legend-hud', '#skill-search-input', 'button.bottom-nav-item[data-tab="tree"]'],
+                interactivePrompt: false,
                 points: [
-                    '<strong>106 Skill progressive:</strong> sblocca le skill rispettando i prerequisiti, partendo dalle basi fino alle skill Elite.',
-                    '<strong>Vista RPG & Schede Classiche:</strong> trascina, fai zoom o apri lo <strong>Schermo Intero (⛶)</strong> con barra di ricerca dedicata.',
-                    '<strong>Legenda Cliccabile:</strong> tocca qualsiasi voce di <em>Stato</em> (Bloccata, Sbloccabile, Sbloccata) o <em>Difficoltà</em> (Semplice → Elite) per filtrare subito l’albero.',
-                    '<strong>XP & 12 Rank:</strong> ogni skill sbloccata e ogni nuovo massimale (rip/sec) ti dà XP per scalare i 12 Rank (da Bronzo fino a Godlike).'
+                    '<strong>106 Skill progressive:</strong> trascina l’albero, fai zoom oppure usa <strong>⛶ Schermo Intero</strong> con ricerca dedicata.',
+                    '<strong>Legenda Cliccabile (evidenziata qui!):</strong> tocca qualsiasi voce di <em>Stato</em> (Bloccata, Sbloccabile, Sbloccata) o <em>Difficoltà</em> (Semplice → Elite) per filtrare l’albero in tempo reale!',
+                    '<strong>XP & 12 Rank:</strong> ogni skill sbloccata e ogni nuovo massimale genera XP per scalare i 12 Rank (da Bronzo a Godlike).'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="tree"]']
+                }
             },
             {
                 id: 'ai_referee',
                 icon: '🛡️',
                 title: 'AI Referee & Brevetto Utente Verificato',
-                location: '📍 Sezione: Dettaglio Skill → Verifica Video AI',
+                targetSelectors: ['.tree-node[data-skill-id="pushups_knee"]', '.tree-node', '#btn-view-cards', 'button.bottom-nav-item[data-tab="tree"]'],
+                interactivePrompt: false,
                 points: [
-                    '<strong>Coach Ares AI Referee:</strong> toccando una skill puoi caricare o registrare un breve video dell’esecuzione: l’AI analizza postura, biomeccanica, ROM e conta ripetizioni o secondi di tenuta!',
-                    '<strong>Anti-Cheat & Punteggio reale:</strong> le verifiche validate certificano il tuo vero massimale e vengono archiviate in modo trasparente.',
-                    '<strong>Brevetto 🛡️ Utente Verificato (Scudo Verde):</strong> lo ottieni automaticamente accanto al tuo nome appena hai <strong>almeno 5 skill sbloccate e verificate dall’AI</strong> (aggiornate al tuo record attuale).'
+                    '<strong>Coach Ares AI Referee:</strong> toccando una skill come questa puoi caricare o registrare un video: l’AI verifica postura, ROM e conta ripetizioni o secondi di tenuta!',
+                    '<strong>Brevetto 🛡️ Utente Verificato (Scudo Verde):</strong> lo ottieni automaticamente accanto al tuo nome appena hai <strong>almeno 5 skill sbloccate e verificate dall’AI</strong> (aggiornate al tuo massimale attuale).'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="tree"]']
+                }
+            },
+            {
+                id: 'tap_workouts',
+                icon: '⚡',
+                title: 'Apri la sezione Allenamenti!',
+                targetSelectors: ['button.bottom-nav-item[data-tab="workouts"]'],
+                interactivePrompt: true,
+                tapPromptText: '👇 Tocca "Allenamenti" evidenziato in basso (oppure premi Avanti)',
+                pointerLabel: '👇 Premi qui!',
+                points: [
+                    'Qui trovi la <strong>Sessione Live Guidata</strong>, il tuo <strong>Diario Personale</strong> e i <strong>Sondaggi & Ritrovi</strong> della community.'
+                ],
+                navigate: () => {
+                    if (typeof switchMainTab === 'function') switchMainTab('tree');
+                }
             },
             {
                 id: 'live_workout',
                 icon: '⚡',
                 title: 'Sessione Live Guidata & Schede Salvate',
-                location: '📍 Sezione: Allenamenti → ⚡ Sessione Live',
+                targetSelectors: ['.lw-preset-grid', '#btn-subtab-workouts-live'],
+                interactivePrompt: false,
                 points: [
-                    '<strong>Ti segue in diretta:</strong> cronometro totale, <strong>timer pause circolare automatico</strong> con suoni e vibrazione, <strong>timer isometrie 3-2-1</strong> per gli hold e avviso live quando batti un tuo Record Personale (PR)!',
-                    '<strong>Solo skill classiche già sbloccate:</strong> le schede guidate propongono solo esercizi conosciuti che hai già sbloccato entro i tuoi massimali (con hold mirati in <em>Push & Planche</em>, <em>Pull & Levers</em> e <em>Handstand & Core</em>).',
-                    '<strong>🔥 Full Body, 🛠️ Da Zero & 📂 Schede Salvate:</strong> crea schede libere in <em>Da Zero</em> — vengono salvate automaticamente in <em>Schede Salvate</em> (anche su cloud) per riutilizzarle sempre!'
+                    '<strong>Ti segue in diretta:</strong> cronometro totale, <strong>timer pause circolare automatico</strong> con suoni/vibrazione, <strong>timer isometrie 3-2-1</strong> per gli hold e avvisi <strong>Nuovo Record (PR)</strong>!',
+                    '<strong>Solo skill classiche già sbloccate:</strong> entro i tuoi massimali, con hold mirati in <em>Push & Planche</em>, <em>Pull & Levers</em> e <em>Handstand & Core</em>.',
+                    '<strong>🔥 Full Body, 🛠️ Da Zero & 📂 Schede Salvate:</strong> tutte le schede create in <em>Da Zero</em> vengono salvate automaticamente in <em>Schede Salvate</em>.'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
                     if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="workouts"]', '#btn-subtab-workouts-live']
+                }
             },
             {
-                id: 'diary_xp_streak',
-                icon: '📋',
-                title: 'Diario Personale, Regole XP (150 vs 500) & 🔥 Streak',
-                location: '📍 Sezione: Allenamenti → 📋 Diario Personale',
+                id: 'xp_rules',
+                icon: 'ℹ️',
+                title: 'Regole XP (150 vs 500) & 🔥 Streak',
+                targetSelectors: ['#lw-info-rules-btn', '.lw-quota-strip', '#btn-subtab-workouts-live'],
+                interactivePrompt: false,
                 points: [
-                    '<strong>Modalità Rapide (+150 XP · max 5 al giorno):</strong> <em>Smart Skill-Tree, Push & Planche, Pull & Levers, Handstand & Core e Gambe & Potenza</em>. Per far salire la Streak basta 1 sola sessione al giorno!',
-                    '<strong>Modalità Complete (+500 XP · max 1 al giorno):</strong> <em>Full Body, Da Zero, Schede Salvate e Registra Manuale</em>.',
-                    '<strong>Regola di esclusività:</strong> se oggi hai già registrato anche solo 1 allenamento da 150 XP non puoi farne uno da 500 XP (e viceversa). Per cambiare scelta ti basta eliminare l’allenamento di oggi dal Diario (🗑️)!',
-                    '<strong>🔥 Streak:</strong> allenati almeno 1 volta ogni 7 giorni per mantenerla attiva; se elimini l’ultimo allenamento di un giorno della serie attiva, la streak si aggiorna di conseguenza.'
+                    '<strong>Modalità Rapide (+150 XP · max 5/giorno):</strong> <em>Smart, Push & Planche, Pull & Levers, Handstand & Core, Gambe & Potenza</em>. Per far salire la <strong>🔥 Streak</strong> ne basta 1 al giorno!',
+                    '<strong>Modalità Complete (+500 XP · max 1/giorno):</strong> <em>Full Body, Da Zero, Schede Salvate, Registra Manuale</em>.',
+                    '<strong>Esclusività giornaliera:</strong> se oggi hai già fatto una sessione da 150 XP non puoi farne una da 500 XP (e viceversa) — per cambiare scelta basta <strong>eliminare l’allenamento di oggi dal Diario</strong>! Tocca sempre <strong>ℹ️ Info XP</strong> per rivedere le regole.'
+                ],
+                navigate: () => {
+                    if (typeof switchMainTab === 'function') switchMainTab('workouts');
+                    if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
+                }
+            },
+            {
+                id: 'tap_diary',
+                icon: '📋',
+                title: 'Diario Personale & Sondaggi',
+                targetSelectors: ['#btn-subtab-workouts-diary'],
+                interactivePrompt: true,
+                tapPromptText: '👆 Tocca "Diario Personale" evidenziato (oppure premi Avanti)',
+                pointerLabel: '👆 Premi qui!',
+                points: [
+                    'Nel <strong>Diario Personale</strong> rivedi ogni sessione (con badge <strong>⚡ Live</strong>, XP reali e tasti 🔁 Ripeti, ✏️ Modifica, 🗑️ Elimina) e accanto hai <strong>📊 Sondaggi & Ritrovi</strong> per allenarti al parco con la community!'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
                     if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('diary');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="workouts"]', '#btn-subtab-workouts-diary']
+                }
             },
             {
-                id: 'polls_events',
-                icon: '📊',
-                title: 'Sondaggi & Ritrovi della Community',
-                location: '📍 Sezione: Allenamenti → 📊 Sondaggi & Ritrovi',
+                id: 'tap_arena',
+                icon: '⚔️',
+                title: 'Entra nell’Arena Calisthenica!',
+                targetSelectors: ['button.bottom-nav-item[data-tab="arena"]'],
+                interactivePrompt: true,
+                tapPromptText: '👇 Tocca "Arena" evidenziato in basso (oppure premi Avanti)',
+                pointerLabel: '👇 Premi qui!',
                 points: [
-                    '<strong>Allenati in compagnia:</strong> vota i sondaggi per organizzare ritrovi al parco, sfide dal vivo o sessioni di gruppo.',
-                    '<strong>Crea un sondaggio:</strong> premi <strong>+ Nuovo Sondaggio</strong> per proporre data, luogo o argomento a tutta la community.'
+                    'Sfida altri atleti in <strong>Duelli 1vs1</strong>, completa <strong>Sfide Solitarie</strong> verificate dall’AI e scala la <strong>Classifica Globale</strong>!'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
-                    if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('events');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="workouts"]', '#btn-subtab-workouts-events']
+                    if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('diary');
+                }
             },
             {
                 id: 'arena_challenges',
                 icon: '⚔️',
-                title: 'Arena: Duelli 1vs1, Sfide Solitarie & Corsa XP',
-                location: '📍 Sezione: Arena → ⚔️ Duelli & Sfide',
+                title: 'Duelli 1vs1, Sfide Solitarie & Corsa XP',
+                targetSelectors: ['#btn-subtab-challenges', '#arena-subtab-challenges'],
+                interactivePrompt: false,
                 points: [
-                    '<strong>Duelli 1vs1:</strong> sfida un altro atleta su 3 round di esercizi classici estratti a sorte — in palio <strong>+5.000 XP</strong> per il vincitore!',
-                    '<strong>Sfide Solitarie:</strong> 4 difficoltà (<em>Facile, Normale, Difficile, Estremo</em>) con 5 esercizi classici e premi da <strong>1.000 a 10.000 XP</strong> verificabili con l’AI Referee.',
-                    '<strong>Corsa XP & Privacy inviti:</strong> gareggia per raggiungere un traguardo XP; quando rifiuti un invito (sfida, chat o gruppo) puoi scegliere tu se bloccare nuovi inviti da quell’utente per 3 giorni.'
+                    '<strong>Duelli 1vs1:</strong> 3 round di esercizi classici estratti a sorte con <strong>+5.000 XP</strong> al vincitore!',
+                    '<strong>Sfide Solitarie:</strong> 4 livelli (<em>Facile → Estremo</em>) da <strong>1.000 a 10.000 XP</strong> verificabili con Coach Ares AI Referee.',
+                    '<strong>Corsa XP & Privacy inviti:</strong> se rifiuti un invito (sfida, chat o gruppo) scegli tu se bloccare nuovi inviti da quell’utente per 3 giorni.'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
                     if (typeof switchArenaSubTab === 'function') switchArenaSubTab('challenges');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="arena"]', '#btn-subtab-challenges']
+                }
             },
             {
                 id: 'arena_leaderboard',
                 icon: '🏆',
                 title: 'Classifica Globale & Schede Atleta',
-                location: '📍 Sezione: Arena → 🏆 Classifica Globale',
+                targetSelectors: ['#btn-subtab-leaderboard'],
+                interactivePrompt: true,
+                tapPromptText: '👆 Tocca "Classifica Globale" evidenziato (oppure premi Avanti)',
+                pointerLabel: '👆 Premi qui!',
                 points: [
-                    '<strong>Scala la classifica mondiale:</strong> confronta i tuoi XP, il tuo Rank e lo scudo <strong>🛡️ Utente Verificato</strong> con tutta la community.',
-                    '<strong>Scheda Atleta interattiva:</strong> tocca il nome di qualsiasi atleta con profilo pubblico per scoprire le sue skill sbloccate, i suoi massimali e sfidarlo subito!'
+                    'Confronta XP, Rank e scudo <strong>🛡️ Utente Verificato</strong>. Toccando il nome di qualsiasi atleta con profilo pubblico apri la sua <strong>Scheda Atleta</strong> completa!'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
                     if (typeof switchArenaSubTab === 'function') switchArenaSubTab('leaderboard');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="arena"]', '#btn-subtab-leaderboard']
+                }
             },
             {
-                id: 'chat_community',
+                id: 'tap_chat',
                 icon: '💬',
-                title: 'Chat Generale, Private & Gruppi',
-                location: '📍 Sezione: Chat → Generale & Private',
+                title: 'Apri Chat, Gruppi & Coach Ares AI!',
+                targetSelectors: ['button.bottom-nav-item[data-tab="chat"]'],
+                interactivePrompt: true,
+                tapPromptText: '👇 Tocca "Chat" evidenziato in basso (oppure premi Avanti)',
+                pointerLabel: '👇 Premi qui!',
                 points: [
-                    '<strong>Chat Generale:</strong> scambia consigli, video e progressi con tutti gli atleti.',
-                    '<strong>Chat Private & Gruppi:</strong> crea chat 1-a-1 o gruppi con <strong>classifica interna del gruppo</strong>, sondaggi privati e lista trasparente di chi ha accettato, è in attesa o ha rifiutato l’invito.'
+                    'Qui trovi la <strong>Chat Generale</strong>, le <strong>Chat Private & Gruppi</strong> (con classifica interna e stato inviti) e <strong>🤖 Coach Ares AI Helper</strong>.'
                 ],
                 navigate: () => {
-                    if (typeof switchMainTab === 'function') switchMainTab('chat');
-                    if (typeof switchChatTab === 'function') switchChatTab('general');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="chat"]', '#chat-tab-general']
+                    if (typeof switchMainTab === 'function') switchMainTab('arena');
+                    if (typeof switchArenaSubTab === 'function') switchArenaSubTab('leaderboard');
+                }
             },
             {
                 id: 'coach_ares_ai',
                 icon: '🤖',
                 title: 'Coach Ares — Il Tuo AI Helper 24/7',
-                location: '📍 Sezione: Chat → 🤖 AI Helper',
+                targetSelectors: ['#chat-tab-ai', '#chat-tabs'],
+                interactivePrompt: false,
                 points: [
-                    '<strong>Consigli su misura:</strong> Coach Ares conosce già le tue <strong>skill sbloccate, i tuoi massimali e il tuo Rank</strong> per darti programmi e correzioni mirate.',
-                    '<strong>12 Domande Suggerite Dinamiche:</strong> le domande pronte si adattano automaticamente ai tuoi progressi reali (e puoi scorrerle comodamente).'
+                    '<strong>Personal Trainer AI su misura:</strong> Coach Ares conosce le <strong>tue skill sbloccate, i tuoi massimali e il tuo Rank</strong>!',
+                    '<strong>12 Domande Suggerite Dinamiche:</strong> cambiano automaticamente in base ai tuoi progressi (e le chat private/gruppi ti mostrano chi ha accettato, rifiutato o è in attesa).'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('chat');
                     if (typeof switchChatTab === 'function') switchChatTab('ai');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="chat"]', '#chat-tab-ai']
+                }
             },
             {
-                id: 'profile_settings',
+                id: 'profile_finish',
                 icon: '👤',
-                title: 'Profilo, Invita Amici (+9.000 XP) & Impostazioni',
-                location: '📍 Sezione: Profilo & Impostazioni',
+                title: 'Profilo, Invita 3 Amici (+9.000 XP) & Salva',
+                targetSelectors: ['#btn-replay-app-tour', '#profile-settings-section', 'button.bottom-nav-item[data-tab="profile"]'],
+                interactivePrompt: false,
                 points: [
-                    '<strong>🎁 Invita fino a 3 Amici:</strong> condividi il tuo link personale e guadagna <strong>+3.000 XP</strong> per ciascuno (fino a <strong>+9.000 XP</strong> totali da dispositivi diversi).',
-                    '<strong>Personalizzazione & Account:</strong> cambia tema, Sfondo Galaxy, Nickname (1 volta al mese), privacy, notifiche e recupero password.',
-                    '<strong>💡 Ricorda:</strong> quando modifichi altezza, peso o privacy premi sempre <strong>💾 Salva Profilo</strong>. Potrai riaprire questa guida in qualsiasi momento dal pulsante <strong>📖 Guida Completa dell’App</strong>!'
+                    '<strong>🎁 Invita fino a 3 Amici:</strong> condividi il tuo link personale per ottenere <strong>+3.000 XP</strong> per amico (fino a <strong>+9.000 XP</strong> max da dispositivi diversi).',
+                    '<strong>Notifiche, Temi & Privacy:</strong> gestisci tutto qui e ricordati sempre di premere <strong>💾 Salva Profilo</strong> dopo ogni modifica.',
+                    '<strong>📖 Rivedi quando vuoi:</strong> questo pulsante evidenziato ti permette di riaprire la guida interattiva in qualsiasi momento!'
                 ],
                 navigate: () => {
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
-                },
-                spotlights: ['button.bottom-nav-item[data-tab="profile"]']
+                }
             }
         ];
 
-        function clearAppTourSpotlights() {
-            document.querySelectorAll('.tour-spotlight-pulse').forEach(el => {
-                el.classList.remove('tour-spotlight-pulse');
-            });
+        function cleanupAppTourTargetBinding() {
+            if (activeTourClickCleanup) {
+                try { activeTourClickCleanup(); } catch (e) {}
+                activeTourClickCleanup = null;
+            }
+            if (activeTourTargetEl) {
+                activeTourTargetEl.classList.remove('tour-elevated-target');
+                activeTourTargetEl = null;
+            }
+        }
+
+        function findVisibleTourTarget(selectors) {
+            if (!Array.isArray(selectors)) return null;
+            const vp = document.getElementById('skill-tree-viewport');
+            const vpRect = vp && typeof vp.getBoundingClientRect === 'function' ? vp.getBoundingClientRect() : null;
+
+            const isTreeNodeInsideViewport = (el, rect) => {
+                if (!el || !rect) return false;
+                if (el.classList && el.classList.contains('tree-node') && vpRect && vpRect.width > 20 && vpRect.height > 20) {
+                    return rect.left >= vpRect.left + 4 && rect.right <= vpRect.right - 4 &&
+                           rect.top >= vpRect.top + 4 && rect.bottom <= vpRect.bottom - 4;
+                }
+                return true;
+            };
+
+            for (const sel of selectors) {
+                try {
+                    if (sel === '.tree-node' && vpRect && vpRect.width > 20 && typeof document.querySelectorAll === 'function') {
+                        const nodes = Array.from(document.querySelectorAll('.tree-node'));
+                        const vpCx = vpRect.left + vpRect.width / 2;
+                        const vpCy = vpRect.top + vpRect.height / 2;
+                        let best = null;
+                        let bestDist = Infinity;
+                        for (const n of nodes) {
+                            const nr = n.getBoundingClientRect();
+                            if (!nr || nr.width <= 4 || nr.height <= 4) continue;
+                            if (!isTreeNodeInsideViewport(n, nr)) continue;
+                            const d = Math.hypot((nr.left + nr.width / 2) - vpCx, (nr.top + nr.height / 2) - vpCy);
+                            if (d < bestDist) { bestDist = d; best = n; }
+                        }
+                        if (best) return best;
+                        continue;
+                    }
+                    const el = document.querySelector(sel);
+                    if (!el) continue;
+                    const rect = el.getBoundingClientRect();
+                    if (rect && rect.width > 4 && rect.height > 4 && isTreeNodeInsideViewport(el, rect)) {
+                        return el;
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        function positionAppTourElements(step) {
+            const ring = document.getElementById('app-tour-spotlight-ring');
+            const fallback = document.getElementById('app-tour-backdrop-fallback');
+            const vignette = document.getElementById('app-onboarding-tour-card');
+            const arrow = document.getElementById('app-tour-arrow');
+            const pointer = document.getElementById('app-tour-pointer-badge');
+            if (!vignette) return;
+
+            const vw = window.innerWidth || 390;
+            const vh = window.innerHeight || 760;
+            const target = activeTourTargetEl || findVisibleTourTarget(step.targetSelectors);
+
+            if (!target) {
+                if (ring) ring.style.display = 'none';
+                if (arrow) arrow.style.display = 'none';
+                if (pointer) pointer.style.display = 'none';
+                if (fallback) fallback.style.display = 'block';
+                const cardW = Math.min(390, vw - 24);
+                vignette.style.left = Math.max(12, Math.round((vw - cardW) / 2)) + 'px';
+                vignette.style.top = Math.max(24, Math.round((vh - Math.min(vignette.offsetHeight || 280, vh - 80)) / 2)) + 'px';
+                return;
+            }
+
+            if (fallback) fallback.style.display = 'none';
+            const rect = target.getBoundingClientRect();
+            const pad = 6;
+            const rLeft = Math.max(2, Math.round(rect.left - pad));
+            const rTop = Math.max(2, Math.round(rect.top - pad));
+            const rW = Math.min(vw - 4, Math.round(rect.width + pad * 2));
+            const rH = Math.min(vh - 4, Math.round(rect.height + pad * 2));
+
+            if (ring) {
+                ring.style.display = 'block';
+                ring.style.left = rLeft + 'px';
+                ring.style.top = rTop + 'px';
+                ring.style.width = rW + 'px';
+                ring.style.height = rH + 'px';
+            }
+
+            const targetCenterX = rLeft + rW / 2;
+            const spaceAbove = rTop;
+            const spaceBelow = vh - (rTop + rH);
+            const cardRect = vignette.getBoundingClientRect();
+            const cardW = cardRect.width || Math.min(390, vw - 24);
+            const cardH = cardRect.height || 240;
+
+            const hasPointer = !!(step.interactivePrompt && step.pointerLabel);
+            const placeAbove = (spaceAbove > spaceBelow && spaceAbove > 170) || (rTop > vh * 0.62);
+            const gap = hasPointer ? 48 : 16;
+
+            let vLeft = Math.round(targetCenterX - cardW / 2);
+            vLeft = Math.max(12, Math.min(vw - cardW - 12, vLeft));
+
+            let vTop;
+            if (placeAbove) {
+                vTop = Math.round(rTop - cardH - gap);
+                if (vTop < 12) vTop = 12;
+            } else {
+                vTop = Math.round(rTop + rH + gap);
+                if (vTop + cardH > vh - 12) {
+                    vTop = Math.max(12, vh - cardH - 12);
+                }
+            }
+
+            vignette.style.left = vLeft + 'px';
+            vignette.style.top = vTop + 'px';
+
+            const overlapsVertically = (vTop < rTop + rH - 2) && (vTop + cardH > rTop + 2);
+
+            // Posiziona la freccia triangolare della vignetta esattamente verso il centro dell'elemento evidenziato!
+            if (arrow) {
+                if (overlapsVertically) {
+                    arrow.style.display = 'none';
+                } else {
+                    const clampedArrowX = Math.max(vLeft + 20, Math.min(vLeft + cardW - 34, Math.round(targetCenterX - 7)));
+                    arrow.style.display = 'block';
+                    arrow.style.left = clampedArrowX + 'px';
+                    if (placeAbove) {
+                        arrow.classList.add('arrow-down');
+                        arrow.style.top = (vTop + cardH - 7) + 'px';
+                    } else {
+                        arrow.classList.remove('arrow-down');
+                        arrow.style.top = (vTop - 7) + 'px';
+                    }
+                }
+            }
+
+            // Badge rimbalzante "Premi qui!" per le tappe interattive (nel corridoio dedicato senza coprire i pulsanti!)
+            if (pointer) {
+                if (hasPointer) {
+                    pointer.innerText = step.pointerLabel;
+                    pointer.style.display = 'block';
+                    const pX = Math.max(62, Math.min(vw - 62, Math.round(targetCenterX)));
+                    pointer.style.left = pX + 'px';
+                    pointer.style.top = placeAbove ? Math.max(8, rTop - 32) + 'px' : Math.min(vh - 34, rTop + rH + 8) + 'px';
+                } else {
+                    pointer.style.display = 'none';
+                }
+            }
         }
 
         function renderAppOnboardingTourStep() {
             const overlay = document.getElementById('app-onboarding-tour-overlay');
             const card = document.getElementById('app-onboarding-tour-card');
             if (!overlay || !card) return;
+
+            cleanupAppTourTargetBinding();
+
             const total = APP_ONBOARDING_TOUR_STEPS.length;
             const idx = Math.max(0, Math.min(total - 1, activeAppTourIndex));
             activeAppTourIndex = idx;
             const step = APP_ONBOARDING_TOUR_STEPS[idx];
 
-            clearAppTourSpotlights();
             try {
                 if (typeof step.navigate === 'function') step.navigate();
             } catch (e) {}
-            if (Array.isArray(step.spotlights)) {
-                step.spotlights.forEach(sel => {
-                    const el = document.querySelector(sel);
-                    if (el) el.classList.add('tour-spotlight-pulse');
-                });
-            }
 
             const pct = Math.round(((idx + 1) / total) * 100);
             const isFirst = idx === 0;
@@ -15116,26 +15420,68 @@ function updateUI() {
                     <div class="app-tour-progress-fill" style="width:${pct}%;"></div>
                 </div>
                 <div class="app-tour-top-meta">
-                    <span class="app-tour-step-pill">GUIDA APP · TAPPA ${idx + 1} DI ${total}</span>
-                    <button type="button" class="app-tour-skip-btn" onclick="finishAppOnboardingTour(true)">Salta guida ✕</button>
+                    <span class="app-tour-step-pill">GUIDA INTERATTIVA · ${idx + 1}/${total}</span>
+                    <button type="button" class="app-tour-skip-btn" onclick="finishAppOnboardingTour(true)">Salta ✕</button>
                 </div>
-                <h3 class="app-tour-title"><span style="font-size:1.35rem;">${step.icon}</span><span>${escapeHtml(step.title)}</span></h3>
-                <div class="app-tour-location">${escapeHtml(step.location)}</div>
+                <h3 class="app-tour-title"><span style="font-size:1.25rem;">${step.icon}</span><span>${escapeHtml(step.title)}</span></h3>
+                ${step.interactivePrompt && step.tapPromptText ? `<div class="app-tour-tap-hint">${escapeHtml(step.tapPromptText)}</div>` : ''}
                 <div class="app-tour-points">${pointsHtml}</div>
                 <div class="app-tour-dots">${dotsHtml}</div>
                 <div class="app-tour-actions">
                     ${isFirst
-                        ? `<button type="button" class="btn-cancel" onclick="finishAppOnboardingTour(true)" style="padding:9px 14px; border-radius:10px; font-size:0.82rem;">Chiudi</button>`
-                        : `<button type="button" class="btn-cancel" onclick="prevAppTourStep()" style="padding:9px 14px; border-radius:10px; font-size:0.82rem;">⬅️ Indietro</button>`
+                        ? `<button type="button" class="btn-cancel" onclick="finishAppOnboardingTour(true)" style="padding:8px 13px; border-radius:10px; font-size:0.8rem;">Chiudi</button>`
+                        : `<button type="button" class="btn-cancel" onclick="prevAppTourStep()" style="padding:8px 13px; border-radius:10px; font-size:0.8rem;">⬅️ Indietro</button>`
                     }
                     ${isLast
-                        ? `<button type="button" class="btn-confirm" id="app-tour-finish-btn" onclick="finishAppOnboardingTour(false)" style="padding:10px 20px; border-radius:10px; font-size:0.86rem; font-weight:800; background:linear-gradient(135deg,#0284c7,#10b981); color:#ffffff;">🚀 Inizia ad Allenarti!</button>`
-                        : `<button type="button" class="btn-confirm" id="app-tour-next-btn" onclick="nextAppTourStep()" style="padding:10px 20px; border-radius:10px; font-size:0.86rem; font-weight:800;">Avanti ➔</button>`
+                        ? `<button type="button" class="btn-confirm" id="app-tour-finish-btn" onclick="finishAppOnboardingTour(false)" style="padding:9px 18px; border-radius:10px; font-size:0.84rem; font-weight:800; background:linear-gradient(135deg,#0284c7,#10b981); color:#ffffff;">🚀 Inizia ad Allenarti!</button>`
+                        : `<button type="button" class="btn-confirm" id="app-tour-next-btn" onclick="nextAppTourStep()" style="padding:9px 18px; border-radius:10px; font-size:0.84rem; font-weight:800;">Avanti ➔</button>`
                     }
                 </div>
             `;
             overlay.classList.add('active');
             card.scrollTop = 0;
+
+            // Trova l'elemento reale da mettere in risalto e aggancia la vignetta + clic interattivo!
+            const bindTargetAndPosition = () => {
+                if (activeAppTourIndex !== idx) return;
+                const target = findVisibleTourTarget(step.targetSelectors);
+                if (target) {
+                    activeTourTargetEl = target;
+                    // Scrolla l'elemento in vista solo se non è dentro la barra fissa in basso o dentro il viewport pan/zoom dell'albero
+                    const isFixedOrCanvas = !!(target.closest && (target.closest('.bottom-nav-bar') || target.closest('#skill-tree-viewport')));
+                    if (!isFixedOrCanvas && typeof target.scrollIntoView === 'function') {
+                        try { target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (e) {}
+                    }
+                    target.classList.add('tour-elevated-target');
+
+                    if (step.interactivePrompt) {
+                        const onTargetClick = () => {
+                            setTimeout(() => {
+                                if (activeAppTourIndex === idx) nextAppTourStep();
+                            }, 120);
+                        };
+                        target.addEventListener('click', onTargetClick, { once: true });
+                        activeTourClickCleanup = () => target.removeEventListener('click', onTargetClick);
+                    }
+                }
+                positionAppTourElements(step);
+            };
+
+            bindTargetAndPosition();
+            setTimeout(() => {
+                if (activeAppTourIndex === idx) positionAppTourElements(step);
+            }, 90);
+
+            if (!appTourRepositionBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                appTourRepositionBound = true;
+                const onReposition = () => {
+                    if (activeAppTourIndex >= 0 && activeAppTourIndex < APP_ONBOARDING_TOUR_STEPS.length) {
+                        positionAppTourElements(APP_ONBOARDING_TOUR_STEPS[activeAppTourIndex]);
+                    }
+                };
+                window.addEventListener('resize', onReposition, { passive: true });
+                window.addEventListener('scroll', onReposition, { passive: true });
+            }
         }
 
         function startAppOnboardingTour(startIdx = 0) {
@@ -15171,9 +15517,9 @@ function updateUI() {
         window.goToAppTourStep = goToAppTourStep;
 
         function finishAppOnboardingTour(skipped = false) {
+            cleanupAppTourTargetBinding();
             const overlay = document.getElementById('app-onboarding-tour-overlay');
             if (overlay) overlay.classList.remove('active');
-            clearAppTourSpotlights();
             activeAppTourIndex = -1;
             markAppTourCompleted();
             if (typeof switchMainTab === 'function') switchMainTab('tree');
@@ -16052,7 +16398,7 @@ function updateUI() {
         function getPushDiagnosticInfo() {
             const ios = getIOSInfo();
             if (ios.isIOS && !ios.isSupported) {
-                return "${window.APP_ICONS ? window.APP_ICONS.alert : '⚠️'} Funzione notifiche supportata per iOS 16.4 o più recente";
+                return "⚠️ Funzione notifiche supportata per iOS 16.4 o più recente";
             }
             const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
             if (ios.isIOS && !isStandalone) {
@@ -16063,7 +16409,9 @@ function updateUI() {
             }
             const perm = Notification.permission;
             if (perm === 'denied') {
-                return "❌ Notifiche bloccate nelle impostazioni del telefono.";
+                return ios.isIOS
+                    ? "❌ Notifiche bloccate su iPhone. Riattivale in Impostazioni → Notifiche (o riaggiungi l'app alla Home)."
+                    : "❌ Notifiche bloccate dal browser (o finestra in Incognito). Sbloccale dall'icona accanto all'indirizzo del sito per attivarle.";
             }
             return "";
         }
