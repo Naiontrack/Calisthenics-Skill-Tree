@@ -39786,8 +39786,133 @@ function getCalisthenicsExpertResponse(query) {
         // ==========================================
         // MOTORE VELOCE VERIFICA AI (CACHE MODELLI, KEYFRAME ADATTIVI, UPLOAD ASINCRONO)
         // ==========================================
-        const AI_VERIFY_FAST_INLINE_VIDEO_BYTES = 9 * 1024 * 1024; // 9 MB max inline -> analisi video integrale a 5 FPS
+        const AI_VERIFY_FAST_INLINE_VIDEO_BYTES = 14 * 1024 * 1024; // 14 MB max inline immediato (~18.6 MB base64) -> analisi video integrale a 5 FPS
+        const AI_VERIFY_EXTENDED_INLINE_VIDEO_BYTES = 35 * 1024 * 1024; // riserva inline 5 FPS (API Gemini supporta fino a 100 MB) se URL remoto e Files API falliscono
+        const AI_VERIFY_FILES_API_MAX_BYTES = 100 * 1024 * 1024; // limite prudenziale upload diretto Gemini Files API da browser mobile
+        let geminiFilesApiCorsBlocked = false; // se il browser blocca CORS su upload/v1beta/files, evita attese inutili nella sessione
         // sessionDeadGeminiModels è condiviso a livello globale nel pool chiavi AI (sezione Chat/Video Gemini)
+
+        function detectGeminiVideoMimeType(file, dataUrl = '') {
+            if (file && file.type && typeof file.type === 'string' && file.type.startsWith('video/')) {
+                return file.type;
+            }
+            const name = ((file && file.name) || '').toLowerCase();
+            if (name.endsWith('.mp4') || name.endsWith('.m4v')) return 'video/mp4';
+            if (name.endsWith('.mov')) return 'video/quicktime';
+            if (name.endsWith('.webm')) return 'video/webm';
+            if (name.endsWith('.3gp')) return 'video/3gpp';
+            if (name.endsWith('.avi')) return 'video/avi';
+            if (dataUrl && typeof dataUrl === 'string' && dataUrl.startsWith('data:video/')) {
+                const m = dataUrl.match(/^data:(video\/[a-zA-Z0-9.-]+);/);
+                if (m && m[1]) return m[1];
+            }
+            return 'video/mp4';
+        }
+
+        function deleteGeminiUploadedFile(fileName, apiKey) {
+            if (!fileName || !apiKey) return;
+            const normalizedName = String(fileName).replace(/^\/+/, '');
+            fetch(`https://generativelanguage.googleapis.com/v1beta/${normalizedName}?key=${encodeURIComponent(apiKey)}`, {
+                method: 'DELETE'
+            }).catch(() => {});
+        }
+
+        async function uploadVideoToGeminiFilesApi(file, apiKey, opts = {}) {
+            if (!file || !apiKey || geminiFilesApiCorsBlocked) return null;
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+            if (file.size && file.size > AI_VERIFY_FILES_API_MAX_BYTES) {
+                console.warn(`[Gemini Files API] Video troppo pesante per upload diretto browser (${Math.round(file.size / (1024 * 1024))} MB).`);
+                return null;
+            }
+
+            const mimeType = opts.mimeType || detectGeminiVideoMimeType(file);
+            const maxUploadMs = Math.max(8000, opts.maxUploadMs || 35000);
+            const maxPollMs = Math.max(5000, opts.maxPollMs || 22000);
+
+            const uploadCtrl = new AbortController();
+            const uploadTimer = setTimeout(() => uploadCtrl.abort(), maxUploadMs);
+            let uploadResp = null;
+
+            try {
+                // Upload binario single-shot (uploadType=media): nessuno spreco RAM base64 e nessuna dipendenza dall'header x-goog-upload-url
+                uploadResp = await fetch(`https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=media&key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': mimeType },
+                    signal: uploadCtrl.signal,
+                    body: file
+                });
+            } catch (err) {
+                clearTimeout(uploadTimer);
+                const isAbort = err && err.name === 'AbortError';
+                const isOnline = (typeof navigator === 'undefined' || navigator.onLine !== false);
+                if (!isAbort && isOnline && err instanceof TypeError) {
+                    geminiFilesApiCorsBlocked = true;
+                    console.warn('[Gemini Files API] Upload diretto bloccato da CORS nel browser, passo subito ai canali alternativi 5 FPS.');
+                } else {
+                    console.warn('[Gemini Files API] Upload fallito o timeout:', err && err.name ? err.name : err);
+                }
+                return null;
+            } finally {
+                clearTimeout(uploadTimer);
+            }
+
+            if (!uploadResp || !uploadResp.ok) {
+                const status = uploadResp ? uploadResp.status : 0;
+                const errTxt = uploadResp ? await uploadResp.text().catch(() => '') : '';
+                if (status === 401 || status === 403) {
+                    if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(apiKey, status);
+                } else if (status === 429) {
+                    if (typeof markGeminiKeyModelRateLimited === 'function') markGeminiKeyModelRateLimited(apiKey, 'gemini-files-upload', 429, errTxt);
+                }
+                console.warn(`[Gemini Files API] Errore upload HTTP ${status}:`, errTxt.slice(0, 140));
+                return null;
+            }
+
+            let uploadJson = null;
+            try { uploadJson = await uploadResp.json(); } catch (e) { return null; }
+            let fileObj = (uploadJson && uploadJson.file) ? uploadJson.file : uploadJson;
+            if (!fileObj || !fileObj.uri) return null;
+
+            // Attendi che il video caricato su Google passi dallo stato PROCESSING ad ACTIVE
+            const fileName = fileObj.name ? String(fileObj.name).replace(/^\/+/, '') : '';
+            const pollDeadline = Date.now() + maxPollMs;
+            while (fileObj.state === 'PROCESSING' && fileName && Date.now() < pollDeadline) {
+                await new Promise(r => setTimeout(r, 1400));
+                if (Date.now() >= pollDeadline) break;
+                const pollCtrl = new AbortController();
+                const pollTimer = setTimeout(() => pollCtrl.abort(), Math.min(8000, Math.max(2000, pollDeadline - Date.now())));
+                try {
+                    const stResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/${fileName}?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'GET',
+                        signal: pollCtrl.signal
+                    });
+                    clearTimeout(pollTimer);
+                    if (stResp.ok) {
+                        const stJson = await stResp.json().catch(() => null);
+                        if (stJson) fileObj = stJson.file || stJson;
+                    } else if (stResp.status === 401 || stResp.status === 403) {
+                        if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(apiKey, stResp.status);
+                        deleteGeminiUploadedFile(fileName, apiKey);
+                        return null;
+                    }
+                } catch (pollErr) {
+                    clearTimeout(pollTimer);
+                }
+            }
+
+            if (fileObj.state === 'FAILED' || (fileObj.state && fileObj.state !== 'ACTIVE')) {
+                console.warn(`[Gemini Files API] File non pronto (stato: ${fileObj.state}), pulizia e fallback.`);
+                if (fileName) deleteGeminiUploadedFile(fileName, apiKey);
+                return null;
+            }
+
+            return {
+                name: fileName,
+                uri: fileObj.uri,
+                mimeType: fileObj.mimeType || mimeType,
+                apiKey
+            };
+        }
 
         function extractFastAiKeyframes(videoFile, opts = {}) {
             const maxFramesCap = opts.maxFrames || 38;
@@ -39967,7 +40092,7 @@ function getCalisthenicsExpertResponse(query) {
             }).catch(() => {});
         }
 
-        async function callGeminiVerificationJson({ systemPrompt, geminiParts, isInlineVideo = false, buildFallbackParts = null, fallbackApiKey = '', maxTotalMs = 75000 }) {
+        async function callGeminiVerificationJson({ systemPrompt, geminiParts, isInlineVideo = false, buildFallbackParts = null, fallbackApiKey = '', lockedApiKey = '', isRemoteFileUri = false, maxTotalMs = 75000 }) {
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 console.warn('[AI Verify] Dispositivo offline: impossibile contattare Coach Ares.');
                 return null;
@@ -39994,7 +40119,7 @@ function getCalisthenicsExpertResponse(query) {
             } catch (e) {}
 
             const hasAnyPoolKey = (typeof GLOBAL_GEMINI_API_KEYS !== 'undefined' && Array.isArray(GLOBAL_GEMINI_API_KEYS) && GLOBAL_GEMINI_API_KEYS.length > 0);
-            if (!userCustomKey && !hasAnyPoolKey && !fallbackApiKey) return null;
+            if (!lockedApiKey && !userCustomKey && !hasAnyPoolKey && !fallbackApiKey) return null;
 
             let activeParts = geminiParts;
             let inlineVideoMode = !!isInlineVideo;
@@ -40087,6 +40212,16 @@ function getCalisthenicsExpertResponse(query) {
             };
 
             const getKeysForVideoModel = (m) => {
+                if (lockedApiKey) {
+                    const now = Date.now();
+                    const globalCd = (typeof geminiKeyCooldowns !== 'undefined' && geminiKeyCooldowns[lockedApiKey]) ? geminiKeyCooldowns[lockedApiKey] : 0;
+                    if (now < globalCd) return { healthyKeys: [], cooledKeys: [], allKeys: [lockedApiKey] };
+                    const modelCd = (typeof geminiModelKeyCooldowns !== 'undefined' && m && geminiModelKeyCooldowns[`${lockedApiKey}::${m}`])
+                        ? geminiModelKeyCooldowns[`${lockedApiKey}::${m}`]
+                        : 0;
+                    if (now < modelCd) return { healthyKeys: [], cooledKeys: [lockedApiKey], allKeys: [lockedApiKey] };
+                    return { healthyKeys: [lockedApiKey], cooledKeys: [], allKeys: [lockedApiKey] };
+                }
                 if (typeof getOrderedGeminiKeysForModel === 'function') {
                     return getOrderedGeminiKeysForModel(m, userCustomKey, fallbackApiKey);
                 }
@@ -40135,6 +40270,9 @@ function getCalisthenicsExpertResponse(query) {
                             return { nextKey: true };
                         } else if (await trySwitchToFallbackFrames()) {
                             return { switchedFrames: true };
+                        } else if (isRemoteFileUri && /file_uri|fileUri|uri|url|fetch|download|accessible|unsupported/i.test(errPreview)) {
+                            console.warn(`[AI Verify] URL remoto non accettato da ${m} (400), passaggio al canale successivo 5 FPS.`);
+                            return { abortAllTiers: true };
                         } else {
                             console.warn(`[AI Verify] Richiesta 400 su ${m}, passo al modello successivo.`);
                             return { breakModel: true };
@@ -40250,7 +40388,7 @@ function getCalisthenicsExpertResponse(query) {
 
                         const reqTimeoutMs = Math.min(remTotal, Math.max(6000, remTier), inlineVideoMode ? 24000 : 16000);
                         const outcome = await attemptModelOnKey(m, key, reqTimeoutMs, tierLabel);
-                        if (outcome.ok || outcome.switchedFrames) return outcome;
+                        if (outcome.ok || outcome.switchedFrames || outcome.abortAllTiers) return outcome;
                         if (outcome.breakModel) break;
 
                         if (outcome.isServerOrNetErr) {
@@ -40273,6 +40411,7 @@ function getCalisthenicsExpertResponse(query) {
                 // TIER 1: Priorità assoluta ai modelli Flash su tutte le 15 chiavi sane
                 const tier1 = await runVideoModelTier(primaryModels, tier2ReserveMs, 'Tier1-Flash', primaryFirstModelBudgetMs);
                 if (tier1.ok) return tier1.result;
+                if (tier1.abortAllTiers) return null;
                 if (tier1.switchedFrames) {
                     attemptedPairs.clear();
                     continue;
@@ -40281,6 +40420,7 @@ function getCalisthenicsExpertResponse(query) {
                 // TIER 2: Riserva automatica sui modelli Flash Lite su tutte le 15 chiavi sane
                 const tier2 = await runVideoModelTier(fallbackModels, 0, 'Tier2-FlashLite', 0);
                 if (tier2.ok) return tier2.result;
+                if (tier2.abortAllTiers) return null;
                 if (tier2.switchedFrames) {
                     attemptedPairs.clear();
                     continue;
@@ -40310,6 +40450,218 @@ function getCalisthenicsExpertResponse(query) {
 
             console.warn(`[AI Verify] Nessun modello ha risposto entro ${Math.round((Date.now() - startedAt) / 1000)}s (chiavi provate: ${triedKeys.size}, ultimo status: ${lastStatusSeen}).`);
             return null;
+        }
+
+        // ==========================================
+        // PIPELINE UNIFICATA ANALISI VIDEO INTEGRALE A 5 FPS (ANCHE PER VIDEO > 14 MB)
+        // Ordine canali:
+        //   1. <= 14 MB: Inline Base64 istantaneo a 5 FPS su tutte le 15 chiavi (zero attesa Cloudinary)
+        //   2. > 14 MB:  URL HTTPS pubblico Cloudinary (fileData + videoMetadata: { fps: 5 }) su tutte le 15 chiavi (zero doppio upload!)
+        //   3. Fallback: Gemini Files API diretto (uploadType=media + polling ACTIVE + DELETE automatico) a 5 FPS
+        //   4. Fallback: Inline esteso a 5 FPS (14-35 MB, sfrutta il limite API Gemini da 100 MB)
+        //   5. Rete di sicurezza finale: estrazione fotogrammi compatti (34-38 frame) così la verifica non fallisce mai
+        // ==========================================
+        async function runFull5FpsVideoVerification({
+            file = null,
+            fileDataUrl = null,
+            cloudinaryUploadPromise = null,
+            systemPrompt,
+            videoPromptText,
+            buildKeyframeParts = null,
+            fallbackApiKey = '',
+            onStageUpdate = null,
+            maxTotalMs = 95000
+        }) {
+            const startedAt = Date.now();
+            const remMs = () => Math.max(0, maxTotalMs - (Date.now() - startedAt));
+            const setStage = (msg) => {
+                if (typeof onStageUpdate === 'function' && msg) {
+                    try { onStageUpdate(msg); } catch (e) {}
+                }
+            };
+
+            const vidMime = detectGeminiVideoMimeType(file, fileDataUrl);
+            let resolvedCloudinaryResult = null;
+            let cachedDataUrl = fileDataUrl;
+
+            const buildInline5FpsParts = (dataUrl) => {
+                const vidB64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                return [
+                    {
+                        inlineData: { mimeType: vidMime, data: vidB64 },
+                        videoMetadata: { fps: 5 }
+                    },
+                    { text: videoPromptText }
+                ];
+            };
+
+            const buildFileUri5FpsParts = (uri, mime) => [
+                {
+                    fileData: { mimeType: mime || vidMime, fileUri: uri },
+                    videoMetadata: { fps: 5 }
+                },
+                { text: videoPromptText }
+            ];
+
+            // CANALE 1: Video <= 14 MB -> invio inline immediato a 5 FPS su tutte le 15 chiavi
+            const isSmallInlineVideo = !!(file && file.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES) || (!file && !!cachedDataUrl);
+            if (isSmallInlineVideo) {
+                if (!cachedDataUrl && file && typeof readFileAsDataURL === 'function') {
+                    try { cachedDataUrl = await readFileAsDataURL(file); } catch (e) {}
+                }
+                if (cachedDataUrl) {
+                    setStage("Analisi video integrale a 5 FPS con Coach Ares...");
+                    const inlineRes = await callGeminiVerificationJson({
+                        systemPrompt,
+                        geminiParts: buildInline5FpsParts(cachedDataUrl),
+                        isInlineVideo: true,
+                        buildFallbackParts: buildKeyframeParts,
+                        fallbackApiKey,
+                        maxTotalMs: Math.min(75000, remMs())
+                    });
+                    if (inlineRes) {
+                        console.log(`[AI Verify 5 FPS] Completato tramite inline-5fps (modello: ${inlineRes.model}).`);
+                        return { geminiCallRes: inlineRes, cloudinaryResult: null, deliveryMode: 'inline-5fps' };
+                    }
+                }
+            }
+
+            // CANALE 2: Video > 14 MB (o fallback di Canale 1) -> URL pubblico HTTPS Cloudinary a 5 FPS su tutte le 15 chiavi (zero doppio upload!)
+            if (cloudinaryUploadPromise && remMs() >= 18000) {
+                setStage("Caricamento video ad alta qualità per analisi a 5 FPS...");
+                const cloudWaitMs = Math.min(42000, Math.max(12000, remMs() - 24000));
+                const upRes = await resolveCloudinaryQuick(cloudinaryUploadPromise, cloudWaitMs);
+                if (upRes && (upRes.rawUrl || upRes.url)) {
+                    resolvedCloudinaryResult = upRes;
+                    const useRawDirect = !!(upRes.rawUrl && /\.(mp4|mov|webm|m4v|3gp)(\?|$)/i.test(upRes.rawUrl));
+                    const remoteUrl = useRawDirect
+                        ? upRes.rawUrl
+                        : ((typeof getPlayableCloudinaryVideoUrl === 'function') ? getPlayableCloudinaryVideoUrl(upRes.url) : (upRes.url || upRes.rawUrl));
+                    const remoteMime = useRawDirect
+                        ? detectGeminiVideoMimeType({ name: upRes.rawUrl, type: file && file.type }, '')
+                        : 'video/mp4';
+
+                    setStage("Analisi video integrale a 5 FPS con Coach Ares...");
+                    const remoteRes = await callGeminiVerificationJson({
+                        systemPrompt,
+                        geminiParts: buildFileUri5FpsParts(remoteUrl, remoteMime),
+                        isInlineVideo: false,
+                        isRemoteFileUri: true,
+                        buildFallbackParts: null,
+                        fallbackApiKey,
+                        maxTotalMs: Math.min(48000, remMs())
+                    });
+                    if (remoteRes) {
+                        console.log(`[AI Verify 5 FPS] Completato tramite remote-url-5fps (modello: ${remoteRes.model}).`);
+                        return { geminiCallRes: remoteRes, cloudinaryResult: resolvedCloudinaryResult, deliveryMode: 'remote-url-5fps' };
+                    }
+                }
+            }
+
+            // CANALE 3: Gemini Files API diretto (uploadType=media + polling ACTIVE + pulizia DELETE) a 5 FPS
+            if (file && !geminiFilesApiCorsBlocked && file.size <= AI_VERIFY_FILES_API_MAX_BYTES && remMs() >= 18000) {
+                let userCustomKey = "";
+                try {
+                    const rawCustom = (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function')
+                        ? localStorage.getItem("calisthenics_gemini_api_key")
+                        : "";
+                    if (rawCustom && rawCustom.trim()) {
+                        userCustomKey = rawCustom.trim().replace(/^["']|["']$/g, '');
+                    }
+                } catch (e) {}
+
+                const candidateKeys = [];
+                const addCand = (k) => { if (k && !candidateKeys.includes(k)) candidateKeys.push(k); };
+                if (typeof getOrderedGeminiKeysForModel === 'function') {
+                    const flashOrd = getOrderedGeminiKeysForModel('gemini-2.5-flash', userCustomKey, fallbackApiKey);
+                    const liteOrd = getOrderedGeminiKeysForModel('gemini-2.5-flash-lite', userCustomKey, fallbackApiKey);
+                    (flashOrd.healthyKeys || []).slice(0, 2).forEach(addCand);
+                    (liteOrd.healthyKeys || []).slice(0, 2).forEach(addCand);
+                    (flashOrd.cooledKeys || []).slice(0, 1).forEach(addCand);
+                } else {
+                    addCand(userCustomKey || fallbackApiKey);
+                }
+
+                for (const targetKey of candidateKeys.slice(0, 2)) {
+                    if (geminiFilesApiCorsBlocked || remMs() < 15000) break;
+                    setStage("Invio diretto video su Gemini Files API (5 FPS)...");
+                    const uploaded = await uploadVideoToGeminiFilesApi(file, targetKey, {
+                        mimeType: vidMime,
+                        maxUploadMs: Math.min(35000, Math.max(10000, remMs() - 14000)),
+                        maxPollMs: Math.min(20000, Math.max(6000, remMs() - 10000))
+                    });
+                    if (uploaded && uploaded.uri) {
+                        try {
+                            setStage("Analisi video integrale a 5 FPS con Coach Ares...");
+                            const filesApiRes = await callGeminiVerificationJson({
+                                systemPrompt,
+                                geminiParts: buildFileUri5FpsParts(uploaded.uri, uploaded.mimeType || vidMime),
+                                isInlineVideo: false,
+                                isRemoteFileUri: false,
+                                buildFallbackParts: null,
+                                lockedApiKey: targetKey,
+                                fallbackApiKey: targetKey,
+                                maxTotalMs: Math.min(45000, remMs())
+                            });
+                            if (filesApiRes) {
+                                console.log(`[AI Verify 5 FPS] Completato tramite files-api-5fps (modello: ${filesApiRes.model}).`);
+                                return { geminiCallRes: filesApiRes, cloudinaryResult: resolvedCloudinaryResult, deliveryMode: 'files-api-5fps' };
+                            }
+                        } finally {
+                            deleteGeminiUploadedFile(uploaded.name, targetKey);
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // CANALE 4: Riserva Inline Estesa a 5 FPS (14-35 MB, sfrutta il limite API Gemini da 100 MB)
+            if (file && file.size > AI_VERIFY_FAST_INLINE_VIDEO_BYTES && file.size <= AI_VERIFY_EXTENDED_INLINE_VIDEO_BYTES && remMs() >= 16000) {
+                if (!cachedDataUrl && typeof readFileAsDataURL === 'function') {
+                    try { cachedDataUrl = await readFileAsDataURL(file); } catch (e) {}
+                }
+                if (cachedDataUrl) {
+                    setStage("Invio video integrale a 5 FPS a Coach Ares...");
+                    const extInlineRes = await callGeminiVerificationJson({
+                        systemPrompt,
+                        geminiParts: buildInline5FpsParts(cachedDataUrl),
+                        isInlineVideo: true,
+                        buildFallbackParts: null,
+                        fallbackApiKey,
+                        maxTotalMs: Math.min(35000, remMs())
+                    });
+                    if (extInlineRes) {
+                        console.log(`[AI Verify 5 FPS] Completato tramite extended-inline-5fps (modello: ${extInlineRes.model}).`);
+                        return { geminiCallRes: extInlineRes, cloudinaryResult: resolvedCloudinaryResult, deliveryMode: 'extended-inline-5fps' };
+                    }
+                }
+            }
+
+            // CANALE 5: Rete di sicurezza finale -> fotogrammi compatti (garantisce sempre un verdetto anche su connessioni molto lente)
+            if (typeof buildKeyframeParts === 'function' && remMs() >= 8000) {
+                setStage("Ottimizzazione fotogrammi compatti per completare la verifica...");
+                try {
+                    const kfParts = await buildKeyframeParts();
+                    if (kfParts && kfParts.length > 0) {
+                        const kfRes = await callGeminiVerificationJson({
+                            systemPrompt,
+                            geminiParts: kfParts,
+                            isInlineVideo: false,
+                            buildFallbackParts: null,
+                            fallbackApiKey,
+                            maxTotalMs: Math.max(18000, remMs())
+                        });
+                        if (kfRes) {
+                            console.log(`[AI Verify 5 FPS] Completato tramite keyframes-fallback (modello: ${kfRes.model}).`);
+                            return { geminiCallRes: kfRes, cloudinaryResult: resolvedCloudinaryResult, deliveryMode: 'keyframes-fallback' };
+                        }
+                    }
+                } catch (kfErr) {
+                    console.warn('[AI Verify 5 FPS] Fallback fotogrammi fallito:', kfErr);
+                }
+            }
+
+            return { geminiCallRes: null, cloudinaryResult: resolvedCloudinaryResult, deliveryMode: null };
         }
 
         async function submitChallengeForAiVerification() {
@@ -40388,27 +40740,29 @@ function getCalisthenicsExpertResponse(query) {
             let fileDataUrl = preparedVerificationMedia ? preparedVerificationMedia.dataUrl : null;
             let videoFrames = preparedVerificationMedia ? preparedVerificationMedia.keyframes : null;
 
-            const canUseInlineVideo = !!(fileDataUrl && processedFile && processedFile.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES);
-            if (!canUseInlineVideo && (!videoFrames || videoFrames.length === 0) && (processedFile || file)) {
-                try {
-                    const fastSeq = await extractFastAiKeyframes(processedFile || file, { maxFrames: 38, maxDim: 512, quality: 0.62 });
-                    if (fastSeq && fastSeq.frames && fastSeq.frames.length > 0) {
-                        videoFrames = fastSeq.frames;
-                    }
-                } catch(e) {}
-            }
-            if (!canUseInlineVideo && (!videoFrames || videoFrames.length === 0) && processedFile && processedFile.size <= 16 * 1024 * 1024 && !fileDataUrl) {
-                try { fileDataUrl = await readFileAsDataURL(processedFile); } catch(e) {}
+            const activeVideoFile = processedFile || file;
+            if (!activeVideoFile && !fileDataUrl) {
+                if (verifyAnalysisProgressTimer) { clearInterval(verifyAnalysisProgressTimer); verifyAnalysisProgressTimer = null; }
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = `${getSvgShield('verified', 15)} <span>Riprova Verifica AI</span>`;
+                }
+                showAppToast("Impossibile elaborare il video selezionato.", "error");
+                return;
             }
 
-            // Avvia upload Cloudinary in parallelo (non bloccherà MAI il verdetto AI!)
+            if (!fileDataUrl && activeVideoFile && activeVideoFile.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES) {
+                try { fileDataUrl = await readFileAsDataURL(activeVideoFile); } catch(e) {}
+            }
+
+            // Avvia upload Cloudinary in parallelo (per video <= 14 MB non blocca Gemini; per video > 14 MB fornisce anche l'URL 5 FPS senza doppio upload!)
             let mediaUrl = null;
             let mediaPublicId = null;
             let uploadedBytes = 0;
             let cloudinaryUploadPromise = null;
-            if (typeof uploadMediaToCloudinary === 'function' && processedFile) {
+            if (typeof uploadMediaToCloudinary === 'function' && activeVideoFile) {
                 cloudinaryUploadPromise = Promise.race([
-                    uploadMediaToCloudinary(processedFile, 'video'),
+                    uploadMediaToCloudinary(activeVideoFile, 'video'),
                     new Promise((_, reject) => setTimeout(() => reject(new Error('Cloudinary timeout')), 90000))
                 ]).catch(upErr => {
                     console.warn("[Challenge AI Upload]:", upErr);
@@ -40431,45 +40785,15 @@ function getCalisthenicsExpertResponse(query) {
                 return parts;
             };
 
-            // Prepara parti Gemini
-            let geminiParts = [];
-            let sendingInlineVideo = false;
-            if (fileDataUrl && processedFile && processedFile.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES) {
-                sendingInlineVideo = true;
-                const vidB64 = fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl;
-                const vidMime = (processedFile && processedFile.type && processedFile.type.startsWith('video/')) ? processedFile.type : 'video/mp4';
-                geminiParts.push({
-                    inlineData: { mimeType: vidMime, data: vidB64 },
-                    videoMetadata: { fps: 5 }
-                });
-                geminiParts.push({
-                    text: isDuel
-                        ? `ESAME DUELLO 1VS1 (ROUND ${ctx.roundNum}) - VIDEO INTEGRALE A 5 FPS:\n` +
-                          `Esercizio del Round: "${exName}"\n` +
-                          `Conta da zero OGNI singola ripetizione valida eseguita con ROM completo e corretta biomeccanica. Se l'esercizio è sbagliato, è un oggetto/foto o la forma non è valida, imposta approved: false e reps_counted: 0.`
-                        : `ESAME SFIDA SOLITARIA - VIDEO INTEGRALE A 5 FPS:\n` +
-                          `Esercizio richiesto: "${exName}"\n` +
-                          `Obiettivo minimo richiesto dalla sfida: ${targetVal} ${ctx.unit}.\n` +
-                          `Verifica che l'atleta esegua ESATTAMENTE "${exName}" con tecnica corretta e conta con precisione ${isHold ? 'i secondi continuativi di tenuta valida' : 'le ripetizioni valide'}. ` +
-                          `Approva (approved: true) SE E SOLO SE l'esercizio è corretto, la tecnica è valida E il conteggio effettivo raggiunge almeno ${targetVal} ${ctx.unit}! Se fa meno di ${targetVal} ${ctx.unit}, imposta approved: false spiegando quante ne hai contate su ${targetVal} richieste.`
-                });
-            } else if (videoFrames && videoFrames.length > 0) {
-                geminiParts = buildChallengeFrameParts(videoFrames);
-            } else if (fileDataUrl) {
-                sendingInlineVideo = true;
-                const vidB64 = fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl;
-                const vidMime = (processedFile && processedFile.type && processedFile.type.startsWith('video/')) ? processedFile.type : 'video/mp4';
-                geminiParts.push({ inlineData: { mimeType: vidMime, data: vidB64 }, videoMetadata: { fps: 5 } });
-                geminiParts.push({ text: `ESAME SFIDA CALISTHENICS per "${exName}" (${isDuel ? 'Duello 1vs1' : `Obiettivo minimo: ${targetVal} ${ctx.unit}`}).` });
-            } else {
-                if (verifyAnalysisProgressTimer) { clearInterval(verifyAnalysisProgressTimer); verifyAnalysisProgressTimer = null; }
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = `${getSvgShield('verified', 15)} <span>Riprova Verifica AI</span>`;
-                }
-                showAppToast("Impossibile elaborare il video selezionato.", "error");
-                return;
-            }
+            const challengeVideoPromptText = isDuel
+                ? `ESAME DUELLO 1VS1 (ROUND ${ctx.roundNum}) - VIDEO INTEGRALE A 5 FPS:\n` +
+                  `Esercizio del Round: "${exName}"\n` +
+                  `Conta da zero OGNI singola ripetizione valida eseguita con ROM completo e corretta biomeccanica. Se l'esercizio è sbagliato, è un oggetto/foto o la forma non è valida, imposta approved: false e reps_counted: 0.`
+                : `ESAME SFIDA SOLITARIA - VIDEO INTEGRALE A 5 FPS:\n` +
+                  `Esercizio richiesto: "${exName}"\n` +
+                  `Obiettivo minimo richiesto dalla sfida: ${targetVal} ${ctx.unit}.\n` +
+                  `Verifica che l'atleta esegua ESATTAMENTE "${exName}" con tecnica corretta e conta con precisione ${isHold ? 'i secondi continuativi di tenuta valida' : 'le ripetizioni valide'}. ` +
+                  `Approva (approved: true) SE E SOLO SE l'esercizio è corretto, la tecnica è valida E il conteggio effettivo raggiunge almeno ${targetVal} ${ctx.unit}! Se fa meno di ${targetVal} ${ctx.unit}, imposta approved: false spiegando quante ne hai contate su ${targetVal} richieste.`;
 
             const systemPrompt = `Sei Coach Ares, il giudice ufficiale, severo, incorruttibile ed esperto di biomeccanica dell'app 'Occhionero's Calisthenics Tree'.
 Stai arbitrando una ${isDuel ? `SFIDA DUELLO 1VS1 (Round ${ctx.roundNum})` : 'SFIDA SOLITARIA'}.
@@ -40491,15 +40815,23 @@ ${isDuel
   "feedback": "<Spiegazione chiara, diretta e motivante in italiano firmata Coach Ares>"
 }`;
 
-            const geminiCallRes = await callGeminiVerificationJson({
+            const updateChallengeStageText = (txt) => {
+                const el = document.getElementById('verify-ai-stage-text');
+                if (el && txt) el.innerText = txt;
+            };
+
+            const verifyPipe = await runFull5FpsVideoVerification({
+                file: activeVideoFile,
+                fileDataUrl,
+                cloudinaryUploadPromise,
                 systemPrompt,
-                geminiParts,
-                isInlineVideo: sendingInlineVideo,
+                videoPromptText: challengeVideoPromptText,
                 fallbackApiKey: GLOBAL_GEMINI_API_KEY,
-                maxTotalMs: 75000,
-                buildFallbackParts: async () => {
+                onStageUpdate: updateChallengeStageText,
+                maxTotalMs: 95000,
+                buildKeyframeParts: async () => {
                     if (videoFrames && videoFrames.length > 0) return buildChallengeFrameParts(videoFrames);
-                    const seq = await extractFastAiKeyframes(processedFile || file, { maxFrames: 34, maxDim: 512, quality: 0.62 });
+                    const seq = await extractFastAiKeyframes(activeVideoFile, { maxFrames: 34, maxDim: 512, quality: 0.62 });
                     if (seq && seq.frames && seq.frames.length > 0) {
                         videoFrames = seq.frames;
                         return buildChallengeFrameParts(videoFrames);
@@ -40507,6 +40839,7 @@ ${isDuel
                     return null;
                 }
             });
+            const geminiCallRes = verifyPipe ? verifyPipe.geminiCallRes : null;
             let aiResult = geminiCallRes ? geminiCallRes.parsed : null;
 
             if (verifyAnalysisProgressTimer) {
@@ -40529,9 +40862,15 @@ ${isDuel
                 return;
             }
 
-            // Attendi al massimo 1.5s Cloudinary: se non ha ancora finito, mostra subito il verdetto e aggiorna Firestore in background!
+            // Attendi al massimo 1.5s Cloudinary (istantaneo se già risolto dalla pipeline 5 FPS!)
             let cloudinaryAlreadyDone = false;
-            if (cloudinaryUploadPromise) {
+            if (verifyPipe && verifyPipe.cloudinaryResult && verifyPipe.cloudinaryResult.url) {
+                const quickRes = verifyPipe.cloudinaryResult;
+                cloudinaryAlreadyDone = true;
+                mediaUrl = (typeof getPlayableCloudinaryVideoUrl === 'function') ? getPlayableCloudinaryVideoUrl(quickRes.url) : quickRes.url;
+                mediaPublicId = quickRes.publicId || null;
+                uploadedBytes = quickRes.bytes || 0;
+            } else if (cloudinaryUploadPromise) {
                 const quickRes = await resolveCloudinaryQuick(cloudinaryUploadPromise, 1500);
                 if (quickRes && quickRes.url) {
                     cloudinaryAlreadyDone = true;
@@ -41078,61 +41417,21 @@ ${isDuel
                 let backupFrames = [];
                 let compressionSuccess = false;
 
-                // Video <= 9 MB: invio diretto ultra-veloce a Gemini (5 FPS).
-                // Video > 9 MB: estrazione istantanea sequenza fotogrammi ottimizzati (~1 MB in 2-3s) per analisi AI completa!
+                // Video <= 14 MB: precaricamento immediato inline a 5 FPS.
+                // Video > 14 MB: nessuna perdita di qualità né downgrade ai fotogrammi — anteprima fluida immediata e invio integrale a 5 FPS tramite URL Cloudinary / Gemini Files API!
                 if (file.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES) {
                     processedFile = file;
                     compressionSuccess = true;
                     try {
                         finalDataUrl = await readFileWithProgress(file, (ratio) => {
                             const pct = Math.min(95, 25 + Math.round(ratio * 70));
-                            updateProgress(pct, "preparazione video per analisi AI...");
+                            updateProgress(pct, "preparazione video per analisi AI (5 FPS)...");
                         });
                     } catch(e) {}
                 } else {
                     processedFile = file;
-                    try {
-                        const fastSeq = await extractFastAiKeyframes(file, {
-                            maxFrames: 38,
-                            maxDim: 512,
-                            quality: 0.62,
-                            onProgress: (p) => {
-                                const pct = Math.min(95, 25 + Math.round(p * 70));
-                                updateProgress(pct, "ottimizzazione fotogrammi per analisi AI veloce...");
-                            }
-                        });
-                        if (fastSeq && fastSeq.frames && fastSeq.frames.length > 0) {
-                            backupFrames = fastSeq.frames;
-                        }
-                    } catch(mErr) {
-                        console.warn("[Fast AI Keyframes]:", mErr);
-                    }
-                    if (isAborted) return;
-
-                    // Fallback solo se l'estrazione fotogrammi non è riuscita
-                    if (!backupFrames || backupFrames.length === 0) {
-                        if (file.size <= 16 * 1024 * 1024) {
-                            try {
-                                finalDataUrl = await readFileAsDataURL(file);
-                                compressionSuccess = !!finalDataUrl;
-                            } catch(e) {}
-                        } else {
-                            try {
-                                const kf = await extractKeyframesFromVideo(file, 10);
-                                if (kf && kf.length > 0) backupFrames = kf;
-                            } catch(e) {}
-                        }
-                    }
-                }
-                if (isAborted) return;
-
-                // Ultimo fallback di sicurezza se necessario
-                if (!compressionSuccess && (!backupFrames || backupFrames.length === 0)) {
-                    try {
-                        processedFile = file;
-                        compressionSuccess = true;
-                        finalDataUrl = await readFileAsDataURL(file);
-                    } catch(e) {}
+                    compressionSuccess = true;
+                    updateProgress(92, "video pronto per analisi integrale a 5 FPS...");
                 }
                 if (isAborted) return;
 
@@ -41548,21 +41847,13 @@ ${isDuel
                 if (isVideo && file) {
                     if (file.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES) {
                         try { fileDataUrl = await readFileAsDataURL(file); } catch(e) {}
-                    } else {
-                        try {
-                            const fastSeq = await extractFastAiKeyframes(file, { maxFrames: 38, maxDim: 512, quality: 0.62 });
-                            if (fastSeq && fastSeq.frames && fastSeq.frames.length > 0) videoFrames = fastSeq.frames;
-                        } catch(e) {}
-                        if ((!videoFrames || videoFrames.length === 0) && file.size <= 16 * 1024 * 1024) {
-                            try { fileDataUrl = await readFileAsDataURL(file); } catch(e) {}
-                        }
                     }
                 } else if (file) {
                     try { fileDataUrl = await readFileAsDataURL(file); } catch(e) {}
                 }
             }
 
-            // Upload Cloudinary asincrono non bloccante per archivio (Gemini parte all'istante senza attese)
+            // Upload Cloudinary asincrono non bloccante per archivio (per video > 14 MB serve anche all'invio integrale a 5 FPS senza doppio upload!)
             let mediaUrl = null;
             let mediaPublicId = null;
             let uploadedBytes = 0;
@@ -41604,9 +41895,10 @@ ${isDuel
                 return parts;
             };
 
-            // Costruzione parti payload per Google Gemini Multimodale
+            // Costruzione parti payload per Google Gemini Multimodale (foto oppure video integrale a 5 FPS)
             let geminiParts = [];
-            let sendingInlineVideo = false;
+            let skillVideoPromptText = "";
+            const activeSkillVideoFile = processedFile || file;
             if (isImage) {
                 const imgB64 = fileDataUrl ? (fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl) : null;
                 if (!imgB64) {
@@ -41634,71 +41926,8 @@ ${isDuel
                     }
                 });
             } else {
-                const hasFastInlineVideo = !!(fileDataUrl && processedFile && processedFile.size <= AI_VERIFY_FAST_INLINE_VIDEO_BYTES);
-
-                if (hasFastInlineVideo) {
-                    sendingInlineVideo = true;
-                    const vidB64 = fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl;
-                    const vidMime = (function(f, d) {
-                        if (f && f.type && typeof f.type === 'string' && f.type.startsWith('video/')) return f.type;
-                        const name = ((f && f.name) || '').toLowerCase();
-                        if (name.endsWith('.mp4') || name.endsWith('.m4v')) return 'video/mp4';
-                        if (name.endsWith('.mov')) return 'video/quicktime';
-                        if (name.endsWith('.webm')) return 'video/webm';
-                        if (name.endsWith('.3gp')) return 'video/3gpp';
-                        if (name.endsWith('.avi')) return 'video/avi';
-                        if (d && typeof d === 'string' && d.startsWith('data:video/')) {
-                            const m = d.match(/^data:(video\/[a-zA-Z0-9.-]+);/);
-                            if (m && m[1]) return m[1];
-                        }
-                        return 'video/mp4';
-                    })(processedFile, fileDataUrl);
-                    geminiParts.push({
-                        inlineData: {
-                            mimeType: vidMime,
-                            data: vidB64
-                        },
-                        videoMetadata: {
-                            fps: 5
-                        }
-                    });
-                    geminiParts.push({
-                        text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (5 FPS):\n` +
-                              `Skill da certificare${wasSkillLocked ? ' e SBLOCCARE DIRETTAMENTE' : ''}: "${skill.name}"\n` +
-                              `MODALITÀ CONTEGGIO AUTONOMO: L'atleta NON ha dichiarato alcun numero. Sei TU (Coach Ares) che devi misurare con precisione quanti ${unit} validi esegue realmente nel video!\n\n` +
-                              `PARAMETRI DI ANALISI CONTINUA:\n` +
-                              `- Visiona l'INTERO video dal secondo 0 alla fine senza saltare alcun secondo.\n` +
-                              `- Per le RIPETIZIONI dinamiche: conta cronologicamente ogni singola ripetizione valida (ROM completo, lockout, assenza di kipping) e compila "reps_counted" + "reps_detail". Se fa almeno 1 ripetizione valida, imposta "approved": true.\n` +
-                              `- Per gli HOLD (tenute isometriche): ogni secondo corrisponde a 5 fotogrammi consecutivi (es. 25 fotogrammi = 5 secondi esatti). Cronometra esattamente i secondi continuativi con allineamento posturale valido prima del cedimento e imposta "hold_seconds" al valore esatto misurato. Per approvare e sbloccare una skill a tempo servono almeno 3 secondi continuativi validi.`
-                    });
-                } else if (videoFrames && videoFrames.length > 0) {
-                    geminiParts = buildSkillFrameParts(videoFrames);
-                } else if (fileDataUrl && processedFile && processedFile.size <= 16 * 1024 * 1024) {
-                    sendingInlineVideo = true;
-                    const vidB64 = fileDataUrl.includes(',') ? fileDataUrl.split(',')[1] : fileDataUrl;
-                    const vidMime = (function(f, d) {
-                        if (f && f.type && typeof f.type === 'string' && f.type.startsWith('video/')) return f.type;
-                        const name = ((f && f.name) || '').toLowerCase();
-                        if (name.endsWith('.mp4') || name.endsWith('.m4v')) return 'video/mp4';
-                        if (name.endsWith('.mov')) return 'video/quicktime';
-                        if (name.endsWith('.webm')) return 'video/webm';
-                        return 'video/mp4';
-                    })(processedFile, fileDataUrl);
-                    geminiParts.push({
-                        inlineData: {
-                            mimeType: vidMime,
-                            data: vidB64
-                        },
-                        videoMetadata: {
-                            fps: 5
-                        }
-                    });
-                    geminiParts.push({
-                        text: `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (5 FPS):\n` +
-                              `Skill richiesta: "${skill.name}"\n` +
-                              `L'atleta non ha dichiarato alcun numero: analizza l'intero video a 5 FPS e conta/cronometra con precisione i ${unit} validi eseguiti.`
-                    });
-                } else {
+                if (!activeSkillVideoFile && !fileDataUrl) {
+                    if (verifyAnalysisProgressTimer) { clearInterval(verifyAnalysisProgressTimer); verifyAnalysisProgressTimer = null; }
                     if (submitBtn) {
                         submitBtn.disabled = false;
                         submitBtn.innerHTML = `${getSvgShield('verified', 15)} <span>Certifica con Coach Ares</span>`;
@@ -41711,6 +41940,13 @@ ${isDuel
                     }
                     return;
                 }
+                skillVideoPromptText = `ESAME CERTIFICAZIONE SKILL - VIDEO INTEGRALE DELL'ATLETA (5 FPS):\n` +
+                    `Skill da certificare${wasSkillLocked ? ' e SBLOCCARE DIRETTAMENTE' : ''}: "${skill.name}"\n` +
+                    `MODALITÀ CONTEGGIO AUTONOMO: L'atleta NON ha dichiarato alcun numero. Sei TU (Coach Ares) che devi misurare con precisione quanti ${unit} validi esegue realmente nel video!\n\n` +
+                    `PARAMETRI DI ANALISI CONTINUA:\n` +
+                    `- Visiona l'INTERO video dal secondo 0 alla fine senza saltare alcun secondo.\n` +
+                    `- Per le RIPETIZIONI dinamiche: conta cronologicamente ogni singola ripetizione valida (ROM completo, lockout, assenza di kipping) e compila "reps_counted" + "reps_detail". Se fa almeno 1 ripetizione valida, imposta "approved": true.\n` +
+                    `- Per gli HOLD (tenute isometriche): ogni secondo corrisponde a 5 fotogrammi consecutivi (es. 25 fotogrammi = 5 secondi esatti). Cronometra esattamente i secondi continuativi con allineamento posturale valido prima del cedimento e imposta "hold_seconds" al valore esatto misurato. Per approvare e sbloccare una skill a tempo servono almeno 3 secondi continuativi validi.`;
             }
 // Recupero chiave Google Gemini
             const userGeminiKey = localStorage.getItem("calisthenics_gemini_api_key");
@@ -41790,29 +42026,43 @@ Come fare il video: [Istruzioni pratiche di inquadratura e luce.]
 Stato richiesta: Accettata
 Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cronometrato e loda i punti di forza tecnici!]`;
 
-                // Se non è stato inserito il video continuo e sono presenti fotogrammi estratti, costruisci la sequenza fotogrammi di backup
-                if ((!geminiParts || geminiParts.length === 0) && videoFrames && videoFrames.length > 0 && !isImage) {
-                    geminiParts = buildSkillFrameParts(videoFrames);
-                }
-
-                // Motore Gemini resiliente multi-modello e multi-chiave con fallback automatico su fotogrammi compatti
-                const geminiCallRes = await callGeminiVerificationJson({
-                    systemPrompt,
-                    geminiParts,
-                    isInlineVideo: sendingInlineVideo,
-                    fallbackApiKey: apiKeyToUse,
-                    maxTotalMs: 75000,
-                    buildFallbackParts: async () => {
-                        if (isImage) return null;
-                        if (videoFrames && videoFrames.length > 0) return buildSkillFrameParts(videoFrames);
-                        const seq = await extractFastAiKeyframes(processedFile || file, { maxFrames: 34, maxDim: 512, quality: 0.62 });
-                        if (seq && seq.frames && seq.frames.length > 0) {
-                            videoFrames = seq.frames;
-                            return buildSkillFrameParts(videoFrames);
+                // Motore Gemini resiliente: foto diretta su callGeminiVerificationJson, video integrale a 5 FPS (<= 14 MB inline, > 14 MB URL Cloudinary / Gemini Files API + fallback sicuro)
+                let geminiCallRes = null;
+                if (isImage) {
+                    geminiCallRes = await callGeminiVerificationJson({
+                        systemPrompt,
+                        geminiParts,
+                        isInlineVideo: false,
+                        fallbackApiKey: apiKeyToUse,
+                        maxTotalMs: 75000,
+                        buildFallbackParts: null
+                    });
+                } else {
+                    const updateSkillStageText = (txt) => {
+                        const stageTxtEl = document.getElementById('verify-ai-stage-text');
+                        if (stageTxtEl && txt) stageTxtEl.innerText = txt;
+                    };
+                    const skillPipe = await runFull5FpsVideoVerification({
+                        file: activeSkillVideoFile,
+                        fileDataUrl,
+                        cloudinaryUploadPromise,
+                        systemPrompt,
+                        videoPromptText: skillVideoPromptText,
+                        fallbackApiKey: apiKeyToUse,
+                        onStageUpdate: updateSkillStageText,
+                        maxTotalMs: 95000,
+                        buildKeyframeParts: async () => {
+                            if (videoFrames && videoFrames.length > 0) return buildSkillFrameParts(videoFrames);
+                            const seq = await extractFastAiKeyframes(activeSkillVideoFile, { maxFrames: 34, maxDim: 512, quality: 0.62 });
+                            if (seq && seq.frames && seq.frames.length > 0) {
+                                videoFrames = seq.frames;
+                                return buildSkillFrameParts(videoFrames);
+                            }
+                            return null;
                         }
-                        return null;
-                    }
-                });
+                    });
+                    geminiCallRes = skillPipe ? skillPipe.geminiCallRes : null;
+                }
 
                 if (geminiCallRes && geminiCallRes.parsed && typeof geminiCallRes.parsed.approved === 'boolean') {
                     const parsed = geminiCallRes.parsed;
