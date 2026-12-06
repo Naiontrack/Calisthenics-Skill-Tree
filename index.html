@@ -36796,6 +36796,7 @@ function getCalisthenicsExpertResponse(query) {
         let _syncedCloudinaryBridgeUrl = null;
         let liveCloudinaryUsage = null;       // Dati reali da GET /usage (Admin API via Bridge)
         let liveCloudinaryResources = [];     // Lista reale asset da GET /resources (Admin API via Bridge)
+        let liveCloudinaryResourcesLoaded = false; // Distingue "0 file reali su Cloudinary" da "fetch /resources non riuscito"
         let cachedStorageOrphans = [];        // Asset presenti su Cloudinary ma non più in Firestore
 
         function getCloudinaryBridgeUrl() {
@@ -36863,7 +36864,11 @@ function getCalisthenicsExpertResponse(query) {
             }
             try {
                 const headers = await getFounderAuthHeaders();
-                const resp = await fetch(`${bridge}/usage`, { method: 'GET', headers });
+                const resp = await fetch(`${bridge}/usage?_t=${Date.now()}`, {
+                    method: 'GET',
+                    headers,
+                    cache: 'no-store'
+                });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
                 if (data && (data.storage || data.credits || data.plan)) {
@@ -36883,20 +36888,156 @@ function getCalisthenicsExpertResponse(query) {
             const bridge = getCloudinaryBridgeUrl();
             if (!bridge) {
                 liveCloudinaryResources = [];
+                liveCloudinaryResourcesLoaded = false;
                 return [];
             }
             try {
                 const headers = await getFounderAuthHeaders();
-                const resp = await fetch(`${bridge}/resources`, { method: 'GET', headers });
+                const resp = await fetch(`${bridge}/resources?_t=${Date.now()}`, {
+                    method: 'GET',
+                    headers,
+                    cache: 'no-store'
+                });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
                 const list = Array.isArray(data && data.resources) ? data.resources : (Array.isArray(data) ? data : []);
                 liveCloudinaryResources = list;
+                liveCloudinaryResourcesLoaded = true;
                 return list;
             } catch (err) {
                 console.warn('[Cloudinary Bridge /resources]:', err);
             }
             return [];
+        }
+
+        function removePublicIdsFromLiveCloudinaryCache(publicIds = []) {
+            if (!Array.isArray(publicIds) || publicIds.length === 0) return;
+            const toRemove = new Set(publicIds.filter(Boolean).map(p => String(p).trim()));
+            if (toRemove.size === 0) return;
+            if (Array.isArray(liveCloudinaryResources) && liveCloudinaryResources.length > 0) {
+                liveCloudinaryResources = liveCloudinaryResources.filter(a => !(a && a.public_id && toRemove.has(String(a.public_id).trim())));
+            }
+            if (Array.isArray(cachedStorageOrphans) && cachedStorageOrphans.length > 0) {
+                cachedStorageOrphans = cachedStorageOrphans.filter(o => !(o && o.publicId && toRemove.has(String(o.publicId).trim())));
+            }
+        }
+
+        function getReconciledCloudinaryMetrics() {
+            const hasLiveUsage = !!(liveCloudinaryUsage && (liveCloudinaryUsage.storage || liveCloudinaryUsage.credits));
+            const hasLiveResources = !!(liveCloudinaryResourcesLoaded && Array.isArray(liveCloudinaryResources));
+            const usageStorageBytes = hasLiveUsage && liveCloudinaryUsage.storage ? (Number(liveCloudinaryUsage.storage.usage) || 0) : null;
+            const usageCreditsRaw = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.usage) || 0) : null;
+            const usageCreditsLimit = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.limit) || 25) : 25;
+            const usageBandwidthBytes = hasLiveUsage && liveCloudinaryUsage.bandwidth ? (Number(liveCloudinaryUsage.bandwidth.usage) || 0) : null;
+            const usageResourcesCount = hasLiveUsage && typeof liveCloudinaryUsage.resources === 'number' ? liveCloudinaryUsage.resources : null;
+            const usageLastUpdated = hasLiveUsage && liveCloudinaryUsage.last_updated ? String(liveCloudinaryUsage.last_updated) : '';
+
+            const usageStorageCredits = hasLiveUsage && liveCloudinaryUsage.storage && typeof liveCloudinaryUsage.storage.credits_usage === 'number'
+                ? liveCloudinaryUsage.storage.credits_usage
+                : (usageStorageBytes !== null ? usageStorageBytes / (1024 * 1024 * 1024) : null);
+            const usageBandwidthCredits = hasLiveUsage && liveCloudinaryUsage.bandwidth && typeof liveCloudinaryUsage.bandwidth.credits_usage === 'number'
+                ? liveCloudinaryUsage.bandwidth.credits_usage
+                : null;
+            const usageTransformCredits = hasLiveUsage && liveCloudinaryUsage.transformations && typeof liveCloudinaryUsage.transformations.credits_usage === 'number'
+                ? liveCloudinaryUsage.transformations.credits_usage
+                : null;
+
+            const liveResourcesCount = hasLiveResources ? liveCloudinaryResources.length : null;
+            const liveResourcesBytes = hasLiveResources
+                ? liveCloudinaryResources.reduce((acc, a) => acc + (Number(a && a.bytes) || 0), 0)
+                : null;
+
+            // Storage e conteggio file: se /resources live è disponibile, prevale sempre sullo snapshot ritardato di /usage!
+            const effectiveStorageBytes = hasLiveResources ? liveResourcesBytes : usageStorageBytes;
+            const effectiveFileCount = hasLiveResources ? liveResourcesCount : usageResourcesCount;
+
+            // Crediti riconciliati in tempo reale: se abbiamo eliminato file e /usage non ha ancora ricalcolato lo storage,
+            // sottraiamo immediatamente il delta di storage liberato così il gauge scende subito!
+            let effectiveCreditsUsed = usageCreditsRaw;
+            let freedStorageCreditsDelta = 0;
+            let hasUsageSyncLag = false;
+
+            if (hasLiveResources && hasLiveUsage) {
+                if (usageResourcesCount !== null && liveResourcesCount !== usageResourcesCount) {
+                    hasUsageSyncLag = true;
+                }
+                if (usageStorageBytes !== null && liveResourcesBytes !== null && liveResourcesBytes < usageStorageBytes) {
+                    const diffBytes = usageStorageBytes - liveResourcesBytes;
+                    if (diffBytes > 256 * 1024) hasUsageSyncLag = true;
+                    const liveStorageCreditsNow = liveResourcesBytes / (1024 * 1024 * 1024);
+                    const snapStorageCredits = usageStorageCredits !== null ? usageStorageCredits : (usageStorageBytes / (1024 * 1024 * 1024));
+                    freedStorageCreditsDelta = Math.max(0, snapStorageCredits - liveStorageCreditsNow);
+                    if (usageCreditsRaw !== null) {
+                        effectiveCreditsUsed = Math.max(0, usageCreditsRaw - freedStorageCreditsDelta);
+                    }
+                }
+            }
+
+            return {
+                hasLiveUsage,
+                hasLiveResources,
+                hasAnyLive: hasLiveUsage || hasLiveResources,
+                plan: (hasLiveUsage && liveCloudinaryUsage.plan) ? liveCloudinaryUsage.plan : 'Free',
+                effectiveStorageBytes,
+                effectiveFileCount,
+                effectiveCreditsUsed,
+                creditsLimit: usageCreditsLimit,
+                usageCreditsRaw,
+                usageStorageBytes,
+                usageResourcesCount,
+                usageBandwidthBytes,
+                usageBandwidthCredits,
+                usageTransformCredits,
+                usageLastUpdated,
+                freedStorageCreditsDelta,
+                hasUsageSyncLag,
+                fetchedAt: (hasLiveUsage && liveCloudinaryUsage.fetchedAt) ? liveCloudinaryUsage.fetchedAt : Date.now()
+            };
+        }
+
+        async function syncCloudinaryLiveStateAfterDelete(deletedPublicIds = []) {
+            removePublicIdsFromLiveCloudinaryCache(deletedPublicIds);
+            // Aggiornamento ottimistico immediato dell'UI in 0 ms
+            recalculateStorageStats();
+
+            if (!getCloudinaryBridgeUrl()) return;
+            try {
+                const [, freshResources] = await Promise.all([
+                    fetchLiveCloudinaryUsage(),
+                    fetchLiveCloudinaryResources()
+                ]);
+                if (liveCloudinaryResourcesLoaded && Array.isArray(freshResources)) {
+                    const matchedIds = new Set();
+                    const collectId = (item) => {
+                        if (!item) return;
+                        const pid = item.publicId || item.mediaPublicId || (item.mediaUrl && item.mediaUrl.includes('cloudinary.com') ? extractCloudinaryPublicId(item.mediaUrl, item.mediaResourceType || item.mediaType) : null);
+                        if (pid) matchedIds.add(pid);
+                    };
+                    (cachedStorageVerifications || []).forEach(collectId);
+                    (cachedStorageChatMedia || []).forEach(collectId);
+                    cachedStorageOrphans = freshResources
+                        .filter(asset => asset && asset.public_id && !matchedIds.has(asset.public_id))
+                        .map(asset => {
+                            const mType = asset.resource_type === 'video' ? 'video' : (asset.resource_type === 'raw' ? 'audio' : 'image');
+                            return {
+                                id: 'orphan_' + asset.public_id.replace(/[^a-zA-Z0-9_-]/g, '_'),
+                                colType: 'orphan',
+                                publicId: asset.public_id,
+                                mediaPublicId: asset.public_id,
+                                mediaResourceType: asset.resource_type || mType,
+                                mediaType: mType,
+                                mediaUrl: asset.secure_url || '',
+                                bytes: asset.bytes || 0,
+                                fileSize: asset.bytes || 0,
+                                createdAt: asset.created_at ? new Date(asset.created_at).getTime() : 0
+                            };
+                        })
+                        .sort((a, b) => (b.bytes || 0) - (a.bytes || 0));
+                }
+            } catch (syncErr) {
+                console.warn('[Cloudinary Live Sync After Delete]:', syncErr);
+            }
+            recalculateStorageStats();
         }
 
         async function saveCloudinaryBridgeFromUI() {
@@ -36907,6 +37048,7 @@ function getCalisthenicsExpertResponse(query) {
             if (!url) {
                 liveCloudinaryUsage = null;
                 liveCloudinaryResources = [];
+                liveCloudinaryResourcesLoaded = false;
                 cachedStorageOrphans = [];
                 showAppToast("Bridge Cloudinary scollegato. Attiva modalità Firestore + Probe Diretto.", "info");
                 await loadAdminStorageData(true);
@@ -37053,6 +37195,7 @@ function getCalisthenicsExpertResponse(query) {
                     const bData = await bResp.json().catch(() => ({}));
                     if (bResp.ok && (bData.result === 'ok' || bData.result === 'not found' || bData.success === true)) {
                         markCloudinaryAssetDeleted(publicId);
+                        removePublicIdsFromLiveCloudinaryCache([publicId]);
                         console.log(`[Cloudinary Bridge Delete] (${rType}) ${publicId} ->`, bData.result || 'ok');
                         return { success: true, verified: true, viaBridge: true, result: bData.result || 'ok' };
                     }
@@ -37469,7 +37612,8 @@ function getCalisthenicsExpertResponse(query) {
                 const searchInput = document.getElementById('admin-verif-search-input');
                 const curQuery = searchInput ? searchInput.value : '';
                 filterAdminVerificationsList(curQuery);
-                if (getCloudinaryBridgeUrl()) fetchLiveCloudinaryUsage().catch(() => {});
+                const delPid = data && (data.mediaPublicId || (data.mediaUrl && data.mediaUrl.includes('cloudinary.com') ? extractCloudinaryPublicId(data.mediaUrl, data.mediaResourceType || data.mediaType) : null));
+                syncCloudinaryLiveStateAfterDelete(delPid ? [delPid] : []).catch(() => {});
             } catch (err) {
                 showAppToast("Errore durante l'eliminazione: " + translateFirebaseError(err), "error");
             }
@@ -37537,7 +37681,11 @@ function getCalisthenicsExpertResponse(query) {
                 }
                 const countEl = document.getElementById('admin-verif-count-info');
                 if (countEl) countEl.style.display = 'none';
-                if (getCloudinaryBridgeUrl()) fetchLiveCloudinaryUsage().catch(() => {});
+                const purgedPids = docs.map(d => {
+                    const dt = d.data();
+                    return dt && (dt.mediaPublicId || (dt.mediaUrl && dt.mediaUrl.includes('cloudinary.com') ? extractCloudinaryPublicId(dt.mediaUrl, dt.mediaResourceType || dt.mediaType) : null));
+                }).filter(Boolean);
+                syncCloudinaryLiveStateAfterDelete(purgedPids).catch(() => {});
             } catch (err) {
                 console.error("Errore eliminazione totale:", err);
                 showAppToast("Errore durante l'eliminazione: " + translateFirebaseError(err), "error");
@@ -38001,11 +38149,13 @@ function getCalisthenicsExpertResponse(query) {
             storageStats.chatCount = cachedStorageChatMedia.length;
             storageStats.orphanCount = (cachedStorageOrphans || []).length;
 
-            // Se abbiamo i dati reali dalla Cloudinary Admin API (via Bridge), usiamo ESATTAMENTE i dati reali di Cloudinary!
-            const hasLiveUsage = !!(liveCloudinaryUsage && (liveCloudinaryUsage.storage || liveCloudinaryUsage.credits));
-            const liveStorageBytes = hasLiveUsage && liveCloudinaryUsage.storage ? (Number(liveCloudinaryUsage.storage.usage) || 0) : null;
-            const liveCreditsUsed = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.usage) || 0) : null;
-            const liveCreditsLimit = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.limit) || 25) : 25;
+            // Riconciliazione live reale tra Cloudinary /resources (istantaneo) e /usage (crediti/banda 30gg)
+            const cld = getReconciledCloudinaryMetrics();
+            const hasLiveUsage = cld.hasLiveUsage;
+            const hasAnyLive = cld.hasAnyLive;
+            const liveStorageBytes = cld.effectiveStorageBytes;
+            const liveCreditsUsed = cld.effectiveCreditsUsed;
+            const liveCreditsLimit = cld.creditsLimit;
 
             storageStats.totalBytes = (liveStorageBytes !== null) ? liveStorageBytes : storageStats.trackedTotalBytes;
 
@@ -38024,6 +38174,11 @@ function getCalisthenicsExpertResponse(query) {
             } else if (pct >= 60) {
                 barColor = '#f59e0b';
                 barGlow = 'rgba(245, 158, 11, 0.5)';
+            }
+
+            const subtitleEl = document.getElementById('storage-gauge-subtitle');
+            if (subtitleEl) {
+                subtitleEl.innerHTML = buildStorageGaugeSubtitleHtml(cld);
             }
 
             const badgeEl = document.getElementById('storage-gauge-pct-badge');
@@ -38046,7 +38201,7 @@ function getCalisthenicsExpertResponse(query) {
             const usedEl = document.getElementById('storage-gauge-used-text');
             if (usedEl) {
                 usedEl.innerHTML = (liveStorageBytes !== null)
-                    ? `${formatStorageBytes(liveStorageBytes)} <span style="font-size:0.72rem; color:#10b981; font-weight:700;">(Reale Cloudinary)</span>`
+                    ? `${formatStorageBytes(liveStorageBytes)} <span style="font-size:0.72rem; color:#10b981; font-weight:700;">(${cld.hasLiveResources ? 'Live Cloudinary' : 'Reale Cloudinary'})</span>`
                     : `${formatStorageBytes(totalBytes)} <span style="font-size:0.72rem; color:var(--subtext); font-weight:500;">(Media Firestore)</span>`;
             }
 
@@ -38064,11 +38219,17 @@ function getCalisthenicsExpertResponse(query) {
             if (freeEl) {
                 if (liveCreditsUsed !== null) {
                     const leftCredits = Math.max(0, liveCreditsLimit - liveCreditsUsed);
-                    const totalObjs = (liveCloudinaryUsage && typeof liveCloudinaryUsage.resources === 'number') ? liveCloudinaryUsage.resources : null;
+                    const totalObjs = cld.effectiveFileCount;
                     freeEl.innerHTML = `${leftCredits.toFixed(2)} crediti` + (totalObjs !== null ? ` <span style="font-size:0.7rem; color:var(--subtext); font-weight:500;">(${totalObjs} file cloud)</span>` : '');
                 } else {
                     freeEl.innerText = formatStorageBytes(Math.max(0, maxBytes - totalBytes));
                 }
+            }
+
+            const breakdownEl = document.getElementById('storage-gauge-breakdown');
+            if (breakdownEl) {
+                breakdownEl.innerHTML = buildStorageGaugeBreakdownHtml(cld);
+                breakdownEl.style.display = hasAnyLive ? 'block' : 'none';
             }
 
             const countVerifSubtab = document.getElementById('subtab-count-verif');
@@ -38079,13 +38240,60 @@ function getCalisthenicsExpertResponse(query) {
             if (countOrphansSubtab) countOrphansSubtab.innerText = (cachedStorageOrphans || []).length;
         }
 
+        function buildStorageGaugeSubtitleHtml(cld) {
+            if (!cld || !cld.hasAnyLive) {
+                return `Cloud: <strong>${escapeHtml(CLOUDINARY_CLOUD_NAME)}</strong> &bull; Conta i file reali presenti in Firestore (verifica dimensioni originali su Cloudinary)`;
+            }
+            const parts = [
+                `Piano: <strong>${escapeHtml(cld.plan || 'Free')}</strong>`,
+                `File su Cloudinary: <strong>${cld.effectiveFileCount !== null ? cld.effectiveFileCount : '-'}</strong>`
+            ];
+            if (cld.usageBandwidthBytes !== null) {
+                parts.push(`Banda 30gg: <strong>${formatStorageBytes(cld.usageBandwidthBytes)}</strong>`);
+            }
+            if (cld.fetchedAt) {
+                try {
+                    const hhmm = new Date(cld.fetchedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                    parts.push(`Sync: <strong>${hhmm}</strong>`);
+                } catch (e) {}
+            }
+            return parts.join(' &bull; ');
+        }
+
+        function buildStorageGaugeBreakdownHtml(cld) {
+            if (!cld || !cld.hasAnyLive) return '';
+            const bits = [];
+            if (cld.effectiveStorageBytes !== null) {
+                bits.push(`Storage live: <strong>${formatStorageBytes(cld.effectiveStorageBytes)}</strong>`);
+            }
+            if (cld.usageBandwidthCredits !== null) {
+                bits.push(`Banda 30gg: <strong>${cld.usageBandwidthCredits.toFixed(2)} cr</strong>`);
+            } else if (cld.usageBandwidthBytes !== null) {
+                bits.push(`Banda 30gg: <strong>${formatStorageBytes(cld.usageBandwidthBytes)}</strong>`);
+            }
+            if (cld.usageTransformCredits !== null) {
+                bits.push(`Trasformazioni 30gg: <strong>${cld.usageTransformCredits.toFixed(2)} cr</strong>`);
+            }
+            if (cld.usageLastUpdated) {
+                bits.push(`Snapshot API /usage: <strong>${escapeHtml(cld.usageLastUpdated)}</strong>`);
+            }
+            let html = `<div style="display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; font-size:0.71rem; color:var(--subtext);">${bits.join(' &bull; ')}</div>`;
+            if (cld.hasUsageSyncLag) {
+                const snapNote = (cld.usageResourcesCount !== null && cld.usageStorageBytes !== null)
+                    ? ` (ultimo snapshot /usage: ${cld.usageResourcesCount} file / ${formatStorageBytes(cld.usageStorageBytes)})`
+                    : '';
+                html += `<div style="margin-top:4px; font-size:0.7rem; color:#38bdf8; line-height:1.35;">⚡ Storage e numero file sono aggiornati in tempo reale; i crediti della banda/trasformazioni Cloudinary restano conteggiati sulla finestra mobile di 30gg e l'API /usage si riallinea periodicamente${snapNote}.</div>`;
+            }
+            return html;
+        }
+
         function renderAdminStorageSectionHtml() {
-            const hasLiveUsage = !!(liveCloudinaryUsage && (liveCloudinaryUsage.storage || liveCloudinaryUsage.credits));
-            const liveStorageBytes = hasLiveUsage && liveCloudinaryUsage.storage ? (Number(liveCloudinaryUsage.storage.usage) || 0) : null;
-            const liveCreditsUsed = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.usage) || 0) : null;
-            const liveCreditsLimit = hasLiveUsage && liveCloudinaryUsage.credits ? (Number(liveCloudinaryUsage.credits.limit) || 25) : 25;
-            const liveBandwidthBytes = hasLiveUsage && liveCloudinaryUsage.bandwidth ? (Number(liveCloudinaryUsage.bandwidth.usage) || 0) : null;
-            const liveResourcesCount = hasLiveUsage && typeof liveCloudinaryUsage.resources === 'number' ? liveCloudinaryUsage.resources : null;
+            const cld = getReconciledCloudinaryMetrics();
+            const hasLiveUsage = cld.hasLiveUsage;
+            const hasAnyLive = cld.hasAnyLive;
+            const liveStorageBytes = cld.effectiveStorageBytes;
+            const liveCreditsUsed = cld.effectiveCreditsUsed;
+            const liveCreditsLimit = cld.creditsLimit;
             const bridgeUrl = getCloudinaryBridgeUrl();
 
             const totalBytes = (liveStorageBytes !== null) ? liveStorageBytes : (storageStats.totalBytes || 0);
@@ -38105,7 +38313,7 @@ function getCalisthenicsExpertResponse(query) {
                 barGlow = 'rgba(245, 158, 11, 0.5)';
             }
 
-            const syncStatusPill = hasLiveUsage
+            const syncStatusPill = hasAnyLive
                 ? `<span style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#10b981; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.4); border-radius:999px; padding:2px 9px;">🟢 Sync Reale Cloudinary Admin API</span>`
                 : `<span style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#f59e0b; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.4); border-radius:999px; padding:2px 9px;">🟡 Modalità Firestore + Probe HEAD</span>`;
 
@@ -38136,12 +38344,9 @@ function getCalisthenicsExpertResponse(query) {
                                 ${getSvgDatabase(18, '#38bdf8')}
                             </span>
                             <div>
-                                <div style="font-size:0.92rem; font-weight:800; color:var(--text);">${hasLiveUsage ? 'Spazio & Crediti Reali Cloudinary' : 'Media Tracciati (Firestore + Verifica Cloudinary)'}</div>
-                                <div style="font-size:0.72rem; color:var(--subtext);">
-                                    ${hasLiveUsage
-                                        ? `Piano: <strong>${escapeHtml(liveCloudinaryUsage.plan || 'Free')}</strong> &bull; File su Cloudinary: <strong>${liveResourcesCount !== null ? liveResourcesCount : '-'}</strong>` + (liveBandwidthBytes !== null ? ` &bull; Banda 30gg: <strong>${formatStorageBytes(liveBandwidthBytes)}</strong>` : '')
-                                        : `Cloud: <strong>${escapeHtml(CLOUDINARY_CLOUD_NAME)}</strong> &bull; Conta i file reali presenti in Firestore (verifica dimensioni originali su Cloudinary)`
-                                    }
+                                <div style="font-size:0.92rem; font-weight:800; color:var(--text);">${hasAnyLive ? 'Spazio & Crediti Reali Cloudinary' : 'Media Tracciati (Firestore + Verifica Cloudinary)'}</div>
+                                <div id="storage-gauge-subtitle" style="font-size:0.72rem; color:var(--subtext);">
+                                    ${buildStorageGaugeSubtitleHtml(cld)}
                                 </div>
                             </div>
                         </div>
@@ -38160,9 +38365,9 @@ function getCalisthenicsExpertResponse(query) {
                     <!-- GRIGLIA METRICHE -->
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;">
                         <div style="background:rgba(255,255,255,0.02); border:1px solid var(--line-color); border-radius:10px; padding:8px 10px;">
-                            <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">${hasLiveUsage ? 'Storage Reale' : 'Media Tracciati'}</div>
+                            <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">${hasAnyLive ? 'Storage Reale' : 'Media Tracciati'}</div>
                             <div id="storage-gauge-used-text" style="font-size:0.92rem; font-weight:800; color:var(--text); margin-top:2px;">
-                                ${formatStorageBytes(totalBytes)} <span style="font-size:0.72rem; color:${hasLiveUsage ? '#10b981' : 'var(--subtext)'}; font-weight:${hasLiveUsage ? '700' : '500'};">${hasLiveUsage ? '(Reale Cloudinary)' : '(Media Firestore)'}</span>
+                                ${formatStorageBytes(totalBytes)} <span style="font-size:0.72rem; color:${hasAnyLive ? '#10b981' : 'var(--subtext)'}; font-weight:${hasAnyLive ? '700' : '500'};">${hasAnyLive ? (cld.hasLiveResources ? '(Live Cloudinary)' : '(Reale Cloudinary)') : '(Media Firestore)'}</span>
                             </div>
                         </div>
                         <div style="background:rgba(255,255,255,0.02); border:1px solid var(--line-color); border-radius:10px; padding:8px 10px;">
@@ -38180,9 +38385,12 @@ function getCalisthenicsExpertResponse(query) {
                         <div style="background:rgba(255,255,255,0.02); border:1px solid var(--line-color); border-radius:10px; padding:8px 10px;">
                             <div style="font-size:0.7rem; color:var(--subtext); text-transform:uppercase; letter-spacing:0.5px;">${hasLiveUsage ? 'Crediti Residui' : 'Quota Piano Free'}</div>
                             <div id="storage-gauge-free-text" style="font-size:0.92rem; font-weight:800; color:#a7f3d0; margin-top:2px;">
-                                ${hasLiveUsage ? `${Math.max(0, liveCreditsLimit - liveCreditsUsed).toFixed(2)} crediti` : formatStorageBytes(Math.max(0, maxBytes - totalBytes))}
+                                ${liveCreditsUsed !== null ? `${Math.max(0, liveCreditsLimit - liveCreditsUsed).toFixed(2)} crediti` + (cld.effectiveFileCount !== null ? ` <span style="font-size:0.7rem; color:var(--subtext); font-weight:500;">(${cld.effectiveFileCount} file cloud)</span>` : '') : formatStorageBytes(Math.max(0, maxBytes - totalBytes))}
                             </div>
                         </div>
+                    </div>
+                    <div id="storage-gauge-breakdown" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06); display:${hasAnyLive ? 'block' : 'none'};">
+                        ${buildStorageGaugeBreakdownHtml(cld)}
                     </div>
                 </div>
 
@@ -38562,6 +38770,7 @@ function getCalisthenicsExpertResponse(query) {
                 } else {
                     liveCloudinaryUsage = null;
                     liveCloudinaryResources = [];
+                    liveCloudinaryResourcesLoaded = false;
                     cachedStorageOrphans = [];
                 }
 
@@ -38693,9 +38902,9 @@ function getCalisthenicsExpertResponse(query) {
                     });
                 }
 
-                // 3. SINCRONIZZAZIONE REALE CON CLOUDINARY ADMIN API (se il Bridge è collegato)
+                // 3. SINCRONIZZAZIONE REALE CON CLOUDINARY ADMIN API (se il Bridge è collegato — gestisce anche 0 file residui!)
                 const [, liveResources] = await Promise.all([liveUsagePromise, liveResourcesPromise]);
-                if (Array.isArray(liveResources) && liveResources.length > 0) {
+                if (bridgeUrl && liveCloudinaryResourcesLoaded && Array.isArray(liveResources)) {
                     const liveByPublicId = new Map();
                     liveResources.forEach(asset => {
                         if (asset && asset.public_id) liveByPublicId.set(asset.public_id, asset);
@@ -38903,12 +39112,8 @@ function getCalisthenicsExpertResponse(query) {
                     }
                 }
 
-                // Se il Bridge è collegato, rileggi subito lo spazio reale aggiornato da Cloudinary!
-                if (getCloudinaryBridgeUrl()) {
-                    await fetchLiveCloudinaryUsage();
-                }
-
-                recalculateStorageStats();
+                // Se il Bridge è collegato, aggiorna SUBITO sia /resources (istantaneo) che /usage (senza cache)!
+                await syncCloudinaryLiveStateAfterDelete([]);
 
                 const subtabContainer = document.getElementById('admin-storage-subtab-container');
                 if (subtabContainer) {
@@ -39039,11 +39244,7 @@ function getCalisthenicsExpertResponse(query) {
                     cachedStorageOrphans = remaining;
                 }
 
-                if (getCloudinaryBridgeUrl()) {
-                    await fetchLiveCloudinaryUsage();
-                }
-
-                recalculateStorageStats();
+                await syncCloudinaryLiveStateAfterDelete([]);
 
                 const subtabContainer = document.getElementById('admin-storage-subtab-container');
                 if (subtabContainer) {
