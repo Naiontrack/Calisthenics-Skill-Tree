@@ -22507,39 +22507,139 @@ function getCalisthenicsExpertResponse(query) {
             try { return atob(b); } catch(e) { return ""; }
         }).filter(Boolean);
 
-        let GLOBAL_GEMINI_API_KEY = GLOBAL_GEMINI_API_KEYS[0] || "";
-        let currentGeminiKeyIndex = 0;
-        const geminiKeyCooldowns = {};
+        // Priorità modelli AI con 15 progetti Google AI Studio indipendenti:
+        // - CHAT (Coach Ares AI Helper): priorità a Flash Lite (500 RPD/progetto = 7.500/giorno) per preservare la quota Flash dei video; fallback automatico su Flash solo se Flash Lite è esaurito.
+        // - VIDEO (Coach Ares AI Referee — Skill, Duelli & Sfide): priorità a Flash (massima precisione biomeccanica, 20 RPD/progetto = 300/giorno), con riserva automatica su Flash Lite (+7.500/giorno).
+        const GEMINI_CHAT_PRIMARY_MODELS = [
+            "gemini-2.5-flash-lite",
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite"
+        ];
+        const GEMINI_CHAT_FALLBACK_MODELS = [
+            "gemini-2.5-flash",
+            "gemini-flash-latest",
+            "gemini-2.0-flash",
+            "gemini-3.6-flash"
+        ];
+        const GEMINI_VIDEO_PRIMARY_MODELS = [
+            "gemini-2.5-flash",
+            "gemini-flash-latest",
+            "gemini-2.0-flash",
+            "gemini-3.6-flash"
+        ];
+        const GEMINI_VIDEO_FALLBACK_MODELS = [
+            "gemini-2.5-flash-lite",
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite"
+        ];
 
-        function getNextHealthyGeminiApiKey() {
+        let currentGeminiKeyIndex = GLOBAL_GEMINI_API_KEYS.length > 0
+            ? Math.floor(Math.random() * GLOBAL_GEMINI_API_KEYS.length)
+            : 0;
+        let GLOBAL_GEMINI_API_KEY = GLOBAL_GEMINI_API_KEYS[currentGeminiKeyIndex] || GLOBAL_GEMINI_API_KEYS[0] || "";
+        const geminiKeyCooldowns = {};      // cooldown globale per chiave (solo errori auth 401/403 o fallback generico)
+        const geminiModelKeyCooldowns = {}; // cooldown isolato per coppia key::model (così 429 su Flash non blocca mai Flash Lite sulla stessa chiave e viceversa!)
+        const sessionDeadGeminiModels = new Set(); // modelli non esistenti (HTTP 404) saltati per il resto della sessione
+
+        function advanceGeminiKeyRoundRobin(usedKey = '') {
+            if (!GLOBAL_GEMINI_API_KEYS || GLOBAL_GEMINI_API_KEYS.length === 0) return;
+            const idx = usedKey ? GLOBAL_GEMINI_API_KEYS.indexOf(usedKey) : -1;
+            currentGeminiKeyIndex = ((idx !== -1 ? idx : currentGeminiKeyIndex) + 1) % GLOBAL_GEMINI_API_KEYS.length;
+            GLOBAL_GEMINI_API_KEY = GLOBAL_GEMINI_API_KEYS[currentGeminiKeyIndex];
+        }
+
+        function getGeminiKeyModelCooldownUntil(key, model) {
+            if (!key) return Infinity;
+            const globalCd = geminiKeyCooldowns[key] || 0;
+            const modelCd = model ? (geminiModelKeyCooldowns[`${key}::${model}`] || 0) : 0;
+            return Math.max(globalCd, modelCd);
+        }
+
+        function getOrderedGeminiKeysForModel(model, customKeyFirst = '', fallbackKey = '') {
+            const now = Date.now();
+            const allOrdered = [];
+            const seen = new Set();
+            const addKey = (k) => {
+                const clean = (typeof k === 'string') ? k.trim().replace(/^["']|["']$/g, '') : '';
+                if (clean && !seen.has(clean)) {
+                    seen.add(clean);
+                    allOrdered.push(clean);
+                }
+            };
+
+            if (customKeyFirst) addKey(customKeyFirst);
+            if (Array.isArray(GLOBAL_GEMINI_API_KEYS) && GLOBAL_GEMINI_API_KEYS.length > 0) {
+                for (let i = 0; i < GLOBAL_GEMINI_API_KEYS.length; i++) {
+                    const idx = (currentGeminiKeyIndex + i) % GLOBAL_GEMINI_API_KEYS.length;
+                    addKey(GLOBAL_GEMINI_API_KEYS[idx]);
+                }
+            }
+            if (fallbackKey) addKey(fallbackKey);
+
+            const healthyKeys = [];
+            const cooledKeys = [];
+            for (const k of allOrdered) {
+                const globalCd = geminiKeyCooldowns[k] || 0;
+                if (now < globalCd) continue; // chiave in pausa globale (es. 401/403)
+                const modelCd = model ? (geminiModelKeyCooldowns[`${k}::${model}`] || 0) : 0;
+                if (now >= modelCd) {
+                    healthyKeys.push(k);
+                } else {
+                    cooledKeys.push({ key: k, until: modelCd });
+                }
+            }
+            cooledKeys.sort((a, b) => a.until - b.until);
+            return {
+                healthyKeys,
+                cooledKeys: cooledKeys.map(item => item.key),
+                allKeys: allOrdered
+            };
+        }
+
+        function getNextHealthyGeminiApiKey(model = '') {
             const userCustomKey = localStorage.getItem("calisthenics_gemini_api_key");
             if (userCustomKey && userCustomKey.trim()) {
                 return userCustomKey.trim().replace(/^["']|["']$/g, '');
             }
             if (!GLOBAL_GEMINI_API_KEYS || GLOBAL_GEMINI_API_KEYS.length === 0) return "";
-            const now = Date.now();
-            for (let i = 0; i < GLOBAL_GEMINI_API_KEYS.length; i++) {
-                const candidateIndex = (currentGeminiKeyIndex + i) % GLOBAL_GEMINI_API_KEYS.length;
-                const candidateKey = GLOBAL_GEMINI_API_KEYS[candidateIndex];
-                const cd = geminiKeyCooldowns[candidateKey] || 0;
-                if (now >= cd) {
-                    currentGeminiKeyIndex = candidateIndex;
-                    GLOBAL_GEMINI_API_KEY = candidateKey;
-                    return candidateKey;
-                }
+            const { healthyKeys, cooledKeys } = getOrderedGeminiKeysForModel(model);
+            const chosen = healthyKeys[0] || cooledKeys[0] || GLOBAL_GEMINI_API_KEYS[currentGeminiKeyIndex] || GLOBAL_GEMINI_API_KEYS[0] || "";
+            const chosenIdx = GLOBAL_GEMINI_API_KEYS.indexOf(chosen);
+            if (chosenIdx !== -1) {
+                currentGeminiKeyIndex = chosenIdx;
+                GLOBAL_GEMINI_API_KEY = chosen;
             }
-            currentGeminiKeyIndex = (currentGeminiKeyIndex + 1) % GLOBAL_GEMINI_API_KEYS.length;
-            GLOBAL_GEMINI_API_KEY = GLOBAL_GEMINI_API_KEYS[currentGeminiKeyIndex];
-            return GLOBAL_GEMINI_API_KEY;
+            return chosen;
         }
 
         function markGeminiKeyRateLimited(key, statusCode = 429) {
             if (!key) return;
             const cooldownMs = (statusCode === 401 || statusCode === 403) ? 900000 : 65000;
             geminiKeyCooldowns[key] = Date.now() + cooldownMs;
-            console.warn(`[AI Key Pool] Chiave ${key.slice(0, 8)}... (${statusCode}) in pausa per ${Math.round(cooldownMs / 1000)}s. Rotazione alla chiave successiva.`);
-            currentGeminiKeyIndex = (currentGeminiKeyIndex + 1) % GLOBAL_GEMINI_API_KEYS.length;
-            GLOBAL_GEMINI_API_KEY = GLOBAL_GEMINI_API_KEYS[currentGeminiKeyIndex];
+            console.warn(`[AI Key Pool] Chiave ${key.slice(0, 8)}... (${statusCode}) in pausa globale per ${Math.round(cooldownMs / 1000)}s. Rotazione alla chiave successiva.`);
+            advanceGeminiKeyRoundRobin(key);
+        }
+
+        function markGeminiKeyModelRateLimited(key, model, statusCode = 429, errorText = '') {
+            if (!key) return;
+            if (statusCode === 401 || statusCode === 403) {
+                markGeminiKeyRateLimited(key, statusCode);
+                return;
+            }
+            let cooldownMs = 65000;
+            if (statusCode === 429) {
+                const isDailyQuota = /PerDay|daily|RPD|GenerateRequestsPerDay/i.test(String(errorText || ''));
+                cooldownMs = isDailyQuota ? 900000 : 65000;
+            } else if (statusCode === 503 || statusCode === 500 || statusCode === 502 || statusCode === 504) {
+                cooldownMs = 25000;
+            }
+            if (model) {
+                geminiModelKeyCooldowns[`${key}::${model}`] = Date.now() + cooldownMs;
+            }
+            console.warn(`[AI Key Pool] Chiave ${key.slice(0, 8)}... su ${model || 'modello'} (HTTP ${statusCode}) in pausa per ${Math.round(cooldownMs / 1000)}s.`);
+            advanceGeminiKeyRoundRobin(key);
         }
         let pendingAiMedia = null; // { file, previewUrl, base64, type: 'image', originalName }
 
@@ -22980,30 +23080,15 @@ function getCalisthenicsExpertResponse(query) {
             let streamSucceeded = false;
 
             try {
-                // 1. Costruzione coda chiavi API (prima eventuale chiave personalizzata, poi l'intero pool globale con failover)
+                // 1. Verifica disponibilità chiavi API (eventuale chiave personalizzata + pool globale completo da 15 progetti)
                 const userGeminiKeyRaw = localStorage.getItem("calisthenics_gemini_api_key");
                 const userCustomKey = (userGeminiKeyRaw && userGeminiKeyRaw.trim()) ? userGeminiKeyRaw.trim().replace(/^["']|["']$/g, '') : "";
-
-                const keyQueue = [];
-                if (userCustomKey) keyQueue.push(userCustomKey);
-                if (Array.isArray(GLOBAL_GEMINI_API_KEYS) && GLOBAL_GEMINI_API_KEYS.length > 0) {
-                    const nowTs = Date.now();
-                    for (let i = 0; i < GLOBAL_GEMINI_API_KEYS.length; i++) {
-                        const idx = (currentGeminiKeyIndex + i) % GLOBAL_GEMINI_API_KEYS.length;
-                        const k = GLOBAL_GEMINI_API_KEYS[idx];
-                        if (k && !keyQueue.includes(k) && nowTs >= (geminiKeyCooldowns[k] || 0)) {
-                            keyQueue.push(k);
-                        }
-                    }
-                    // Se tutte erano in cooldown, aggiungi comunque il pool come ultimo tentativo
-                    if (keyQueue.length === 0) {
-                        GLOBAL_GEMINI_API_KEYS.forEach(k => { if (k && !keyQueue.includes(k)) keyQueue.push(k); });
-                    }
-                }
+                const hasAnyGeminiKey = !!(userCustomKey || (Array.isArray(GLOBAL_GEMINI_API_KEYS) && GLOBAL_GEMINI_API_KEYS.length > 0));
 
                 // 2. Se online e almeno una chiave è disponibile, invia la richiesta a Google Gemini
+                //    PRIORITÀ CHAT: Flash Lite prima su tutte le chiavi sane (7.500 msg/giorno), poi fallback automatico su Flash solo se necessario!
                 const isBrowserOnline = (typeof navigator === 'undefined' || navigator.onLine !== false);
-                if (isBrowserOnline && keyQueue.length > 0) {
+                if (isBrowserOnline && hasAnyGeminiKey) {
                     const athleteProfile = (typeof buildAthleteProfileAiContext === 'function')
                         ? buildAthleteProfileAiContext()
                         : { profileText: "Dati profilo non disponibili." };
@@ -23054,140 +23139,97 @@ function getCalisthenicsExpertResponse(query) {
                         historyContents.push({ role: "user", parts: [{ text: query || "Ciao Coach" }] });
                     }
 
-                    // Modelli supportati su generativelanguage v1beta (inclusi alias stabili e modelli attivi della verifica video)
-                    const modelsToTry = [
-                        "gemini-2.5-flash",
-                        "gemini-2.5-flash-lite",
-                        "gemini-3.1-flash-lite",
-                        "gemini-flash-latest",
-                        "gemini-flash-lite-latest",
-                        "gemini-3.5-flash",
-                        "gemini-3.5-flash-lite",
-                        "gemini-3.6-flash"
-                    ];
-
                     const requestPayload = JSON.stringify({
                         systemInstruction: { parts: [{ text: systemPrompt }] },
                         contents: historyContents,
                         generationConfig: { temperature: 0.7, maxOutputTokens: 8192 }
                     });
 
-                    const maxKeysToTry = Math.min(keyQueue.length, 6);
-                    for (let kIdx = 0; kIdx < maxKeysToTry && !streamSucceeded; kIdx++) {
-                        let apiKeyToUse = keyQueue[kIdx];
-                        if (!apiKeyToUse) continue;
-                        let keyFailedGlobally = false;
+                    const chatStartedAt = Date.now();
+                    const chatMaxTotalMs = 35000;
 
-                        for (const m of modelsToTry) {
-                            if (streamSucceeded || keyFailedGlobally) break;
-                            try {
-                                const controller = new AbortController();
-                                const timeoutId = setTimeout(() => controller.abort(), 22000);
-                                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKeyToUse)}`, {
-                                    method: "POST",
-                                    headers: { "Content-Type": "application/json" },
-                                    signal: controller.signal,
-                                    body: requestPayload
-                                });
-                                clearTimeout(timeoutId);
+                    const tryChatWithKeyAndModel = async (apiKeyToUse, m, reqTimeoutMs) => {
+                        try {
+                            const controller = new AbortController();
+                            const timeoutId = setTimeout(() => controller.abort(), reqTimeoutMs);
+                            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKeyToUse)}`, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                signal: controller.signal,
+                                body: requestPayload
+                            });
+                            clearTimeout(timeoutId);
 
-                                if (res.ok && res.body && typeof res.body.getReader === "function") {
-                                    document.querySelectorAll("#ai-typing-indicator").forEach(el => el.remove());
+                            if (res.ok && res.body && typeof res.body.getReader === "function") {
+                                document.querySelectorAll("#ai-typing-indicator").forEach(el => el.remove());
 
-                                    const aiMsgId = "msg_ai_" + Date.now();
-                                    const aiMsgObj = {
-                                        id: aiMsgId,
-                                        sender: "ai",
-                                        text: "",
-                                        isOfflineBot: false,
-                                        timestamp: Date.now()
-                                    };
-                                    aiChatMessages.push(aiMsgObj);
+                                const aiMsgId = "msg_ai_" + Date.now();
+                                const aiMsgObj = {
+                                    id: aiMsgId,
+                                    sender: "ai",
+                                    text: "",
+                                    isOfflineBot: false,
+                                    timestamp: Date.now()
+                                };
+                                aiChatMessages.push(aiMsgObj);
 
-                                    aiThinkingState.isThinking = false;
-                                    aiThinkingState.isStreaming = true;
-                                    aiThinkingState.activeAiMsgId = aiMsgId;
-                                    aiThinkingState.accumulatedText = "";
+                                aiThinkingState.isThinking = false;
+                                aiThinkingState.isStreaming = true;
+                                aiThinkingState.activeAiMsgId = aiMsgId;
+                                aiThinkingState.accumulatedText = "";
 
-                                    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                                    const msgDom = document.createElement("div");
-                                    msgDom.className = "ai-chat-msg-wrapper ai";
-                                    msgDom.id = "ai-msg-" + aiMsgId;
-                                    msgDom.innerHTML = `
-                                        <div class="ai-chat-meta">
-                                            <span class="ai-chat-meta-badge-ai">🤖 Coach AI Calisthenics</span>
-                                            <span class="ai-chat-time">${timeStr}</span>
-                                            <button type="button" class="ai-msg-delete-btn" onclick="deleteAiChatMessage('${aiMsgId}')" title="Elimina questa risposta" aria-label="Elimina messaggio">
-                                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                            </button>
-                                        </div>
-                                        <div class="ai-bubble-ai">
-                                            <span class="ai-stream-cursor" style="display:inline-block; width:6px; height:14px; background:#38bdf8; margin-left:3px; vertical-align:baseline; animation:aiCursorBlink 0.8s infinite; border-radius:2px;"></span>
-                                        </div>
-                                    `;
-                                    const threadEl = document.getElementById("ai-chat-thread");
-                                    const promptsEl = document.getElementById("ai-suggested-prompts");
-                                    if (threadEl) {
-                                        if (promptsEl) {
-                                            threadEl.insertBefore(msgDom, promptsEl);
-                                        } else {
-                                            threadEl.appendChild(msgDom);
-                                        }
+                                const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                                const msgDom = document.createElement("div");
+                                msgDom.className = "ai-chat-msg-wrapper ai";
+                                msgDom.id = "ai-msg-" + aiMsgId;
+                                msgDom.innerHTML = `
+                                    <div class="ai-chat-meta">
+                                        <span class="ai-chat-meta-badge-ai">🤖 Coach AI Calisthenics</span>
+                                        <span class="ai-chat-time">${timeStr}</span>
+                                        <button type="button" class="ai-msg-delete-btn" onclick="deleteAiChatMessage('${aiMsgId}')" title="Elimina questa risposta" aria-label="Elimina messaggio">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                        </button>
+                                    </div>
+                                    <div class="ai-bubble-ai">
+                                        <span class="ai-stream-cursor" style="display:inline-block; width:6px; height:14px; background:#38bdf8; margin-left:3px; vertical-align:baseline; animation:aiCursorBlink 0.8s infinite; border-radius:2px;"></span>
+                                    </div>
+                                `;
+                                const threadEl = document.getElementById("ai-chat-thread");
+                                const promptsEl = document.getElementById("ai-suggested-prompts");
+                                if (threadEl) {
+                                    if (promptsEl) {
+                                        threadEl.insertBefore(msgDom, promptsEl);
+                                    } else {
+                                        threadEl.appendChild(msgDom);
                                     }
+                                }
 
-                                    const reader = res.body.getReader();
-                                    const decoder = new TextDecoder("utf-8");
-                                    let buffer = "";
-                                    let accumulatedText = "";
-                                    let streamDone = false;
+                                const reader = res.body.getReader();
+                                const decoder = new TextDecoder("utf-8");
+                                let buffer = "";
+                                let accumulatedText = "";
+                                let streamDone = false;
 
-                                    while (!streamDone) {
-                                        const { done, value } = await reader.read();
-                                        if (done) {
+                                while (!streamDone) {
+                                    const { done, value } = await reader.read();
+                                    if (done) {
+                                        streamDone = true;
+                                        break;
+                                    }
+                                    buffer += decoder.decode(value, { stream: true });
+                                    const lines = buffer.split("\n");
+                                    buffer = lines.pop();
+
+                                    for (const line of lines) {
+                                        const trimmed = line.trim();
+                                        if (!trimmed || !trimmed.startsWith("data:")) continue;
+                                        const jsonStr = trimmed.replace(/^data:\s*/, "");
+                                        if (jsonStr === "[DONE]") {
                                             streamDone = true;
                                             break;
                                         }
-                                        buffer += decoder.decode(value, { stream: true });
-                                        const lines = buffer.split("\n");
-                                        buffer = lines.pop();
-
-                                        for (const line of lines) {
-                                            const trimmed = line.trim();
-                                            if (!trimmed || !trimmed.startsWith("data:")) continue;
-                                            const jsonStr = trimmed.replace(/^data:\s*/, "");
-                                            if (jsonStr === "[DONE]") {
-                                                streamDone = true;
-                                                break;
-                                            }
-                                            try {
-                                                const parsed = JSON.parse(jsonStr);
-                                                const candidate = parsed.candidates?.[0];
-                                                if (candidate && candidate.content && Array.isArray(candidate.content.parts)) {
-                                                    const chunkText = candidate.content.parts
-                                                        .filter(p => p.text && !p.thought)
-                                                        .map(p => p.text)
-                                                        .join("");
-                                                    if (chunkText) {
-                                                        accumulatedText += chunkText;
-                                                        aiMsgObj.text = accumulatedText;
-                                                        aiThinkingState.accumulatedText = accumulatedText;
-
-                                                        const liveMsgEl = document.getElementById("ai-msg-" + aiMsgId);
-                                                        if (liveMsgEl) {
-                                                            const liveBubble = liveMsgEl.querySelector(".ai-bubble-ai");
-                                                            if (liveBubble) {
-                                                                liveBubble.innerHTML = formatAiMessageText(accumulatedText) + '<span class="ai-stream-cursor" style="display:inline-block; width:6px; height:14px; background:#38bdf8; margin-left:3px; vertical-align:baseline; animation:aiCursorBlink 0.8s infinite; border-radius:2px;"></span>';
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            } catch(e) {}
-                                        }
-                                    }
-
-                                    if (buffer && buffer.trim().startsWith("data:")) {
                                         try {
-                                            const parsed = JSON.parse(buffer.trim().replace(/^data:\s*/, ""));
+                                            const parsed = JSON.parse(jsonStr);
                                             const candidate = parsed.candidates?.[0];
                                             if (candidate && candidate.content && Array.isArray(candidate.content.parts)) {
                                                 const chunkText = candidate.content.parts
@@ -23197,78 +23239,183 @@ function getCalisthenicsExpertResponse(query) {
                                                 if (chunkText) {
                                                     accumulatedText += chunkText;
                                                     aiMsgObj.text = accumulatedText;
+                                                    aiThinkingState.accumulatedText = accumulatedText;
+
+                                                    const liveMsgEl = document.getElementById("ai-msg-" + aiMsgId);
+                                                    if (liveMsgEl) {
+                                                        const liveBubble = liveMsgEl.querySelector(".ai-bubble-ai");
+                                                        if (liveBubble) {
+                                                            liveBubble.innerHTML = formatAiMessageText(accumulatedText) + '<span class="ai-stream-cursor" style="display:inline-block; width:6px; height:14px; background:#38bdf8; margin-left:3px; vertical-align:baseline; animation:aiCursorBlink 0.8s infinite; border-radius:2px;"></span>';
+                                                        }
+                                                    }
                                                 }
                                             }
                                         } catch(e) {}
                                     }
-
-                                    aiThinkingState.isThinking = false;
-                                    aiThinkingState.isStreaming = false;
-                                    aiThinkingState.activeAiMsgId = null;
-
-                                    const finalMsgEl = document.getElementById("ai-msg-" + aiMsgId);
-                                    if (finalMsgEl) {
-                                        const finalBubble = finalMsgEl.querySelector(".ai-bubble-ai");
-                                        if (finalBubble) {
-                                            finalBubble.innerHTML = formatAiMessageText(accumulatedText);
-                                        }
-                                    }
-
-                                    if (accumulatedText) {
-                                        streamSucceeded = true;
-                                        aiResponse = accumulatedText;
-                                        saveAiChatHistory();
-                                        break;
-                                    } else {
-                                        if (finalMsgEl && finalMsgEl.parentNode) finalMsgEl.remove();
-                                        const remIdx = aiChatMessages.findIndex(msg => msg.id === aiMsgId);
-                                        if (remIdx !== -1) aiChatMessages.splice(remIdx, 1);
-                                    }
-                                } else if (res.status === 429 || res.status === 403 || res.status === 401) {
-                                    console.warn(`[Coach Ares AI] Chiave ${apiKeyToUse.slice(0, 8)}... limitata/non autorizzata (HTTP ${res.status}), rotazione chiave.`);
-                                    if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(apiKeyToUse);
-                                    keyFailedGlobally = true;
-                                    break;
-                                } else if (res.status === 503) {
-                                    console.warn(`Gemini [${m}] temporaneamente occupato (HTTP 503), provo modello successivo...`);
-                                    continue;
-                                } else {
-                                    // Se SSE streaming fallisce su un modello/browser, prova chiamata standard :generateContent
-                                    if (res.status !== 404) {
-                                        try {
-                                            const ctrl2 = new AbortController();
-                                            const tid2 = setTimeout(() => ctrl2.abort(), 18000);
-                                            const res2 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKeyToUse)}`, {
-                                                method: "POST",
-                                                headers: { "Content-Type": "application/json" },
-                                                signal: ctrl2.signal,
-                                                body: requestPayload
-                                            });
-                                            clearTimeout(tid2);
-                                            if (res2.ok) {
-                                                const jData = await res2.json();
-                                                const cand = jData.candidates?.[0];
-                                                const txt = (cand && cand.content && Array.isArray(cand.content.parts))
-                                                    ? cand.content.parts.filter(p => p.text && !p.thought).map(p => p.text).join("").trim()
-                                                    : "";
-                                                if (txt) {
-                                                    await streamOnlineAiText(txt, userMsgId);
-                                                    streamSucceeded = true;
-                                                    aiResponse = txt;
-                                                    break;
-                                                }
-                                            } else if (res2.status === 429 || res2.status === 403 || res2.status === 401) {
-                                                if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(apiKeyToUse);
-                                                keyFailedGlobally = true;
-                                                break;
-                                            }
-                                        } catch(e2) {}
-                                    }
-                                    console.warn(`Gemini API error [${m} - HTTP ${res.status}]`);
-                                    continue;
                                 }
-                            } catch(err) {
-                                console.warn('Tentativo Gemini fallito su ' + m + ':', err);
+
+                                if (buffer && buffer.trim().startsWith("data:")) {
+                                    try {
+                                        const parsed = JSON.parse(buffer.trim().replace(/^data:\s*/, ""));
+                                        const candidate = parsed.candidates?.[0];
+                                        if (candidate && candidate.content && Array.isArray(candidate.content.parts)) {
+                                            const chunkText = candidate.content.parts
+                                                .filter(p => p.text && !p.thought)
+                                                .map(p => p.text)
+                                                .join("");
+                                            if (chunkText) {
+                                                accumulatedText += chunkText;
+                                                aiMsgObj.text = accumulatedText;
+                                            }
+                                        }
+                                    } catch(e) {}
+                                }
+
+                                aiThinkingState.isThinking = false;
+                                aiThinkingState.isStreaming = false;
+                                aiThinkingState.activeAiMsgId = null;
+
+                                const finalMsgEl = document.getElementById("ai-msg-" + aiMsgId);
+                                if (finalMsgEl) {
+                                    const finalBubble = finalMsgEl.querySelector(".ai-bubble-ai");
+                                    if (finalBubble) {
+                                        finalBubble.innerHTML = formatAiMessageText(accumulatedText);
+                                    }
+                                }
+
+                                if (accumulatedText) {
+                                    streamSucceeded = true;
+                                    aiResponse = accumulatedText;
+                                    saveAiChatHistory();
+                                    advanceGeminiKeyRoundRobin(apiKeyToUse);
+                                    return 'ok';
+                                } else {
+                                    if (finalMsgEl && finalMsgEl.parentNode) finalMsgEl.remove();
+                                    const remIdx = aiChatMessages.findIndex(msg => msg.id === aiMsgId);
+                                    if (remIdx !== -1) aiChatMessages.splice(remIdx, 1);
+                                    return 'empty';
+                                }
+                            } else if (res.status === 401 || res.status === 403) {
+                                console.warn(`[Coach Ares AI] Chiave ${apiKeyToUse.slice(0, 8)}... non autorizzata (HTTP ${res.status}), rotazione chiave.`);
+                                markGeminiKeyRateLimited(apiKeyToUse, res.status);
+                                return 'auth_error';
+                            } else if (res.status === 429) {
+                                const errBody = await res.text().catch(() => '');
+                                console.warn(`[Coach Ares AI] Quota 429 su ${m} (chiave ${apiKeyToUse.slice(0, 8)}...), passo alla chiave/modello successivo.`);
+                                markGeminiKeyModelRateLimited(apiKeyToUse, m, 429, errBody);
+                                return 'rate_limited';
+                            } else if (res.status === 503 || res.status === 500 || res.status === 502 || res.status === 504) {
+                                console.warn(`[Coach Ares AI] Modello ${m} temporaneamente occupato (HTTP ${res.status}), provo chiave/modello successivo...`);
+                                markGeminiKeyModelRateLimited(apiKeyToUse, m, res.status);
+                                return 'overloaded';
+                            } else if (res.status === 404) {
+                                sessionDeadGeminiModels.add(m);
+                                console.warn(`[Coach Ares AI] Modello ${m} non disponibile (HTTP 404), saltato per la sessione.`);
+                                return 'model_404';
+                            } else {
+                                // Se SSE streaming fallisce su un modello/browser, prova chiamata standard :generateContent
+                                try {
+                                    const ctrl2 = new AbortController();
+                                    const tid2 = setTimeout(() => ctrl2.abort(), Math.min(reqTimeoutMs, 16000));
+                                    const res2 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKeyToUse)}`, {
+                                        method: "POST",
+                                        headers: { "Content-Type": "application/json" },
+                                        signal: ctrl2.signal,
+                                        body: requestPayload
+                                    });
+                                    clearTimeout(tid2);
+                                    if (res2.ok) {
+                                        const jData = await res2.json();
+                                        const cand = jData.candidates?.[0];
+                                        const txt = (cand && cand.content && Array.isArray(cand.content.parts))
+                                            ? cand.content.parts.filter(p => p.text && !p.thought).map(p => p.text).join("").trim()
+                                            : "";
+                                        if (txt) {
+                                            await streamOnlineAiText(txt, userMsgId);
+                                            streamSucceeded = true;
+                                            aiResponse = txt;
+                                            advanceGeminiKeyRoundRobin(apiKeyToUse);
+                                            return 'ok';
+                                        }
+                                    } else if (res2.status === 401 || res2.status === 403) {
+                                        markGeminiKeyRateLimited(apiKeyToUse, res2.status);
+                                        return 'auth_error';
+                                    } else if (res2.status === 429) {
+                                        const errBody2 = await res2.text().catch(() => '');
+                                        markGeminiKeyModelRateLimited(apiKeyToUse, m, 429, errBody2);
+                                        return 'rate_limited';
+                                    } else if (res2.status === 503 || res2.status === 500 || res2.status === 502 || res2.status === 504) {
+                                        markGeminiKeyModelRateLimited(apiKeyToUse, m, res2.status);
+                                        return 'overloaded';
+                                    } else if (res2.status === 404) {
+                                        sessionDeadGeminiModels.add(m);
+                                        return 'model_404';
+                                    }
+                                } catch(e2) {}
+                                console.warn(`Gemini API error [${m} - HTTP ${res.status}]`);
+                                return 'error';
+                            }
+                        } catch(err) {
+                            console.warn('Tentativo Gemini fallito su ' + m + ':', err);
+                            return 'network_error';
+                        }
+                    };
+
+                    const attemptedChatPairs = new Set();
+
+                    const runChatModelTier = async (modelsList, reserveMsForNextTier = 0) => {
+                        const activeModels = modelsList.filter(m => !sessionDeadGeminiModels.has(m));
+                        for (const m of activeModels) {
+                            if (streamSucceeded) break;
+                            const remainingMs = chatMaxTotalMs - (Date.now() - chatStartedAt);
+                            if (remainingMs <= reserveMsForNextTier + 2500) break;
+
+                            const { healthyKeys } = getOrderedGeminiKeysForModel(m, userCustomKey);
+                            let consecutiveTransient = 0;
+                            for (const apiKeyToUse of healthyKeys) {
+                                if (streamSucceeded) break;
+                                const remNow = chatMaxTotalMs - (Date.now() - chatStartedAt);
+                                if (remNow <= reserveMsForNextTier + 2000) break;
+
+                                const pairKey = `${apiKeyToUse}::${m}`;
+                                if (attemptedChatPairs.has(pairKey)) continue;
+                                attemptedChatPairs.add(pairKey);
+
+                                const reqTimeoutMs = Math.min(20000, Math.max(4000, remNow - reserveMsForNextTier));
+                                const outcome = await tryChatWithKeyAndModel(apiKeyToUse, m, reqTimeoutMs);
+                                if (outcome === 'ok' || outcome === 'model_404') break;
+                                if (outcome === 'overloaded' || outcome === 'network_error' || outcome === 'error' || outcome === 'empty') {
+                                    consecutiveTransient++;
+                                    if (consecutiveTransient >= 2) break;
+                                } else {
+                                    consecutiveTransient = 0;
+                                }
+                            }
+                        }
+                    };
+
+                    // FASE 1 (PRIORITÀ CHAT): Flash Lite su tutte le chiavi sane (riserva 12s per eventuale fallback Flash)
+                    await runChatModelTier(GEMINI_CHAT_PRIMARY_MODELS, 12000);
+
+                    // FASE 2 (FALLBACK AUTOMATICO): Flash solo se tutti i modelli Flash Lite risultano saturi o non raggiungibili
+                    if (!streamSucceeded) {
+                        await runChatModelTier(GEMINI_CHAT_FALLBACK_MODELS, 0);
+                    }
+
+                    // FASE 3 (ULTIMO TENTATIVO): se tutte le coppie erano già in cooldown da messaggi precedenti ma resta budget temporale, riprova fino a 2 chiavi con cooldown più prossimo
+                    if (!streamSucceeded && (chatMaxTotalMs - (Date.now() - chatStartedAt)) >= 5000) {
+                        const rescueModels = ["gemini-2.5-flash-lite", "gemini-2.5-flash"].filter(m => !sessionDeadGeminiModels.has(m));
+                        for (const m of rescueModels) {
+                            if (streamSucceeded) break;
+                            const { cooledKeys } = getOrderedGeminiKeysForModel(m, userCustomKey);
+                            const rescueBatch = cooledKeys.filter(k => !attemptedChatPairs.has(`${k}::${m}`)).slice(0, 2);
+                            for (const apiKeyToUse of rescueBatch) {
+                                if (streamSucceeded) break;
+                                const remNow = chatMaxTotalMs - (Date.now() - chatStartedAt);
+                                if (remNow < 3000) break;
+                                attemptedChatPairs.add(`${apiKeyToUse}::${m}`);
+                                const outcome = await tryChatWithKeyAndModel(apiKeyToUse, m, Math.min(12000, remNow));
+                                if (outcome === 'ok' || outcome === 'model_404') break;
                             }
                         }
                     }
@@ -39640,7 +39787,7 @@ function getCalisthenicsExpertResponse(query) {
         // MOTORE VELOCE VERIFICA AI (CACHE MODELLI, KEYFRAME ADATTIVI, UPLOAD ASINCRONO)
         // ==========================================
         const AI_VERIFY_FAST_INLINE_VIDEO_BYTES = 9 * 1024 * 1024; // 9 MB max inline -> analisi video integrale a 5 FPS
-        const sessionDeadGeminiModels = new Set();
+        // sessionDeadGeminiModels è condiviso a livello globale nel pool chiavi AI (sezione Chat/Video Gemini)
 
         function extractFastAiKeyframes(videoFile, opts = {}) {
             const maxFramesCap = opts.maxFrames || 38;
@@ -39826,27 +39973,33 @@ function getCalisthenicsExpertResponse(query) {
                 return null;
             }
 
-            const baseModels = [
-                "gemini-2.5-flash",
-                "gemini-2.5-flash-lite",
-                "gemini-2.0-flash",
-                "gemini-flash-latest",
-                "gemini-flash-lite-latest"
-            ];
+            // Priorità VIDEO (Skill, Duelli & Sfide):
+            // - Tier 1 (Primario): modelli Flash su tutte le 15 chiavi sane (massima precisione biomeccanica, 20 RPD x 15 = 300/giorno)
+            // - Tier 2 (Riserva automatica): modelli Flash Lite se Flash è esaurito/non disponibile (500 RPD x 15 = +7.500/giorno)
+            const primaryModels = (typeof GEMINI_VIDEO_PRIMARY_MODELS !== 'undefined' && Array.isArray(GEMINI_VIDEO_PRIMARY_MODELS) && GEMINI_VIDEO_PRIMARY_MODELS.length > 0)
+                ? GEMINI_VIDEO_PRIMARY_MODELS
+                : ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash", "gemini-3.6-flash"];
+            const fallbackModels = (typeof GEMINI_VIDEO_FALLBACK_MODELS !== 'undefined' && Array.isArray(GEMINI_VIDEO_FALLBACK_MODELS) && GEMINI_VIDEO_FALLBACK_MODELS.length > 0)
+                ? GEMINI_VIDEO_FALLBACK_MODELS
+                : ["gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+
+            let userCustomKey = "";
+            try {
+                const rawCustom = (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function')
+                    ? localStorage.getItem("calisthenics_gemini_api_key")
+                    : "";
+                if (rawCustom && rawCustom.trim()) {
+                    userCustomKey = rawCustom.trim().replace(/^["']|["']$/g, '');
+                }
+            } catch (e) {}
+
+            const hasAnyPoolKey = (typeof GLOBAL_GEMINI_API_KEYS !== 'undefined' && Array.isArray(GLOBAL_GEMINI_API_KEYS) && GLOBAL_GEMINI_API_KEYS.length > 0);
+            if (!userCustomKey && !hasAnyPoolKey && !fallbackApiKey) return null;
 
             let activeParts = geminiParts;
             let inlineVideoMode = !!isInlineVideo;
             let usedFallbackFrames = false;
             const startedAt = Date.now();
-
-            const poolLen = (typeof GLOBAL_GEMINI_API_KEYS !== 'undefined' && Array.isArray(GLOBAL_GEMINI_API_KEYS) && GLOBAL_GEMINI_API_KEYS.length > 0)
-                ? GLOBAL_GEMINI_API_KEYS.length
-                : 1;
-            // Esplora tutte le chiavi sane del pool (fino a 12) invece di fermarsi dopo 4
-            const maxKeyRotations = Math.max(1, Math.min(12, poolLen));
-            let currentActiveKey = (typeof getNextHealthyGeminiApiKey === 'function') ? getNextHealthyGeminiApiKey() : fallbackApiKey;
-            if (!currentActiveKey) currentActiveKey = fallbackApiKey;
-            if (!currentActiveKey) return null;
 
             const buildRequestBodies = (parts) => ({
                 think256: JSON.stringify({
@@ -39933,157 +40086,228 @@ function getCalisthenicsExpertResponse(query) {
                 return false;
             };
 
+            const getKeysForVideoModel = (m) => {
+                if (typeof getOrderedGeminiKeysForModel === 'function') {
+                    return getOrderedGeminiKeysForModel(m, userCustomKey, fallbackApiKey);
+                }
+                const list = [userCustomKey, fallbackApiKey].filter(Boolean);
+                return { healthyKeys: list, cooledKeys: [], allKeys: list };
+            };
+
             let bodies = buildRequestBodies(activeParts);
             const triedKeys = new Set();
+            const attemptedPairs = new Set();
             let lastStatusSeen = 0;
 
-            for (let keyAttempt = 0; keyAttempt < maxKeyRotations; keyAttempt++) {
-                if (!currentActiveKey || (Date.now() - startedAt) >= maxTotalMs) break;
-                if (triedKeys.has(currentActiveKey)) {
-                    // Cerca un'altra chiave non ancora provata in questa verifica
-                    let foundAlt = null;
-                    if (typeof GLOBAL_GEMINI_API_KEYS !== 'undefined' && Array.isArray(GLOBAL_GEMINI_API_KEYS)) {
-                        for (let kIdx = 0; kIdx < GLOBAL_GEMINI_API_KEYS.length; kIdx++) {
-                            const cand = GLOBAL_GEMINI_API_KEYS[kIdx];
-                            if (cand && !triedKeys.has(cand)) { foundAlt = cand; break; }
-                        }
-                    }
-                    if (!foundAlt) break;
-                    currentActiveKey = foundAlt;
-                }
-                triedKeys.add(currentActiveKey);
+            const attemptModelOnKey = async (m, key, reqTimeoutMs, tierLabel) => {
+                const is25Flash = m === 'gemini-2.5-flash';
+                const is25Lite = m === 'gemini-2.5-flash-lite';
+                const reqBody = is25Flash ? bodies.think256 : (is25Lite ? bodies.think0 : bodies.plain);
 
-                let keyNeedsRotation = false;
-                let keyHardAuthError = false;
-                let hadRateLimitOrOverload = false;
-                let switchedToFallbackThisRound = false;
-                const candidateModels = baseModels.filter(m => !sessionDeadGeminiModels.has(m));
-                const modelsToRun = candidateModels.length > 0 ? candidateModels : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
-
-                for (const m of modelsToRun) {
-                    const remainingMs = maxTotalMs - (Date.now() - startedAt);
-                    if (remainingMs < 3500) break;
-
-                    const reqTimeoutMs = Math.min(remainingMs, inlineVideoMode ? 26000 : 18000);
-                    const is25Flash = m === 'gemini-2.5-flash';
-                    const is25Lite = m === 'gemini-2.5-flash-lite';
-                    let reqBody = is25Flash ? bodies.think256 : (is25Lite ? bodies.think0 : bodies.plain);
-
-                    const executeFetch = async (bodyStr, timeoutMs) => {
-                        const controller = new AbortController();
-                        const timer = setTimeout(() => controller.abort(), timeoutMs);
-                        try {
-                            return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(currentActiveKey)}`, {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                signal: controller.signal,
-                                body: bodyStr
-                            });
-                        } finally {
-                            clearTimeout(timer);
-                        }
-                    };
-
+                const executeFetch = async (bodyStr, timeoutMs) => {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), timeoutMs);
                     try {
-                        let resp = await executeFetch(reqBody, reqTimeoutMs);
-                        lastStatusSeen = resp.status;
+                        return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            signal: controller.signal,
+                            body: bodyStr
+                        });
+                    } finally {
+                        clearTimeout(timer);
+                    }
+                };
 
-                        // Se thinkingConfig non fosse accettato da una variante del modello, riprova subito senza thinkingConfig
-                        if (resp.status === 400 && reqBody !== bodies.plain) {
-                            const errPreview = await resp.text().catch(() => '');
-                            if (/thinking/i.test(errPreview)) {
-                                resp = await executeFetch(bodies.plain, Math.min(reqTimeoutMs, 16000));
-                                lastStatusSeen = resp.status;
-                            } else if (await trySwitchToFallbackFrames()) {
-                                switchedToFallbackThisRound = true;
-                                break;
-                            }
-                        }
+                try {
+                    let resp = await executeFetch(reqBody, reqTimeoutMs);
+                    lastStatusSeen = resp.status;
 
-                        if (resp.ok) {
-                            const data = await resp.json();
-                            const partsArr = data?.candidates?.[0]?.content?.parts || [];
-                            const textPart = partsArr.find(p => p.text && !p.thought) || partsArr[partsArr.length - 1] || partsArr[0];
-                            const rawText = (textPart && textPart.text) || '';
-                            const parsed = parseVerificationPayload(rawText);
-                            if (parsed) {
-                                return { parsed, rawText, model: m };
-                            }
-                            console.warn(`[AI Verify] JSON non valido da ${m}, passo al modello successivo.`);
-                        } else if (resp.status === 401 || resp.status === 403) {
-                            console.warn(`[AI Verify] Chiave non autorizzata (${resp.status}) ${currentActiveKey.slice(0, 8)}... su ${m}. Rotazione immediata.`);
-                            if (typeof markGeminiKeyRateLimited === 'function') {
-                                markGeminiKeyRateLimited(currentActiveKey, resp.status);
-                            }
-                            keyNeedsRotation = true;
-                            keyHardAuthError = true;
-                            break;
-                        } else if (resp.status === 429) {
-                            // Ogni modello Gemini ha quota RPM/RPD separata: prova prima gli altri modelli (es. flash-lite) su questa chiave!
-                            console.warn(`[AI Verify] Quota 429 su ${m} con chiave ${currentActiveKey.slice(0, 8)}..., provo il modello successivo.`);
-                            hadRateLimitOrOverload = true;
-                            // Se siamo su video inline pesante e abbiamo preso 429 per TPM, passare ai fotogrammi compatti spesso sblocca subito!
-                            if (inlineVideoMode && !usedFallbackFrames && m === 'gemini-2.5-flash-lite') {
-                                if (await trySwitchToFallbackFrames()) {
-                                    switchedToFallbackThisRound = true;
-                                    break;
-                                }
-                            }
-                        } else if (resp.status === 503 || resp.status === 500 || resp.status === 502 || resp.status === 504) {
-                            console.warn(`[AI Verify] Server Gemini temporaneamente sovraccarico (${resp.status}) su ${m}, provo il modello successivo.`);
-                            hadRateLimitOrOverload = true;
-                            if (inlineVideoMode && !usedFallbackFrames && m === 'gemini-2.5-flash-lite') {
-                                if (await trySwitchToFallbackFrames()) {
-                                    switchedToFallbackThisRound = true;
-                                    break;
-                                }
-                            }
-                        } else if (resp.status === 404) {
-                            sessionDeadGeminiModels.add(m);
-                            console.warn(`[AI Verify] Modello ${m} non disponibile (404), saltato per il resto della sessione.`);
-                        } else if (resp.status === 413 || resp.status === 400) {
-                            if (await trySwitchToFallbackFrames()) {
-                                switchedToFallbackThisRound = true;
-                                break;
-                            }
+                    // Se thinkingConfig non fosse accettato da una variante del modello, riprova subito senza thinkingConfig
+                    if (resp.status === 400) {
+                        const errPreview = await resp.text().catch(() => '');
+                        if (reqBody !== bodies.plain && /thinking/i.test(errPreview)) {
+                            resp = await executeFetch(bodies.plain, Math.min(reqTimeoutMs, 16000));
+                            lastStatusSeen = resp.status;
+                        } else if (/API_KEY_INVALID|API key not valid/i.test(errPreview)) {
+                            console.warn(`[AI Verify] Chiave non valida (400) ${key.slice(0, 8)}... su ${m}. Rotazione immediata.`);
+                            if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(key, 403);
+                            return { nextKey: true };
+                        } else if (await trySwitchToFallbackFrames()) {
+                            return { switchedFrames: true };
                         } else {
-                            console.warn(`[AI Verify] Modello ${m} status inatteso:`, resp.status);
+                            console.warn(`[AI Verify] Richiesta 400 su ${m}, passo al modello successivo.`);
+                            return { breakModel: true };
                         }
-                    } catch (errModel) {
-                        console.warn(`[AI Verify] Tentativo modello ${m} fallito:`, errModel && errModel.name ? errModel.name : errModel);
-                        hadRateLimitOrOverload = true;
-                        // Se l'upload video inline è andato in timeout o errore di rete, passa subito ai fotogrammi compatti (~700 KB)
+                    }
+
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        const partsArr = data?.candidates?.[0]?.content?.parts || [];
+                        const textPart = partsArr.find(p => p.text && !p.thought) || partsArr[partsArr.length - 1] || partsArr[0];
+                        const rawText = (textPart && textPart.text) || '';
+                        const parsed = parseVerificationPayload(rawText);
+                        if (parsed) {
+                            if (typeof advanceGeminiKeyRoundRobin === 'function') advanceGeminiKeyRoundRobin(key);
+                            return { ok: true, result: { parsed, rawText, model: m } };
+                        }
+                        console.warn(`[AI Verify] JSON non valido da ${m}, passo al modello successivo.`);
+                        return { breakModel: true };
+                    }
+
+                    if (resp.status === 401 || resp.status === 403) {
+                        console.warn(`[AI Verify] Chiave non autorizzata (${resp.status}) ${key.slice(0, 8)}... su ${m}. Rotazione immediata.`);
+                        if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(key, resp.status);
+                        return { nextKey: true };
+                    }
+
+                    if (resp.status === 429) {
+                        const errBody = await resp.text().catch(() => '');
+                        console.warn(`[AI Verify] Quota 429 (${tierLabel}) su ${m} con chiave ${key.slice(0, 8)}..., passo alla prossima chiave sana per ${m}.`);
+                        if (typeof markGeminiKeyModelRateLimited === 'function') {
+                            markGeminiKeyModelRateLimited(key, m, 429, errBody);
+                        } else if (typeof markGeminiKeyRateLimited === 'function') {
+                            markGeminiKeyRateLimited(key, 429);
+                        }
+                        // Se su video inline abbiamo sforato TPM/token limit (o su Tier 2 Flash Lite), i fotogrammi compatti sbloccano subito!
+                        const isTokenLimit429 = /TokensPerMinute|InputTokenCount|TPM|token.*limit/i.test(errBody);
+                        if (inlineVideoMode && !usedFallbackFrames && (isTokenLimit429 || (tierLabel === 'Tier2-FlashLite' && m === 'gemini-2.5-flash-lite'))) {
+                            if (await trySwitchToFallbackFrames()) {
+                                return { switchedFrames: true };
+                            }
+                        }
+                        return { nextKey: true };
+                    }
+
+                    if (resp.status === 503 || resp.status === 500 || resp.status === 502 || resp.status === 504) {
+                        console.warn(`[AI Verify] Server Gemini temporaneamente sovraccarico (${resp.status}) su ${m} con chiave ${key.slice(0, 8)}...`);
+                        if (typeof markGeminiKeyModelRateLimited === 'function') {
+                            markGeminiKeyModelRateLimited(key, m, resp.status);
+                        }
+                        if (inlineVideoMode && !usedFallbackFrames && tierLabel === 'Tier2-FlashLite' && m === 'gemini-2.5-flash-lite') {
+                            if (await trySwitchToFallbackFrames()) {
+                                return { switchedFrames: true };
+                            }
+                        }
+                        return { nextKey: true, isServerOrNetErr: true };
+                    }
+
+                    if (resp.status === 404) {
+                        sessionDeadGeminiModels.add(m);
+                        console.warn(`[AI Verify] Modello ${m} non disponibile (404), saltato per il resto della sessione.`);
+                        return { breakModel: true };
+                    }
+
+                    if (resp.status === 413) {
                         if (await trySwitchToFallbackFrames()) {
-                            switchedToFallbackThisRound = true;
-                            break;
+                            return { switchedFrames: true };
+                        }
+                        return { breakModel: true };
+                    }
+
+                    console.warn(`[AI Verify] Modello ${m} status inatteso:`, resp.status);
+                    return { breakModel: true };
+                } catch (errModel) {
+                    console.warn(`[AI Verify] Tentativo modello ${m} fallito:`, errModel && errModel.name ? errModel.name : errModel);
+                    // Se l'upload video inline è andato in timeout o errore di rete, passa subito ai fotogrammi compatti (~700 KB)
+                    if (await trySwitchToFallbackFrames()) {
+                        return { switchedFrames: true };
+                    }
+                    return { nextKey: true, isServerOrNetErr: true };
+                }
+            };
+
+            const runVideoModelTier = async (modelList, reserveForNextTierMs, tierLabel, firstModelBudgetMs = 0) => {
+                const modelsToRun = modelList.filter(m => !sessionDeadGeminiModels.has(m));
+                if (modelsToRun.length === 0) return { ok: false };
+
+                const tierDeadline = startedAt + maxTotalMs - reserveForNextTierMs;
+
+                for (let mIdx = 0; mIdx < modelsToRun.length; mIdx++) {
+                    const m = modelsToRun[mIdx];
+                    const now = Date.now();
+                    if ((maxTotalMs - (now - startedAt)) < 3500 || (tierDeadline - now) < 3500) break;
+
+                    const { healthyKeys } = getKeysForVideoModel(m);
+                    if (!healthyKeys || healthyKeys.length === 0) continue;
+
+                    const modelDeadline = (firstModelBudgetMs > 0 && mIdx === 0 && modelsToRun.length > 1)
+                        ? Math.min(tierDeadline, now + firstModelBudgetMs)
+                        : tierDeadline;
+
+                    let consecutiveTransientErrs = 0;
+
+                    for (const key of healthyKeys) {
+                        const loopNow = Date.now();
+                        const remTotal = maxTotalMs - (loopNow - startedAt);
+                        const remTier = tierDeadline - loopNow;
+                        if (remTotal < 3500 || remTier < 3500 || loopNow >= modelDeadline) break;
+
+                        const pairKey = `${key}::${m}`;
+                        if (attemptedPairs.has(pairKey)) continue;
+                        attemptedPairs.add(pairKey);
+                        triedKeys.add(key);
+
+                        const reqTimeoutMs = Math.min(remTotal, Math.max(6000, remTier), inlineVideoMode ? 24000 : 16000);
+                        const outcome = await attemptModelOnKey(m, key, reqTimeoutMs, tierLabel);
+                        if (outcome.ok || outcome.switchedFrames) return outcome;
+                        if (outcome.breakModel) break;
+
+                        if (outcome.isServerOrNetErr) {
+                            consecutiveTransientErrs++;
+                            if (consecutiveTransientErrs >= 2) break;
+                        } else {
+                            consecutiveTransientErrs = 0;
                         }
                     }
                 }
+                return { ok: false };
+            };
 
-                if (switchedToFallbackThisRound) {
-                    triedKeys.delete(currentActiveKey);
-                    keyAttempt--;
+            const tier2ReserveMs = fallbackModels.length > 0 ? Math.min(28000, Math.floor(maxTotalMs * 0.37)) : 0;
+            const primaryFirstModelBudgetMs = Math.min(25000, Math.floor((maxTotalMs - tier2ReserveMs) * 0.65));
+
+            // Fino a 2 passaggi: il 2° passaggio avviene SOLO se un video inline passa automaticamente ai fotogrammi compatti,
+            // così i modelli Flash hanno comunque la priorità anche sui fotogrammi compatti!
+            for (let pass = 0; pass < 2; pass++) {
+                // TIER 1: Priorità assoluta ai modelli Flash su tutte le 15 chiavi sane
+                const tier1 = await runVideoModelTier(primaryModels, tier2ReserveMs, 'Tier1-Flash', primaryFirstModelBudgetMs);
+                if (tier1.ok) return tier1.result;
+                if (tier1.switchedFrames) {
+                    attemptedPairs.clear();
                     continue;
                 }
 
-                // Se tutti i modelli su questa chiave hanno restituito 429/503/timeout, metti in pausa questa chiave e ruota alla prossima!
-                if (!keyHardAuthError && hadRateLimitOrOverload) {
-                    if (typeof markGeminiKeyRateLimited === 'function') {
-                        markGeminiKeyRateLimited(currentActiveKey, lastStatusSeen === 429 ? 429 : 503);
-                    }
-                    keyNeedsRotation = true;
-                }
-
-                if (keyNeedsRotation && typeof getNextHealthyGeminiApiKey === 'function') {
-                    if (!keyHardAuthError && (maxTotalMs - (Date.now() - startedAt)) > 6000) {
-                        await new Promise(r => setTimeout(r, 500));
-                    }
-                    currentActiveKey = getNextHealthyGeminiApiKey();
+                // TIER 2: Riserva automatica sui modelli Flash Lite su tutte le 15 chiavi sane
+                const tier2 = await runVideoModelTier(fallbackModels, 0, 'Tier2-FlashLite', 0);
+                if (tier2.ok) return tier2.result;
+                if (tier2.switchedFrames) {
+                    attemptedPairs.clear();
                     continue;
                 }
-
                 break;
             }
+
+            // FASE 3 (Salvataggio d'emergenza): se tutte le chiavi risultano già in cooldown da richieste precedenti,
+            // tenta fino a 2 chiavi con cooldown più prossimo alla scadenza (Flash -> Flash Lite)
+            const rescueModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite"].filter(m => !sessionDeadGeminiModels.has(m));
+            for (const m of rescueModels) {
+                const remTotal = maxTotalMs - (Date.now() - startedAt);
+                if (remTotal < 6000) break;
+                const { cooledKeys } = getKeysForVideoModel(m);
+                const rescueBatch = (cooledKeys || []).filter(k => !attemptedPairs.has(`${k}::${m}`)).slice(0, 2);
+                for (const key of rescueBatch) {
+                    const loopRem = maxTotalMs - (Date.now() - startedAt);
+                    if (loopRem < 5000) break;
+                    attemptedPairs.add(`${key}::${m}`);
+                    triedKeys.add(key);
+                    const reqTimeoutMs = Math.min(loopRem, inlineVideoMode ? 20000 : 14000);
+                    const outcome = await attemptModelOnKey(m, key, reqTimeoutMs, 'Rescue');
+                    if (outcome.ok) return outcome.result;
+                    if (outcome.breakModel) break;
+                }
+            }
+
             console.warn(`[AI Verify] Nessun modello ha risposto entro ${Math.round((Date.now() - startedAt) / 1000)}s (chiavi provate: ${triedKeys.size}, ultimo status: ${lastStatusSeen}).`);
             return null;
         }
