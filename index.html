@@ -7919,9 +7919,9 @@
             flex-direction: column;
             gap: 8px;
             margin-bottom: 12px;
-            max-height: 310px;
-            overflow-y: auto;
-            padding-right: 4px;
+            max-height: none;
+            overflow: visible;
+            padding-right: 0;
         }
         .lw-setup-item {
             display: grid;
@@ -10658,23 +10658,29 @@
             border: 1px solid var(--line-color);
             border-radius: 14px;
             overflow: hidden;
-            margin-bottom: 8px;
+            margin-bottom: 0;
+            flex-shrink: 0;
+            width: 100%;
+            box-sizing: border-box;
         }
         .lw-ex-accordion-card.expanded {
             border-color: var(--line-color-light);
         }
         .lw-ex-summary-row {
             width: 100%;
+            min-height: 62px;
+            height: auto;
             display: flex;
             align-items: center;
             gap: 11px;
-            padding: 12px 13px;
+            padding: 11px 13px;
             background: transparent;
             border: none;
             color: var(--text);
             text-align: left;
             cursor: pointer;
             box-sizing: border-box;
+            line-height: 1.25;
         }
         .lw-ex-summary-meta {
             flex: 1;
@@ -10819,6 +10825,601 @@
                 padding: 14px 0 6px 0;
                 z-index: 20;
             }
+        }
+
+        /* =========================================================================
+           PRECISION MOBILE POLISH — ALL 7 FIXES (TREE, FULLSCREEN, LIVE, ARENA,
+           LEADERBOARD, PROFILE, ATHLETE MODAL)
+           ========================================================================= */
+
+        /* 1 & 7B. ALBERO PERFETTAMENTE CENTRATO + ZERO DOPPIO SCORRIMENTO IN VISTA ALBERO */
+        html.tree-graph-locked:not(.tree-fullscreen-active),
+        body.tree-graph-locked:not(.tree-fullscreen-active) {
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+            margin: 0 !important;
+        }
+        body.tree-graph-locked:not(.tree-fullscreen-active) {
+            padding-top: max(10px, env(safe-area-inset-top, 10px)) !important;
+            padding-bottom: 0 !important;
+            padding-left: 12px !important;
+            padding-right: 12px !important;
+            box-sizing: border-box !important;
+        }
+        body.tree-graph-locked:not(.tree-fullscreen-active) #tab-view-tree.active {
+            flex: 1 1 0 !important;
+            height: 100% !important;
+            max-height: 100% !important;
+            min-height: 0 !important;
+            width: 100% !important;
+            max-width: 960px !important;
+            padding-top: 0 !important;
+            padding-bottom: calc(82px + max(14px, env(safe-area-inset-bottom, 14px))) !important;
+            overflow: hidden !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            box-sizing: border-box !important;
+        }
+        body.tree-graph-locked:not(.tree-fullscreen-active) #tree-compact-topbar,
+        body.tree-graph-locked:not(.tree-fullscreen-active) #tree-search-collapsible {
+            flex-shrink: 0 !important;
+        }
+        .tree-compact-topbar {
+            width: 100% !important;
+            max-width: 960px !important;
+            box-sizing: border-box !important;
+            padding: 0 !important;
+            gap: 6px !important;
+        }
+        .tree-rank-pill-btn {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            padding: 5px 8px 7px 7px !important;
+            box-sizing: border-box !important;
+        }
+        .tree-compact-actions {
+            flex: 0 1 auto !important;
+            min-width: 0 !important;
+            gap: 5px !important;
+        }
+        .tree-compact-select-box {
+            max-width: 108px !important;
+            min-width: 0 !important;
+            padding: 2px 5px !important;
+            height: 36px !important;
+            box-sizing: border-box !important;
+        }
+        .tree-compact-select-box .custom-select {
+            max-width: 96px !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            font-size: 0.74rem !important;
+        }
+        .tree-icon-action-btn {
+            width: 36px !important;
+            height: 36px !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+        }
+        .skill-tree-viewport-wrapper {
+            width: 100% !important;
+            max-width: 960px !important;
+            margin: 0 auto !important;
+            box-sizing: border-box !important;
+            border: 1px solid var(--line-color) !important;
+            border-radius: 16px !important;
+            overflow: hidden !important;
+            display: flex;
+            flex-direction: column;
+        }
+        .skill-tree-viewport {
+            width: 100% !important;
+            box-sizing: border-box !important;
+            border: none !important;
+            border-radius: 0 !important;
+        }
+        body.tree-graph-locked:not(.tree-fullscreen-active) .skill-tree-viewport-wrapper {
+            flex: 1 1 0 !important;
+            min-height: 0 !important;
+            height: auto !important;
+        }
+        body.tree-graph-locked:not(.tree-fullscreen-active) .skill-tree-viewport {
+            flex: 1 1 0 !important;
+            height: 100% !important;
+            min-height: 0 !important;
+        }
+
+        /* 2. ALBERO A SCHERMO INTERO (FIX SOVRAPPOSIZIONI E PILLOLA FILTRI ALLUNGATA) */
+        html.tree-fullscreen-active,
+        body.tree-fullscreen-active {
+            overflow: hidden !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        body.tree-fullscreen-active #tree-compact-topbar,
+        body.tree-fullscreen-active #tree-search-collapsible,
+        body.tree-fullscreen-active #tree-rank-sheet,
+        body.tree-fullscreen-active #tree-rank-sheet-backdrop {
+            display: none !important;
+        }
+        body.tree-fullscreen-active .skill-tree-viewport-wrapper.tree-fullscreen-mode,
+        .skill-tree-viewport-wrapper.tree-fullscreen-mode {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100dvw !important;
+            height: 100dvh !important;
+            max-width: none !important;
+            max-height: none !important;
+            border: none !important;
+            border-radius: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            z-index: 99999 !important;
+        }
+        body.tree-fullscreen-active .skill-tree-viewport-wrapper.tree-fullscreen-mode .skill-tree-viewport,
+        .skill-tree-viewport-wrapper.tree-fullscreen-mode .skill-tree-viewport {
+            width: 100dvw !important;
+            height: 100dvh !important;
+            min-height: 100dvh !important;
+            max-height: 100dvh !important;
+            border: none !important;
+            border-radius: 0 !important;
+        }
+        .tree-fullscreen-mode .tree-exit-fullscreen-btn {
+            top: max(14px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+            left: 0 !important;
+            right: 0 !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            width: fit-content !important;
+            transform: none !important;
+            padding: 8px 16px !important;
+            font-size: 0.82rem !important;
+            background: rgba(17, 17, 20, 0.94) !important;
+            border: 1px solid var(--line-color-light) !important;
+            color: var(--text) !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+            z-index: 10002 !important;
+        }
+        .tree-fullscreen-mode .tree-fullscreen-search-hud {
+            top: max(60px, calc(env(safe-area-inset-top, 0px) + 56px)) !important;
+            left: 50% !important;
+            right: auto !important;
+            transform: translateX(-50%) !important;
+            width: min(360px, calc(100vw - 24px)) !important;
+            background: rgba(17, 17, 20, 0.94) !important;
+            border: 1px solid var(--line-color-light) !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+            border-radius: 14px !important;
+            padding: 7px 12px !important;
+            z-index: 10001 !important;
+        }
+        .tree-fullscreen-mode .tree-legend-hud {
+            top: auto !important;
+            bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px)) !important;
+            left: 12px !important;
+            right: auto !important;
+            height: auto !important;
+            max-height: 52dvh !important;
+            overflow-y: auto !important;
+            max-width: calc(100vw - 76px) !important;
+            z-index: 10000 !important;
+        }
+        .tree-fullscreen-mode .tree-legend-hud.legend-mobile-collapsed {
+            height: auto !important;
+            width: auto !important;
+            max-width: fit-content !important;
+            overflow: visible !important;
+        }
+        .tree-fullscreen-mode .tree-zoom-hud {
+            top: auto !important;
+            bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px)) !important;
+            right: 12px !important;
+            z-index: 10000 !important;
+        }
+
+        /* 3. ALLENAMENTI LIVE — ZERO RIGHE TAGLIATE */
+        .lw-setup-list {
+            max-height: none !important;
+            overflow: visible !important;
+            padding-right: 0 !important;
+            gap: 8px !important;
+        }
+        .lw-ex-accordion-card {
+            flex-shrink: 0 !important;
+            overflow: visible !important;
+            margin-bottom: 0 !important;
+        }
+        .lw-ex-summary-row {
+            min-height: 62px !important;
+            height: auto !important;
+            padding: 11px 13px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 11px !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 14px !important;
+            font-weight: 600 !important;
+        }
+        .lw-ex-summary-meta {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 2px !important;
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            text-align: left !important;
+        }
+        .lw-ex-summary-name,
+        .lw-ex-summary-sub {
+            display: block !important;
+        }
+        .lw-ex-editor-drawer {
+            border-radius: 0 0 14px 14px !important;
+        }
+
+        /* 4. CLASSIFICA GLOBALE A TUTTA ALTEZZA */
+        #arena-subtab-leaderboard .arena-leaderboard-full-box {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            min-height: calc(100dvh - 180px) !important;
+        }
+        #arena-subtab-leaderboard .leaderboard-section {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+        }
+        #arena-subtab-leaderboard .leaderboard-list {
+            max-height: none !important;
+            overflow-y: visible !important;
+            padding-right: 0 !important;
+            gap: 8px !important;
+        }
+        #arena-subtab-leaderboard .leaderboard-item {
+            background: var(--surface-1) !important;
+            border: 1px solid var(--line-color) !important;
+            border-radius: 14px !important;
+            padding: 12px 14px !important;
+        }
+
+        /* 5. ARENA HUB — 3 GRANDI CARD VISIVE CON IMMAGINI + CLASSIFICA GLOBALE SOTTO */
+        .arena-challenge-hero-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        @media (min-width: 820px) {
+            .arena-challenge-hero-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+        .arena-challenge-hero-card {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+            padding: 0 !important;
+            border-radius: 18px !important;
+            background: var(--surface-1) !important;
+            border: 1px solid var(--line-color) !important;
+            color: var(--text) !important;
+            text-align: left !important;
+            white-space: normal !important;
+            overflow: hidden !important;
+            cursor: pointer !important;
+            box-sizing: border-box !important;
+            box-shadow: none !important;
+            transition: border-color 0.18s ease, transform 0.14s ease, background 0.18s ease !important;
+        }
+        .arena-challenge-hero-card:hover {
+            border-color: var(--line-color-light) !important;
+            background: var(--surface-2) !important;
+        }
+        .arena-challenge-hero-card:active {
+            transform: scale(0.99);
+        }
+        .arena-hero-banner {
+            position: relative;
+            display: block;
+            width: 100%;
+            height: 128px;
+            overflow: hidden;
+            background: #0c0c0f;
+            flex-shrink: 0;
+        }
+        .arena-hero-banner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 28%;
+            display: block;
+        }
+        .arena-hero-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(9, 9, 11, 0.12) 0%, rgba(9, 9, 11, 0.08) 52%, rgba(17, 17, 20, 0.92) 100%);
+            pointer-events: none;
+        }
+        body.theme-light .arena-hero-scrim {
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.04) 55%, rgba(255, 255, 255, 0.85) 100%);
+        }
+        .arena-hero-tag {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .arena-hero-tag.tag-duel {
+            background: rgba(245, 158, 11, 0.24);
+            border: 1px solid rgba(245, 158, 11, 0.52);
+            color: #fde68a;
+        }
+        .arena-hero-tag.tag-solo {
+            background: rgba(16, 185, 129, 0.24);
+            border: 1px solid rgba(16, 185, 129, 0.52);
+            color: #6ee7b7;
+        }
+        .arena-hero-tag.tag-standard {
+            background: rgba(56, 189, 248, 0.24);
+            border: 1px solid rgba(56, 189, 248, 0.52);
+            color: #bae6fd;
+        }
+        .arena-hero-badges-right {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .arena-hero-live-badge {
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 0.66rem;
+            font-weight: 800;
+            background: rgba(16, 185, 129, 0.92);
+            color: #06251c;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+        .arena-hero-live-badge.is-invite {
+            background: #ef4444;
+            color: #ffffff;
+        }
+        .arena-hero-body {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px 14px 13px 14px;
+            flex: 1;
+        }
+        .arena-hero-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .arena-hero-title {
+            font-family: var(--font-display);
+            font-size: 1.02rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+        .arena-hero-reward {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .arena-hero-reward.reward-duel {
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.34);
+            color: #fbbf24;
+        }
+        .arena-hero-reward.reward-solo {
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.34);
+            color: #34d399;
+        }
+        .arena-hero-reward.reward-standard {
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.34);
+            color: #38bdf8;
+        }
+        .arena-hero-desc {
+            font-size: 0.78rem;
+            line-height: 1.42;
+            color: var(--subtext);
+            font-weight: 500;
+        }
+        .arena-hero-foot {
+            margin-top: auto;
+            padding-top: 8px;
+            border-top: 1px solid var(--line-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .arena-hero-arrow {
+            font-size: 1.15rem;
+            color: var(--subtext);
+            line-height: 1;
+        }
+        .arena-leaderboard-hub-card {
+            margin-top: 4px !important;
+        }
+
+        /* 7A. MODALE PROFILO UTENTE — ZERO SCROLLBAR ESTERNA/LATERALE, SCORRONO SOLO LE SKILL */
+        .modal-box.modal-user-profile,
+        .modal-box:has(.user-profile-modal-root) {
+            display: flex !important;
+            flex-direction: column !important;
+            max-height: 88dvh !important;
+            height: auto !important;
+            overflow: hidden !important;
+            padding: 14px 15px !important;
+            box-sizing: border-box !important;
+            width: min(440px, calc(100vw - 24px)) !important;
+        }
+        .modal-box.modal-user-profile #modal-title,
+        .modal-box:has(.user-profile-modal-root) #modal-title {
+            flex-shrink: 0 !important;
+            margin: 0 0 10px 0 !important;
+            font-size: 1.02rem !important;
+            text-align: center !important;
+        }
+        .modal-box.modal-user-profile #modal-body-content,
+        .modal-box:has(.user-profile-modal-root) #modal-body-content {
+            display: flex !important;
+            flex-direction: column !important;
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+            width: 100% !important;
+        }
+        .modal-box.modal-user-profile .modal-actions,
+        .modal-box:has(.user-profile-modal-root) .modal-actions {
+            flex-shrink: 0 !important;
+            margin-top: 10px !important;
+        }
+        .user-profile-modal-root {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            overflow: hidden;
+        }
+        .user-profile-top-fixed {
+            flex-shrink: 0;
+            width: 100%;
+            overflow: hidden;
+        }
+        .user-profile-header-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-color);
+            border-radius: 14px;
+            box-sizing: border-box;
+        }
+        .user-profile-duel-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-color);
+            border-radius: 12px;
+        }
+        .user-profile-duel-cell {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+        }
+        .user-profile-duel-cell strong {
+            font-size: 1.02rem;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+        .user-profile-duel-cell span {
+            font-size: 0.68rem;
+            color: var(--subtext);
+            font-weight: 600;
+        }
+        .user-profile-duel-sep {
+            width: 1px;
+            height: 22px;
+            background: var(--line-color);
+        }
+        .user-profile-bmi-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 4px 10px;
+            margin-top: 8px;
+            padding: 7px 11px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-color);
+            border-radius: 11px;
+            font-size: 0.76rem;
+            color: var(--subtext);
+        }
+        .user-profile-skills-scroll {
+            flex: 1 1 auto;
+            min-height: 120px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            margin-top: 10px;
+            padding-top: 6px;
+            padding-right: 2px;
+            border-top: 1px solid var(--line-color);
+            text-align: left;
+            box-sizing: border-box;
+        }
+        .user-profile-skill-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 4px 0;
+            padding: 7px 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-color);
+            border-radius: 10px;
+            font-size: 0.8rem;
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+        }
+        .user-profile-skill-left {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            min-width: 0;
+            flex: 1 1 auto;
+            flex-wrap: wrap;
+        }
+        .user-profile-skill-name {
+            color: var(--text);
+            font-weight: 600;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+        .user-profile-skill-val {
+            color: var(--accent);
+            font-weight: 800;
+            white-space: nowrap;
         }
 
     </style>
@@ -11294,58 +11895,105 @@
     </button>
 
     <!-- ====================================================================
-         TAB 3: ARENA (HUB PULITO -> SCHERMATE DEDICATE A TUTTO SCHERMO)
+         TAB 3: ARENA (3 CARD VISIVE SFIDE + CLASSIFICA GLOBALE SOTTO -> SCHERMATE DEDICATE)
          ==================================================================== -->
     <div class="main-tab-view" id="tab-view-arena">
         <div class="tab-header-banner" id="arena-main-header">
             <h2>Arena</h2>
-            <p>Duelli 1vs1, sfide solitarie e classifica globale.</p>
+            <p>Scegli il tipo di sfida o scala la classifica globale.</p>
         </div>
 
-        <!-- ARENA HUB: 3 ingressi grandi e puliti -->
+        <!-- ARENA HUB: 3 grandi tasti visivi per tipo di sfida + Classifica Globale sotto -->
         <div class="arena-hub-screen active" id="arena-hub-screen">
-            <div class="arena-hub-list">
-                <button type="button" class="arena-hub-card arena-subtab-btn" id="btn-subtab-challenges" onclick="switchArenaSubTab('challenges')">
-                    <span class="profile-hub-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6"/><path d="M8 16l-4 4"/></svg></span>
-                    <span class="profile-hub-meta">
-                        <span class="profile-hub-title-row">
-                            <span class="profile-hub-title">Duelli 1vs1 & Sfide</span>
+            <div class="arena-challenge-hero-grid">
+                <!-- SFIDA 1: DUELLO 1VS1 -->
+                <button type="button" class="arena-challenge-hero-card arena-subtab-btn" id="btn-subtab-challenges" onclick="switchArenaChallengeType('duel')">
+                    <span class="arena-hero-banner">
+                        <img id="arena-art-duel" src="./assets/challenges/challenge_duel.webp" alt="Duello Reps 1vs1">
+                        <span class="arena-hero-scrim"></span>
+                        <span class="arena-hero-tag tag-duel">Arena 1vs1</span>
+                        <span class="arena-hero-badges-right">
+                            <span class="arena-hero-live-badge" id="arena-hub-badge-duel" style="display:none;"></span>
                             <span class="challenges-badge-dot" id="challenges-badge-dot" style="display:none; position:static; width:8px; height:8px;"></span>
                         </span>
-                        <span class="profile-hub-sub">Sfide attive, inviti ricevuti e nuovi duelli</span>
                     </span>
-                    <span class="profile-hub-chevron">›</span>
-                </button>
-
-                <button type="button" class="arena-hub-card" id="btn-arena-hub-solo" onclick="openSoloChallengeModal()">
-                    <span class="profile-hub-icon" style="background:var(--accent-subtle) !important; border-color:rgba(16,185,129,0.28) !important; color:var(--accent) !important;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span>
-                    <span class="profile-hub-meta">
-                        <span class="profile-hub-title-row">
-                            <span class="profile-hub-title">Sfida Solitaria AI</span>
-                            <span class="profile-hub-pill">Coach Ares</span>
+                    <span class="arena-hero-body">
+                        <span class="arena-hero-top">
+                            <span class="arena-hero-title">Duello Reps 1vs1</span>
+                            <span class="arena-hero-reward reward-duel">+5.000 XP · 3 Round</span>
                         </span>
-                        <span class="profile-hub-sub">Scegli obiettivo e certifica col video a 5 FPS</span>
+                        <span class="arena-hero-desc">Scontro secco al meglio dei 3 round a ripetizioni massimali su esercizi classici contro un altro atleta. Vince chi ne porta a casa 2 su 3.</span>
+                        <span class="arena-hero-foot">
+                            <span>Apri duelli e inviti</span>
+                            <span class="arena-hero-arrow">›</span>
+                        </span>
                     </span>
-                    <span class="profile-hub-chevron">›</span>
                 </button>
 
-                <button type="button" class="arena-hub-card arena-subtab-btn" id="btn-subtab-leaderboard" onclick="switchArenaSubTab('leaderboard')">
-                    <span class="profile-hub-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z"/></svg></span>
-                    <span class="profile-hub-meta">
-                        <span class="profile-hub-title">Classifica Globale</span>
-                        <span class="profile-hub-sub">Posizione live, XP totali e profili degli atleti</span>
+                <!-- SFIDA 2: SFIDA SOLITARIA AI -->
+                <button type="button" class="arena-challenge-hero-card" id="btn-arena-hub-solo" onclick="switchArenaChallengeType('solo')">
+                    <span class="arena-hero-banner">
+                        <img id="arena-art-solo" src="./assets/challenges/challenge_solo.webp" alt="Sfida Solitaria AI">
+                        <span class="arena-hero-scrim"></span>
+                        <span class="arena-hero-tag tag-solo">Solo AI · 5 FPS</span>
+                        <span class="arena-hero-badges-right">
+                            <span class="arena-hero-live-badge" id="arena-hub-badge-solo" style="display:none;"></span>
+                        </span>
                     </span>
-                    <span class="profile-hub-chevron">›</span>
+                    <span class="arena-hero-body">
+                        <span class="arena-hero-top">
+                            <span class="arena-hero-title">Sfida Solitaria AI</span>
+                            <span class="arena-hero-reward reward-solo">1.000 – 10k XP · 7gg</span>
+                        </span>
+                        <span class="arena-hero-desc">Supera i tuoi limiti personali con 5 esercizi casuali su 4 livelli di difficoltà, verificati via video dal giudice Coach Ares AI.</span>
+                        <span class="arena-hero-foot">
+                            <span>Apri sfide solitarie</span>
+                            <span class="arena-hero-arrow">›</span>
+                        </span>
+                    </span>
+                </button>
+
+                <!-- SFIDA 3: CORSA AGLI XP -->
+                <button type="button" class="arena-challenge-hero-card" id="btn-arena-hub-standard" onclick="switchArenaChallengeType('standard')">
+                    <span class="arena-hero-banner">
+                        <img id="arena-art-standard" src="./assets/challenges/challenge_standard.webp" alt="Corsa agli XP">
+                        <span class="arena-hero-scrim"></span>
+                        <span class="arena-hero-tag tag-standard">Multiplayer</span>
+                        <span class="arena-hero-badges-right">
+                            <span class="arena-hero-live-badge" id="arena-hub-badge-standard" style="display:none;"></span>
+                        </span>
+                    </span>
+                    <span class="arena-hero-body">
+                        <span class="arena-hero-top">
+                            <span class="arena-hero-title">Corsa agli XP</span>
+                            <span class="arena-hero-reward reward-standard">500 – 25k XP · Ruota</span>
+                        </span>
+                        <span class="arena-hero-desc">Gara di gruppo contro amici o atleti: chi raggiunge per primo la soglia XP prefissata vince la sfida e gira la Ruota della Fortuna.</span>
+                        <span class="arena-hero-foot">
+                            <span>Apri corse agli XP</span>
+                            <span class="arena-hero-arrow">›</span>
+                        </span>
+                    </span>
                 </button>
             </div>
+
+            <!-- SOTTO TUTTI E 3: CLASSIFICA GLOBALE -->
+            <button type="button" class="arena-hub-card arena-leaderboard-hub-card arena-subtab-btn" id="btn-subtab-leaderboard" onclick="switchArenaSubTab('leaderboard')">
+                <span class="profile-hub-icon" style="background:var(--accent-subtle) !important; border-color:rgba(16,185,129,0.28) !important; color:var(--accent) !important;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z"/></svg></span>
+                <span class="profile-hub-meta">
+                    <span class="profile-hub-title">Classifica Globale</span>
+                    <span class="profile-hub-sub">Posizione live, XP totali, atleti verificati e schede tecniche</span>
+                </span>
+                <span class="profile-hub-chevron">›</span>
+            </button>
         </div>
 
-        <!-- Schermata dedicata 1: Duelli & Sfide -->
+        <!-- Schermata dedicata 1: Duelli & Sfide (filtrata per tipo) -->
         <div class="arena-subtab-pane" id="arena-subtab-challenges">
             <div class="arena-detail-nav-bar">
                 <button type="button" class="profile-hub-back-btn" onclick="backToArenaHub()">← Arena</button>
-                <span class="lw-detail-nav-title">Duelli & Sfide</span>
-                <button type="button" class="chat-new-btn" onclick="openCreateChallengeModal()" style="padding:7px 12px; font-size:0.78rem; white-space:nowrap;">+ Nuova</button>
+                <span class="lw-detail-nav-title" id="arena-challenges-screen-title">Duelli & Sfide</span>
+                <button type="button" class="chat-new-btn" id="arena-challenges-new-btn" onclick="openCurrentArenaChallengeCreator()" style="padding:7px 12px; font-size:0.78rem; white-space:nowrap;">+ Nuova</button>
             </div>
             <div class="arena-card-box">
                 <div class="challenges-panel active" id="challenges-panel" style="position:static; width:100%; height:auto; box-shadow:none; border:none; background:transparent;">
@@ -11356,14 +12004,14 @@
             </div>
         </div>
 
-        <!-- Schermata dedicata 2: Classifica Globale -->
+        <!-- Schermata dedicata 2: Classifica Globale a tutta altezza -->
         <div class="arena-subtab-pane" id="arena-subtab-leaderboard">
             <div class="arena-detail-nav-bar">
                 <button type="button" class="profile-hub-back-btn" onclick="backToArenaHub()">← Arena</button>
                 <span class="lw-detail-nav-title">Classifica Globale</span>
                 <span style="width:40px;"></span>
             </div>
-            <div class="arena-card-box">
+            <div class="arena-card-box arena-leaderboard-full-box">
                 <div class="leaderboard-section" style="margin-top:0;">
                     <div class="leaderboard-list" id="leaderboard-container">
                         <p style="color: var(--subtext); text-align: center; font-size: 0.9rem;">Caricamento classifica...</p>
@@ -11418,14 +12066,14 @@
          TAB 5: PROFILO ATLETA (BENTO GRID & IMPOSTAZIONI)
          ==================================================================== -->
     <div class="main-tab-view" id="tab-view-profile">
-        <div class="tab-header-banner">
+        <div class="tab-header-banner" id="profile-main-header">
             <h2>Profilo</h2>
             <p>Grado, statistiche, aspetto e impostazioni.</p>
         </div>
 
         <div class="profile-layout-wrapper profile-bento-grid">
-            <!-- Hero Card -->
-            <div class="bento-card bento-hero">
+            <!-- Hero Card (visibile SOLO nella schermata principale di Profilo) -->
+            <div class="bento-card bento-hero" id="profile-hero-card">
                 <div class="bento-hero-avatar" id="bento-avatar-box" style="display:none !important;"></div>
                 <div class="bento-hero-info" style="width:100%; min-width:0;">
                     <div class="bento-hero-top-row" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -19883,7 +20531,11 @@ function updateUI() {
             const hubMenu = document.getElementById('profile-hub-menu');
             const backBar = document.getElementById('profile-hub-back-bar');
             const activeLbl = document.getElementById('profile-hub-active-label');
+            const mainHdr = document.getElementById('profile-main-header');
+            const heroCard = document.getElementById('profile-hero-card');
             if (hubMenu) hubMenu.style.display = 'none';
+            if (mainHdr) mainHdr.style.display = 'none';
+            if (heroCard) heroCard.style.display = 'none';
             if (backBar) backBar.classList.add('active');
             if (activeLbl) activeLbl.innerText = PROFILE_HUB_LABELS[panelKey] || 'Profilo';
 
@@ -19922,7 +20574,11 @@ function updateUI() {
             activeProfileHubPanel = null;
             const hubMenu = document.getElementById('profile-hub-menu');
             const backBar = document.getElementById('profile-hub-back-bar');
+            const mainHdr = document.getElementById('profile-main-header');
+            const heroCard = document.getElementById('profile-hero-card');
             if (hubMenu) hubMenu.style.display = '';
+            if (mainHdr) mainHdr.style.display = '';
+            if (heroCard) heroCard.style.display = '';
             if (backBar) backBar.classList.remove('active');
             ['duels', 'theme', 'share', 'settings', 'admin'].forEach(k => {
                 const el = document.getElementById('profile-panel-' + k);
@@ -22177,11 +22833,11 @@ function updateUI() {
                         return `
                             <div class="lw-ex-accordion-card ${isExpanded ? 'expanded' : ''}">
                                 <button type="button" class="lw-ex-summary-row" onclick="toggleLiveExerciseExpand('${ex.uid}')">
-                                    <div class="lw-mini-svg">${getLiveExerciseSvg(ex)}</div>
-                                    <div class="lw-ex-summary-meta">
-                                        <div class="lw-ex-summary-name">${escapeHtml(ex.name || 'Esercizio')}</div>
-                                        <div class="lw-ex-summary-sub">${ex.targetSets} serie × ${ex.targetVal} ${unitShort} · Pausa ${ex.restSec}s${pr > 0 ? ` · Max ${pr}` : ''}</div>
-                                    </div>
+                                    <span class="lw-mini-svg">${getLiveExerciseSvg(ex)}</span>
+                                    <span class="lw-ex-summary-meta">
+                                        <span class="lw-ex-summary-name">${escapeHtml(ex.name || 'Esercizio')}</span>
+                                        <span class="lw-ex-summary-sub">${ex.targetSets} serie × ${ex.targetVal} ${unitShort} · Pausa ${ex.restSec}s${pr > 0 ? ` · Max ${pr}` : ''}</span>
+                                    </span>
                                     <span class="lw-ex-edit-pill">${isExpanded ? 'Chiudi' : 'Modifica'}</span>
                                 </button>
                                 ${isExpanded ? `
@@ -22259,7 +22915,7 @@ function updateUI() {
                         <span class="lw-preset-icon-badge" style="width:44px; height:44px;">${presetSvgIcons[st.presetId] || presetSvgIcons.smart}</span>
                         <div style="min-width:0; flex:1;">
                             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                <h3 style="margin:0; font-size:1.12rem; font-weight:800; color:var(--text);">${escapeHtml(st.name || 'Sessione')}</h3>
+                                <h3 style="margin:0; font-size:1.12rem; font-weight:800; color:var(--text);">${escapeHtml((st.name || 'Sessione').replace(/^[\s\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F⚡🔥🛠️📂🎯🤸🦵💪]+/gu, '').trim() || st.name || 'Sessione')}</h3>
                                 <span class="lw-preset-xp-pill ${activeTierCfg.xp === 500 ? 'tier-500' : 'tier-150'}">+${activeTierCfg.xp} XP</span>
                             </div>
                             <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">${st.exercises.length} esercizi · tocca un esercizio per modificarne serie o pause</div>
@@ -22747,15 +23403,25 @@ function updateUI() {
         // ==========================================
         function openUserProfileModal(uid) {
             const modal = document.getElementById('custom-modal');
+            const mBox = modal ? modal.querySelector('.modal-box') : null;
             const titleEl = document.getElementById('modal-title');
             const bodyContent = document.getElementById('modal-body-content');
             const actionsBox = document.getElementById('modal-actions-box');
 
-            titleEl.innerText = "👤 Profilo Atleta";
-            bodyContent.innerHTML = `<p style="text-align:center; color: var(--subtext);">Caricamento profilo...</p>`;
+            if (mBox) {
+                mBox.classList.remove('modal-compact', 'modal-challenge', 'modal-challenge-showcase');
+                mBox.classList.add('modal-user-profile');
+            }
+            const closeProfileModal = () => {
+                modal.classList.remove('active');
+                if (mBox) mBox.classList.remove('modal-user-profile');
+            };
+
+            titleEl.innerText = "Profilo Atleta";
+            bodyContent.innerHTML = `<div class="user-profile-modal-root"><p style="text-align:center; color: var(--subtext); padding:20px 0;">Caricamento profilo...</p></div>`;
             actionsBox.innerHTML = `<button class="btn-cancel" id="modal-btn-cancel" style="flex:1;">Chiudi</button>`;
             modal.classList.add('active');
-            document.getElementById('modal-btn-cancel').onclick = () => modal.classList.remove('active');
+            document.getElementById('modal-btn-cancel').onclick = closeProfileModal;
 
             db.collection("users").doc(uid).get().then(async (doc) => {
                 if (!doc.exists) {
@@ -22806,26 +23472,20 @@ function updateUI() {
                 }
 
                 const duelStatsHtml = `
-                    <div style="margin: 12px 0; padding: 10px 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--line-color); border-radius: 12px;">
-                        <div style="font-weight: bold; font-size: 0.85rem; margin-bottom: 8px; text-align: center; color: var(--text-color); display: flex; align-items: center; justify-content: center; gap: 6px;">
-                            <span>⚔️ Sfide Duello 1vs1</span>
-                            <span style="font-size: 0.72rem; color: var(--subtext); font-weight: normal;">(Best of 3)</span>
+                    <div class="user-profile-duel-strip">
+                        <div class="user-profile-duel-cell">
+                            <strong style="color:#10b981;">${duelWins}</strong>
+                            <span>Vinte</span>
                         </div>
-                        <div style="display: flex; justify-content: space-around; align-items: center; text-align: center;">
-                            <div style="flex: 1;">
-                                <div style="font-size: 1.25rem; font-weight: bold; color: #10b981;">${duelWins}</div>
-                                <div style="font-size: 0.72rem; color: var(--subtext);">🥇 Vinte</div>
-                            </div>
-                            <div style="width: 1px; height: 26px; background: var(--line-color);"></div>
-                            <div style="flex: 1;">
-                                <div style="font-size: 1.25rem; font-weight: bold; color: #ef4444;">${duelLosses}</div>
-                                <div style="font-size: 0.72rem; color: var(--subtext);">❌ Perse</div>
-                            </div>
-                            <div style="width: 1px; height: 26px; background: var(--line-color);"></div>
-                            <div style="flex: 1;">
-                                <div style="font-size: 1.25rem; font-weight: bold; color: #f59e0b;">${duelTies}</div>
-                                <div style="font-size: 0.72rem; color: var(--subtext);">🤝 Pareggiate</div>
-                            </div>
+                        <span class="user-profile-duel-sep"></span>
+                        <div class="user-profile-duel-cell">
+                            <strong style="color:#ef4444;">${duelLosses}</strong>
+                            <span>Perse</span>
+                        </div>
+                        <span class="user-profile-duel-sep"></span>
+                        <div class="user-profile-duel-cell">
+                            <strong style="color:#f59e0b;">${duelTies}</strong>
+                            <span>Pareggi</span>
                         </div>
                     </div>
                 `;
@@ -22836,15 +23496,17 @@ function updateUI() {
                 const height = data.heightCm;
                 const weight = data.weightKg;
 
-                let bmiHtml = `<p style="color: var(--subtext); font-size: 0.85rem;">Altezza e peso non inseriti.</p>`;
+                let bmiHtml = `<div class="user-profile-bmi-strip"><span>Altezza e peso non inseriti</span></div>`;
                 if (height && weight) {
                     const info = computeBmi(height, weight);
                     bmiHtml = `
-                        <p>📏 Altezza: <strong>${height} cm</strong> &nbsp;|&nbsp; ⚖️ Peso: <strong>${weight} kg</strong></p>
-                        <p>📊 BMI: <strong>${info.value}</strong> — <strong style="color: var(--accent);">${info.label}</strong></p>
+                        <div class="user-profile-bmi-strip">
+                            <span><strong>${height} cm</strong> · <strong>${weight} kg</strong></span>
+                            <span>BMI <strong>${info.value}</strong> (<strong style="color:var(--accent);">${info.label}</strong>)</span>
+                        </div>
                     `;
                 } else if (height || weight) {
-                    bmiHtml = `<p>${height ? `📏 Altezza: <strong>${height} cm</strong>` : ''} ${weight ? `⚖️ Peso: <strong>${weight} kg</strong>` : ''}</p>`;
+                    bmiHtml = `<div class="user-profile-bmi-strip"><span>${height ? `<strong>${height} cm</strong>` : ''} ${weight ? `<strong>${weight} kg</strong>` : ''}</span></div>`;
                 }
 
                 const isFounder = (nick && nick.toLowerCase() === 'occhionero') || (data.email && data.email.trim().toLowerCase() === 'severino.occhionero@gmail.com') || !!data.isSuperAdmin;
@@ -22859,23 +23521,22 @@ function updateUI() {
                 categories.forEach(cat => {
                     const unlockedSkills = cat.skills.filter(s => skillsData[s.id] && (skillsData[s.id].unlocked === true || skillsData[s.id].unlocked === 'true'));
                     if (unlockedSkills.length > 0) {
-                        unlockedHtml += `<div style="margin: 12px 0 6px 0; color: var(--accent); font-weight: 800; font-size: 0.85rem; letter-spacing:0.3px;">${escapeHtml(cat.title)}</div>`;
+                        unlockedHtml += `<div style="margin: 10px 0 5px 0; color: var(--accent); font-weight: 800; font-size: 0.78rem; letter-spacing:0.3px; text-transform:uppercase;">${escapeHtml(cat.title)}</div>`;
                         unlockedSkills.forEach(s => {
                             const val = skillsData[s.id].val || 0;
                             const unit = s.type === 'rep' ? 'rip' : 'sec';
                             const isRevoked = !!(skillsData[s.id].revocationNotice && !skillsData[s.id].verifiedByAi && !skillsData[s.id].isVerified);
                             const isSkillVerif = isSkillCurrentlyVerified(s.id, skillsData[s.id]) || (isFounder && !isRevoked);
                             const verifPill = isSkillVerif
-                                ? `<span style="background:rgba(16,185,129,0.18); border:1px solid #10b981; color:#34d399; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px; display:inline-flex; align-items:center; gap:4px; margin-left:auto;">${getSvgShield('verified', 12)} Verificata con AI</span>`
-                                : `<span style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.5); color:#fbbf24; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px; display:inline-flex; align-items:center; gap:4px; margin-left:auto;">Non verificata</span>`;
+                                ? `<span style="background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.55); color:#34d399; font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:999px; display:inline-flex; align-items:center; gap:3px; flex-shrink:0; white-space:nowrap;">${getSvgShield('verified', 11)} Verificata</span>`
+                                : `<span style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.42); color:#fbbf24; font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:999px; display:inline-flex; align-items:center; gap:3px; flex-shrink:0; white-space:nowrap;">Non verif.</span>`;
 
                             unlockedHtml += `
-                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin: 4px 0; padding: 6px 10px; background:rgba(255,255,255,0.02); border:1px solid var(--line-color); border-radius:8px; font-size: 0.84rem;">
-                                    <div style="display:flex; align-items:center; gap:6px;">
-                                        <span style="color:var(--text); font-weight:600;">${escapeHtml(s.name)}:</span>
-                                        <strong style="color:var(--accent);">${val} ${unit}</strong>
-                                    </div>`;
-                            unlockedHtml += `
+                                <div class="user-profile-skill-row">
+                                    <div class="user-profile-skill-left">
+                                        <span class="user-profile-skill-name">${escapeHtml(s.name)}</span>
+                                        <strong class="user-profile-skill-val">${val} ${unit}</strong>
+                                    </div>
                                     ${verifPill}
                                 </div>
                             `;
@@ -22883,69 +23544,86 @@ function updateUI() {
                     }
                 });
                 if (!unlockedHtml) {
-                    unlockedHtml = `<p style="color: var(--subtext); font-size: 0.85rem;">Nessuna skill sbloccata ancora.</p>`;
+                    unlockedHtml = `<p style="color: var(--subtext); font-size: 0.84rem; text-align:center; padding:14px 0;">Nessuna skill sbloccata ancora.</p>`;
                 }
 
                 let nameShieldsHtml = '';
                 if (isFounder) {
-                    nameShieldsHtml += `<span title="Founder" style="display:inline-flex; align-items:center;">${getSvgShield('founder', 17)}</span>`;
+                    nameShieldsHtml += `<span title="Founder" style="display:inline-flex; align-items:center;">${getSvgShield('founder', 16)}</span>`;
                 } else if (isAdmin) {
-                    nameShieldsHtml += `<span title="Admin Collaboratore" style="display:inline-flex; align-items:center;">${getSvgShield('admin', 17)}</span>`;
+                    nameShieldsHtml += `<span title="Admin Collaboratore" style="display:inline-flex; align-items:center;">${getSvgShield('admin', 16)}</span>`;
                 }
                 if (isFullyVerif) {
-                    nameShieldsHtml += `<span title="Utente Verificato" style="display:inline-flex; align-items:center;">${getSvgShield('verified', 17)}</span>`;
+                    nameShieldsHtml += `<span title="Utente Verificato" style="display:inline-flex; align-items:center;">${getSvgShield('verified', 16)}</span>`;
                 }
 
                 let roleBadgeHtml = '';
                 if (isFounder) {
-                    roleBadgeHtml = `<span class="verified-badge verified-founder" style="font-size:0.7rem; padding:2px 9px;">${getSvgShield('founder', 12)} Founder</span>`;
+                    roleBadgeHtml = `<span class="verified-badge verified-founder" style="font-size:0.68rem; padding:2px 8px;">${getSvgShield('founder', 11)} Founder</span>`;
                 } else if (isAdmin) {
-                    roleBadgeHtml = `<span class="verified-badge verified-admin" style="font-size:0.7rem; padding:2px 9px;">${getSvgShield('admin', 12)} Admin Collaboratore</span>`;
+                    roleBadgeHtml = `<span class="verified-badge verified-admin" style="font-size:0.68rem; padding:2px 8px;">${getSvgShield('admin', 11)} Admin</span>`;
                 } else if (!isFullyVerif) {
-                    roleBadgeHtml = `<span style="font-size:0.7rem; color:var(--subtext); border:1px solid var(--line-color); padding:2px 9px; border-radius:999px; font-weight:700;">Atleta</span>`;
+                    roleBadgeHtml = `<span style="font-size:0.68rem; color:var(--subtext); border:1px solid var(--line-color); padding:2px 8px; border-radius:999px; font-weight:700;">Atleta</span>`;
                 }
 
                 let verifyStatusHtml = '';
                 if (isFullyVerif) {
-                    verifyStatusHtml = `<span class="verified-badge verified-athlete" style="font-size:0.7rem; padding:2px 9px;">${getSvgShield('verified', 12)} Utente Verificato</span>`;
+                    verifyStatusHtml = `<span class="verified-badge verified-athlete" style="font-size:0.68rem; padding:2px 8px;">${getSvgShield('verified', 11)} Verificato</span>`;
                 } else if (verifSummary.unverifiedCount === 0 && verifSummary.verifiedCount < verifSummary.minRequired) {
-                    verifyStatusHtml = `<span style="font-size:0.7rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.14); padding:2px 9px; border-radius:999px; font-weight:700;" title="Sblocca e verifica almeno ${verifSummary.minRequired} skill per ottenere il brevetto Utente Verificato">Verificate ${verifSummary.verifiedCount}/${verifSummary.minRequired} skill</span>`;
+                    verifyStatusHtml = `<span style="font-size:0.68rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.14); padding:2px 8px; border-radius:999px; font-weight:700;">Verificate ${verifSummary.verifiedCount}/${verifSummary.minRequired}</span>`;
                 } else {
-                    verifyStatusHtml = `<span style="font-size:0.7rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.12); padding:2px 9px; border-radius:999px; font-weight:700;">In attesa di verifica</span>`;
+                    verifyStatusHtml = `<span style="font-size:0.68rem; color:var(--subtext); border:1px solid rgba(255,255,255,0.12); padding:2px 8px; border-radius:999px; font-weight:700;">In attesa verifica</span>`;
                 }
 
                 bodyContent.innerHTML = `
-                    <div style="display:flex; align-items:center; gap:14px; justify-content:center; margin-bottom: 14px; padding:10px 12px; background:rgba(255,255,255,0.025); border:1px solid var(--line-color); border-radius:14px;">
-                        <div class="rank-badge-wrap rank-tier-${rank.tierId || 'bronze'}" style="width:60px; height:60px; flex-shrink:0;">${rank.iconSvg}</div>
-                        <div style="text-align:left; min-width:0; flex:1;">
-                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; line-height:1.2;">
-                                <span style="font-weight:900; font-size:1.12rem; color:var(--text);">${escapeHtml(nick)}${isOwner ? ' <span style="font-weight:600; font-size:0.86rem; color:var(--subtext);">(Tu)</span>' : ''}</span>
-                                ${nameShieldsHtml ? `<span style="display:inline-flex; align-items:center; gap:4px;">${nameShieldsHtml}</span>` : ''}
+                    <div class="user-profile-modal-root">
+                        <div class="user-profile-top-fixed">
+                            <div class="user-profile-header-card">
+                                <div class="rank-badge-wrap rank-tier-${rank.tierId || 'bronze'}" style="width:52px; height:52px; flex-shrink:0;">${rank.iconSvg}</div>
+                                <div style="text-align:left; min-width:0; flex:1;">
+                                    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; line-height:1.2;">
+                                        <span style="font-weight:800; font-size:1.05rem; color:var(--text); overflow-wrap:anywhere;">${escapeHtml(nick)}${isOwner ? ' <span style="font-weight:600; font-size:0.82rem; color:var(--subtext);">(Tu)</span>' : ''}</span>
+                                        ${nameShieldsHtml ? `<span style="display:inline-flex; align-items:center; gap:4px;">${nameShieldsHtml}</span>` : ''}
+                                    </div>
+                                    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:5px;">
+                                        ${roleBadgeHtml}
+                                        ${verifyStatusHtml}
+                                    </div>
+                                    <div style="margin-top:6px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                                        <span style="display:inline-flex; align-items:center; gap:5px; padding:2px 8px 2px 5px; border-radius:999px; background:linear-gradient(135deg, ${rank.tierColor || '#64748b'}38, ${rank.tierColor || '#64748b'}18); border:1px solid ${rank.tierColor || '#64748b'}88; color:var(--text); font-weight:700; font-size:0.72rem;">
+                                            <span class="rank-badge-wrap rank-tier-${rank.tierId || 'bronze'}" style="width:16px; height:16px; flex-shrink:0;">${rank.iconSvg}</span>
+                                            <span>${escapeHtml(rank.name)}</span>
+                                        </span>
+                                        <span style="font-size:0.76rem; font-weight:800; color:var(--accent);">${xp.toLocaleString()} XP</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:6px;">
-                                ${roleBadgeHtml}
-                                ${verifyStatusHtml}
-                            </div>
-                            <div style="margin-top:7px; display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-                                <span style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 6px; border-radius:999px; background:linear-gradient(135deg, ${rank.tierColor || '#64748b'}44, ${rank.tierColor || '#64748b'}1f); border:1px solid ${rank.tierColor || '#64748b'}99; color:var(--text); font-weight:800; font-size:0.76rem;">
-                                    <span class="rank-badge-wrap rank-tier-${rank.tierId || 'bronze'}" style="width:20px; height:20px; flex-shrink:0;">${rank.iconSvg}</span>
-                                    <span>${escapeHtml(rank.name)}</span>
-                                </span>
-                                <span style="font-size:0.8rem; font-weight:800; color:var(--accent);">⚡ ${xp.toLocaleString()} XP</span>
-                            </div>
+                            ${duelStatsHtml}
+                            <div id="bmi-display-box">${bmiHtml}</div>
                         </div>
-                    </div>
-                    ${duelStatsHtml}
-                    <div id="bmi-display-box" style="text-align:left;">${bmiHtml}</div>
-                    <div style="text-align:left; max-height: 240px; overflow-y: auto; margin-top: 10px; border-top: 1px solid var(--line-color); padding-top: 8px;">
-                        ${unlockedHtml}
+                        <div class="user-profile-skills-scroll">
+                            ${unlockedHtml}
+                        </div>
                     </div>
                 `;
             }).catch((error) => {
                 console.error("Errore caricamento profilo utente:", error);
-                bodyContent.innerHTML = `<p>Errore nel caricamento del profilo.</p>`;
+                bodyContent.innerHTML = `<div class="user-profile-modal-root"><p style="text-align:center; padding:16px 0;">Errore nel caricamento del profilo.</p></div>`;
             });
         }
+
+        // Pulizia automatica della classe .modal-user-profile alla chiusura del modale da qualsiasi percorso
+        (function setupUserProfileModalCleanup() {
+            const modalEl = document.getElementById('custom-modal');
+            if (!modalEl || typeof MutationObserver === 'undefined') return;
+            const obs = new MutationObserver(() => {
+                if (!modalEl.classList.contains('active')) {
+                    const mb = modalEl.querySelector('.modal-box');
+                    if (mb) mb.classList.remove('modal-user-profile');
+                }
+            });
+            obs.observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+        })();
 
 
 
@@ -33836,26 +34514,62 @@ function getCalisthenicsExpertResponse(query) {
             }
         }
 
+        let currentArenaChallengeFilter = 'all';
+
+        function getNormalizedChallengeMode(c) {
+            const m = (c && (c.mode || c.challengeMode)) || 'standard';
+            if (m === 'duel' || m === 'solo') return m;
+            return 'standard';
+        }
+
+        function updateArenaHubLiveBadges() {
+            const modes = ['duel', 'solo', 'standard'];
+            modes.forEach(m => {
+                const badgeEl = document.getElementById('arena-hub-badge-' + m);
+                if (!badgeEl) return;
+                const invCount = (pendingChallengeInvites || []).filter(inv => getNormalizedChallengeMode(inv) === m).length;
+                const actCount = (activeChallengesList || []).filter(c => c && c.status === 'active' && getNormalizedChallengeMode(c) === m).length;
+                if (invCount > 0) {
+                    badgeEl.textContent = invCount === 1 ? '1 invito' : `${invCount} inviti`;
+                    badgeEl.classList.add('is-invite');
+                    badgeEl.style.display = 'inline-flex';
+                } else if (actCount > 0) {
+                    badgeEl.textContent = actCount === 1 ? '1 attiva' : `${actCount} attive`;
+                    badgeEl.classList.remove('is-invite');
+                    badgeEl.style.display = 'inline-flex';
+                } else {
+                    badgeEl.style.display = 'none';
+                }
+            });
+        }
+        window.updateArenaHubLiveBadges = updateArenaHubLiveBadges;
+
         function renderChallengesList() {
             const listEl = document.getElementById('challenges-list');
+            updateArenaHubLiveBadges();
             if (!listEl) return;
 
             if (!currentUser) {
-                listEl.innerHTML = `<p style="color: var(--subtext); text-align:center; font-size:0.85rem;">${window.APP_ICONS ? window.APP_ICONS.lock : '🔒'} Accedi per partecipare e creare sfide tra atleti.</p>`;
+                listEl.innerHTML = `<p style="color: var(--subtext); text-align:center; font-size:0.85rem;">Accedi per partecipare e creare sfide tra atleti.</p>`;
                 return;
             }
+
+            const activeFilter = currentArenaChallengeFilter || 'all';
+            const filteredInvites = (activeFilter === 'all')
+                ? pendingChallengeInvites
+                : pendingChallengeInvites.filter(inv => getNormalizedChallengeMode(inv) === activeFilter);
 
             let html = '';
 
             // Sezione inviti ricevuti
-            if (pendingChallengeInvites.length > 0) {
+            if (filteredInvites.length > 0) {
                 html += `
                     <div class="chat-invites-section" style="border-color:var(--accent);">
                         <div class="chat-invites-title">
                             <span style="display:inline-flex; align-items:center; gap:6px;">${window.APP_ICONS ? window.APP_ICONS.swords : '🏹'} Inviti alle sfide</span>
-                            <span style="background:var(--danger); color:#fff; border-radius:999px; padding:1px 7px; font-size:0.7rem;">${pendingChallengeInvites.length}</span>
+                            <span style="background:var(--danger); color:#fff; border-radius:999px; padding:1px 7px; font-size:0.7rem;">${filteredInvites.length}</span>
                         </div>
-                        ${pendingChallengeInvites.map(inv => {
+                        ${filteredInvites.map(inv => {
                             const isDuel = inv.challengeMode === 'duel';
                             const safeFromNickJs = escapeHtml(inv.fromNickname || 'questo atleta').replace(/'/g, '&#39;');
                             return `
@@ -33881,18 +34595,32 @@ function getCalisthenicsExpertResponse(query) {
                 `;
             }
 
-            if (activeChallengesList.length === 0 && pendingChallengeInvites.length === 0) {
-                listEl.innerHTML = `<p style="color: var(--subtext); text-align:center; font-size:0.85rem; padding:20px 10px;">Nessuna sfida attiva al momento.<br><br>Tocca <strong>"Nuova Sfida"</strong> qui sotto per avviare una sfida (Solitaria), un (Duello) o una Corsa XP Standard! 🏹</p>`;
-                return;
-            }
-
             // Deduplica per ID in modo che nessun evento realtime/locale possa mai mostrare 2 card identiche
             const seenChallengeIds = new Set();
             const uniqueChallenges = [];
             for (const item of activeChallengesList) {
                 if (!item || !item.id || seenChallengeIds.has(item.id)) continue;
+                if (activeFilter !== 'all' && getNormalizedChallengeMode(item) !== activeFilter) continue;
                 seenChallengeIds.add(item.id);
                 uniqueChallenges.push(item);
+            }
+
+            if (uniqueChallenges.length === 0 && filteredInvites.length === 0) {
+                const emptyMeta = {
+                    duel: { title: 'Nessun Duello 1vs1 attivo', desc: 'Sfida un altro atleta al meglio dei 3 round a ripetizioni massimali per vincere +5.000 XP.', cta: '+ Lancia un Duello 1vs1', modeArg: "'duel'" },
+                    solo: { title: 'Nessuna Sfida Solitaria attiva', desc: 'Scegli un livello di difficoltà e supera 5 esercizi certificati dal giudice Coach Ares AI a 5 FPS.', cta: '+ Avvia Sfida Solitaria AI', modeArg: "'solo'" },
+                    standard: { title: 'Nessuna Corsa agli XP attiva', desc: 'Invita amici o atleti in una gara multiplayer: il primo alla soglia XP vince e gira la Ruota!', cta: '+ Crea Corsa agli XP', modeArg: "'standard'" },
+                    all: { title: 'Nessuna sfida attiva', desc: 'Crea un Duello 1vs1, una Sfida Solitaria AI oppure una Corsa agli XP.', cta: '+ Nuova Sfida', modeArg: '' }
+                }[activeFilter] || { title: 'Nessuna sfida attiva', desc: 'Crea una nuova sfida per iniziare.', cta: '+ Nuova Sfida', modeArg: '' };
+
+                listEl.innerHTML = `
+                    <div class="lw-empty-box" style="margin: 8px 0;">
+                        <div style="font-family:var(--font-display); font-size:1rem; font-weight:800; color:var(--text); margin-bottom:6px;">${emptyMeta.title}</div>
+                        <div style="font-size:0.8rem; color:var(--subtext); line-height:1.45; max-width:340px; margin:0 auto 14px auto;">${emptyMeta.desc}</div>
+                        <button type="button" class="btn-confirm" onclick="openCreateChallengeModal(${emptyMeta.modeArg})" style="padding:10px 18px; border-radius:12px; font-size:0.86rem; font-weight:700;">${emptyMeta.cta}</button>
+                    </div>
+                `;
+                return;
             }
 
             const sortedChallenges = uniqueChallenges.sort((a, b) => {
@@ -34349,6 +35077,49 @@ function getCalisthenicsExpertResponse(query) {
         function openSoloChallengeModal() {
             openCreateChallengeModal('solo');
         }
+
+        function hydrateArenaHubArtworks() {
+            if (typeof CHALLENGE_ARTWORKS !== 'object' || !CHALLENGE_ARTWORKS) return;
+            const map = { duel: 'arena-art-duel', solo: 'arena-art-solo', standard: 'arena-art-standard' };
+            Object.keys(map).forEach(k => {
+                const img = document.getElementById(map[k]);
+                if (img && CHALLENGE_ARTWORKS[k]) img.src = CHALLENGE_ARTWORKS[k];
+            });
+        }
+        window.hydrateArenaHubArtworks = hydrateArenaHubArtworks;
+        hydrateArenaHubArtworks();
+
+        function openCurrentArenaChallengeCreator() {
+            const mode = (typeof currentArenaChallengeFilter === 'string' && currentArenaChallengeFilter !== 'all')
+                ? currentArenaChallengeFilter
+                : undefined;
+            openCreateChallengeModal(mode);
+        }
+        window.openCurrentArenaChallengeCreator = openCurrentArenaChallengeCreator;
+
+        function switchArenaChallengeType(mode) {
+            const normalized = (mode === 'duel' || mode === 'solo' || mode === 'standard') ? mode : 'all';
+            currentArenaChallengeFilter = normalized;
+            const titles = {
+                duel: 'Duello Reps 1vs1',
+                solo: 'Sfida Solitaria AI',
+                standard: 'Corsa agli XP',
+                all: 'Duelli & Sfide'
+            };
+            const btnLabels = {
+                duel: '+ Nuovo Duello',
+                solo: '+ Nuova Solitaria',
+                standard: '+ Nuova Corsa',
+                all: '+ Nuova'
+            };
+            const titleEl = document.getElementById('arena-challenges-screen-title');
+            const btnEl = document.getElementById('arena-challenges-new-btn');
+            if (titleEl) titleEl.innerText = titles[normalized] || 'Duelli & Sfide';
+            if (btnEl) btnEl.innerText = btnLabels[normalized] || '+ Nuova';
+            switchArenaSubTab('challenges', true);
+            if (typeof renderChallengesList === 'function') renderChallengesList();
+        }
+        window.switchArenaChallengeType = switchArenaChallengeType;
 
         function openCreateChallengeModal(initialMode) {
             const modal = document.getElementById('custom-modal');
@@ -36340,6 +37111,13 @@ function getCalisthenicsExpertResponse(query) {
             setTimeout(() => updateNavIndicator(currentMainTab), 50);
         }
 
+        function syncTreeGraphScrollLock() {
+            const lock = (currentMainTab === 'tree' && treeViewMode === 'graph');
+            document.body.classList.toggle('tree-graph-locked', lock);
+            document.documentElement.classList.toggle('tree-graph-locked', lock);
+        }
+        window.syncTreeGraphScrollLock = syncTreeGraphScrollLock;
+
         function switchMainTab(tabName) {
             window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
@@ -36355,7 +37133,7 @@ function getCalisthenicsExpertResponse(query) {
             const activeModal = document.getElementById('custom-modal');
             if (activeModal && activeModal.classList.contains('active')) {
                 const mb = activeModal.querySelector('.modal-box');
-                if (mb) mb.classList.remove('modal-compact');
+                if (mb) mb.classList.remove('modal-compact', 'modal-user-profile');
                 activeModal.classList.remove('active');
             }
 
@@ -36366,6 +37144,7 @@ function getCalisthenicsExpertResponse(query) {
 
             currentMainTab = tabName;
             try { localStorage.setItem('naiontrackActiveTab', tabName); } catch (e) {}
+            syncTreeGraphScrollLock();
 
             const tabViews = document.querySelectorAll('.main-tab-view');
             tabViews.forEach(el => el.classList.remove('active', 'glide-left', 'glide-right'));
@@ -36545,12 +37324,14 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             if (mode === 'graph') {
-                if (graphWrapper) graphWrapper.style.display = 'block';
+                if (graphWrapper) graphWrapper.style.display = 'flex';
                 if (cardsContainer) cardsContainer.style.display = 'none';
+                if (typeof syncTreeGraphScrollLock === 'function') syncTreeGraphScrollLock();
                 renderSkillTreeGraph();
             } else {
                 if (graphWrapper) graphWrapper.style.display = 'none';
                 if (cardsContainer) cardsContainer.style.display = 'grid';
+                if (typeof syncTreeGraphScrollLock === 'function') syncTreeGraphScrollLock();
             }
         }
 
@@ -37037,10 +37818,13 @@ function getCalisthenicsExpertResponse(query) {
             if (isTreeFullscreen) {
                 preFullscreenScrollY = window.scrollY || window.pageYOffset || 0;
                 window.scrollTo(0, 0);
+                if (typeof closeTreeRankSheet === 'function') closeTreeRankSheet();
+                if (typeof toggleTreeSearchBar === 'function') toggleTreeSearchBar(false);
             }
 
             wrapper.classList.toggle('tree-fullscreen-mode', isTreeFullscreen);
             document.body.classList.toggle('tree-fullscreen-active', isTreeFullscreen);
+            document.documentElement.classList.toggle('tree-fullscreen-active', isTreeFullscreen);
 
             if (!isTreeFullscreen) {
                 setTimeout(() => {
@@ -37117,6 +37901,7 @@ function getCalisthenicsExpertResponse(query) {
                     const btn = document.getElementById('btn-tree-fullscreen');
                     if (wrapper) wrapper.classList.remove('tree-fullscreen-mode');
                     document.body.classList.remove('tree-fullscreen-active');
+                    document.documentElement.classList.remove('tree-fullscreen-active');
                     if (btn) {
                         btn.innerText = '⛶';
                         btn.title = 'Schermo Intero / Ingrandisci Albero';
@@ -37591,17 +38376,19 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         function backToArenaHub() {
+            currentArenaChallengeFilter = 'all';
             const hub = document.getElementById('arena-hub-screen');
             const hdr = document.getElementById('arena-main-header');
             document.querySelectorAll('.arena-subtab-pane').forEach(p => p.classList.remove('active'));
             document.querySelectorAll('.arena-subtab-btn').forEach(b => b.classList.remove('active'));
             if (hub) hub.classList.add('active');
             if (hdr) hdr.style.display = '';
+            if (typeof updateArenaHubLiveBadges === 'function') updateArenaHubLiveBadges();
             try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
         }
         window.backToArenaHub = backToArenaHub;
 
-        function switchArenaSubTab(subTabName) {
+        function switchArenaSubTab(subTabName, preserveFilter = false) {
             if (subTabName === 'events') {
                 switchMainTab('workouts');
                 switchWorkoutsSubTab('events');
@@ -37610,6 +38397,14 @@ function getCalisthenicsExpertResponse(query) {
             if (!subTabName || subTabName === 'hub') {
                 backToArenaHub();
                 return;
+            }
+            if (subTabName === 'challenges' && !preserveFilter) {
+                currentArenaChallengeFilter = 'all';
+                const titleEl = document.getElementById('arena-challenges-screen-title');
+                const btnEl = document.getElementById('arena-challenges-new-btn');
+                if (titleEl) titleEl.innerText = 'Duelli & Sfide';
+                if (btnEl) btnEl.innerText = '+ Nuova';
+                if (typeof renderChallengesList === 'function') renderChallengesList();
             }
             const hub = document.getElementById('arena-hub-screen');
             const hdr = document.getElementById('arena-main-header');
@@ -38058,6 +38853,7 @@ function getCalisthenicsExpertResponse(query) {
         renderProfileSettings();
         initWorkoutsSection();
         initUnified5Tabs();
+        if (typeof hydrateArenaHubArtworks === 'function') hydrateArenaHubArtworks();
         initSkillTreePanZoom();
         initGalaxyBackground();
     </script>
