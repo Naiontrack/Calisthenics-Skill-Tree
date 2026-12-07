@@ -184,39 +184,33 @@
         }
 
         /* ========================================== */
-        /* ILLUMINAZIONE PULSANTI AL TOCCO / CURSORE  */
+        /* FEEDBACK TATTILE PULSANTI (ZERO TAGLI)     */
         /* ========================================== */
         button, .btn-auth, .btn-auth-secondary, .btn-confirm, .btn-danger-confirm, .chat-fab, .events-fab, .challenges-fab, .btn-social {
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+            transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease !important;
             cursor: pointer;
         }
 
-        /* Il bagliore hover si attiva ESCLUSIVAMENTE sui dispositivi con puntatore mouse reale (previene bagliore sticky su mobile) */
+        /* Hover discreto solo su desktop con mouse reale (bagliore interno, mai tagliato) */
         @media (hover: hover) and (pointer: fine) {
             button:hover, .btn-auth:hover, .btn-auth-secondary:hover, .btn-confirm:hover, .btn-danger-confirm:hover, .chat-fab:hover, .events-fab:hover, .challenges-fab:hover, .btn-social:hover {
-                filter: brightness(1.22);
-                box-shadow: 0 0 18px var(--border-glow), 0 0 32px var(--border-glow) !important;
-                transform: translateY(-1.5px);
+                filter: brightness(1.06);
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
             }
         }
 
-        /* Feedback touch immediato durante la pressione */
-        button:active, .btn-auth:active, .btn-auth-secondary:active, .btn-confirm:active, .btn-danger-confirm:active, .chat-fab:active, .events-fab:active, .challenges-fab:active {
-            filter: brightness(1.38);
-            box-shadow: 0 0 24px var(--border-glow), 0 0 45px var(--accent) !important;
-            transform: scale(0.96) !important;
-        }
-
-        button:focus {
-            outline: none;
-        }
-
-        /* Feedback touch immediato e persistente durante la pressione */
+        /* Feedback touch pulito e interno al bottone (impossibile che venga tagliato ai bordi!) */
         button:active, .btn-auth:active, .btn-auth-secondary:active, .btn-confirm:active, .btn-danger-confirm:active, .chat-fab:active, .events-fab:active, .challenges-fab:active,
         button.is-pressed, .btn-auth.is-pressed, .btn-auth-secondary.is-pressed, .btn-confirm.is-pressed, .btn-danger-confirm.is-pressed, .chat-fab.is-pressed, .events-fab.is-pressed, .challenges-fab.is-pressed {
-            filter: brightness(1.35) !important;
-            box-shadow: 0 0 20px var(--border-glow), 0 0 35px var(--accent) !important;
-            transform: scale(0.96) !important;
+            filter: brightness(1.08) !important;
+            box-shadow: inset 0 0 0 1.5px rgba(16, 185, 129, 0.52), inset 0 0 18px rgba(16, 185, 129, 0.14) !important;
+            transform: scale(0.985) !important;
+        }
+
+        body.theme-light button:active,
+        body.theme-light button.is-pressed {
+            filter: brightness(0.97) !important;
+            box-shadow: inset 0 0 0 1.5px rgba(5, 150, 105, 0.45), inset 0 0 14px rgba(5, 150, 105, 0.10) !important;
         }
 
         button:focus {
