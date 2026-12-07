@@ -9506,10 +9506,6 @@
             display: grid !important;
             grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         }
-        .arena-subtabs-nav {
-            display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        }
         .tree-view-toggle-bar {
             display: grid !important;
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -9527,7 +9523,6 @@
         }
 
         .workouts-subtab-btn,
-        .arena-subtab-btn,
         .tree-view-toggle-btn,
         #tab-view-chat .chat-tab-btn {
             background: transparent !important;
@@ -9548,13 +9543,11 @@
             white-space: nowrap !important;
         }
         .workouts-subtab-btn .ui-svg-icon,
-        .arena-subtab-btn .ui-svg-icon,
         .tree-view-toggle-btn .ui-svg-icon,
         #tab-view-chat .chat-tab-btn .ui-svg-icon {
             display: none !important;
         }
         .workouts-subtab-btn.active,
-        .arena-subtab-btn.active,
         .tree-view-toggle-btn.active,
         #tab-view-chat .chat-tab-btn.active {
             background: var(--surface-3) !important;
@@ -9564,7 +9557,6 @@
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32) !important;
         }
         body.theme-light .workouts-subtab-btn.active,
-        body.theme-light .arena-subtab-btn.active,
         body.theme-light .tree-view-toggle-btn.active,
         body.theme-light #tab-view-chat .chat-tab-btn.active {
             background: #ffffff !important;
@@ -10314,14 +10306,19 @@
                 min-height: 440px !important;
                 border-radius: 16px !important;
             }
-            .lw-preset-grid {
+            .lw-preset-grid:not(.lw-preset-vertical-list) {
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
                 gap: 8px !important;
             }
-            .lw-preset-card {
+            .lw-preset-card:not(.lw-preset-row-tile) {
                 padding: 12px 11px !important;
                 border-radius: 14px !important;
                 min-height: 112px !important;
+            }
+            .lw-preset-card.lw-preset-row-tile {
+                padding: 11px 13px !important;
+                border-radius: 14px !important;
+                min-height: 62px !important;
             }
             .lw-preset-title {
                 font-size: 0.84rem !important;
@@ -10342,6 +10339,485 @@
             .profile-hub-btn {
                 min-height: 62px !important;
                 padding: 12px 14px !important;
+            }
+        }
+
+        /* =========================================================================
+           MULTI-SCREEN NATIVE MOBILE ARCHITECTURE (APPLE MAPS / HEVY / WHATSAPP)
+           ========================================================================= */
+
+        /* 1. ALBERO: Apple-Maps Single Top Bar + Collapsible Search + Floating Rank Sheet */
+        .tree-compact-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto 8px auto;
+            box-sizing: border-box;
+        }
+        .tree-rank-pill-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface-1);
+            border: 1px solid var(--line-color);
+            border-radius: 12px;
+            padding: 6px 10px 8px 8px;
+            color: var(--text);
+            cursor: pointer;
+            min-width: 0;
+            max-width: 54%;
+            overflow: hidden;
+            text-align: left;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+        .tree-rank-pill-btn:active {
+            transform: scale(0.98);
+        }
+        .tree-compact-rank-icon {
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .tree-compact-rank-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+        .tree-compact-rank-meta {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            line-height: 1.15;
+        }
+        .tree-compact-rank-label {
+            font-family: var(--font-display);
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tree-compact-xp-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: var(--subtext);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .tree-compact-progress-mini {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 2.5px;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .tree-compact-progress-mini > span {
+            display: block;
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.35s ease;
+        }
+        .tree-compact-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .tree-compact-select-box {
+            padding: 2px 6px !important;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            max-width: 122px;
+        }
+        .tree-compact-select-box .custom-select {
+            font-size: 0.78rem !important;
+            max-width: 108px !important;
+            padding: 3px 2px !important;
+        }
+        .tree-icon-action-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: var(--surface-1);
+            border: 1px solid var(--line-color);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+        .tree-icon-action-btn.active {
+            background: var(--text);
+            color: var(--bg-color);
+            border-color: var(--text);
+        }
+        .tree-search-collapsible {
+            display: none;
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto 8px auto;
+        }
+        .tree-search-collapsible.open {
+            display: block;
+        }
+        .tree-rank-sheet-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.62);
+            z-index: 9900;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .tree-rank-sheet-backdrop.open {
+            display: block;
+        }
+        .tree-rank-sheet {
+            display: none !important;
+            position: fixed;
+            top: max(14px, env(safe-area-inset-top, 14px));
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(460px, calc(100vw - 24px)) !important;
+            background: var(--surface-1) !important;
+            border: 1px solid var(--line-color-light) !important;
+            border-radius: 20px !important;
+            padding: 16px !important;
+            z-index: 9910;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72) !important;
+            box-sizing: border-box;
+        }
+        .tree-rank-sheet.open {
+            display: block !important;
+        }
+        .tree-rank-sheet-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--line-color);
+        }
+
+        /* 2. ALLENAMENTI LIVE: Apple Fitness / Hevy Vertical Hub + Dedicated Detail Screen */
+        .lw-header-banner {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            flex-wrap: wrap !important;
+            gap: 8px !important;
+            border-bottom: none !important;
+            padding: 0 0 12px 0 !important;
+            margin: 0 !important;
+        }
+        .lw-header-banner .lw-quota-strip {
+            margin: 0 !important;
+            padding: 7px 11px !important;
+            flex: 1 1 auto !important;
+            font-size: 0.75rem !important;
+        }
+        .lw-hub-utility-pills {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .lw-mini-chip-btn {
+            padding: 7px 11px !important;
+            font-size: 0.74rem !important;
+            font-weight: 600 !important;
+            border-radius: 10px !important;
+            white-space: nowrap !important;
+        }
+        .lw-section-kicker {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--subtext);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            margin: 2px 2px 8px 2px;
+        }
+        .lw-preset-vertical-list,
+        .lw-preset-grid.lw-preset-vertical-list {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 8px !important;
+            margin-bottom: 4px !important;
+        }
+        .lw-preset-card.lw-preset-row-tile {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            gap: 13px !important;
+            width: 100% !important;
+            min-height: 66px !important;
+            padding: 12px 14px !important;
+            border-radius: 15px !important;
+            background: var(--surface-1) !important;
+            border: 1px solid var(--line-color) !important;
+            text-align: left !important;
+            cursor: pointer !important;
+            box-sizing: border-box !important;
+        }
+        .lw-preset-card.lw-preset-row-tile:hover {
+            background: var(--surface-2) !important;
+            border-color: var(--line-color-light) !important;
+        }
+        .lw-preset-row-tile .lw-preset-icon-badge {
+            width: 42px !important;
+            height: 42px !important;
+            border-radius: 12px !important;
+            background: var(--surface-2) !important;
+            border: 1px solid var(--line-color) !important;
+            color: var(--text) !important;
+        }
+        .lw-preset-row-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+        .lw-preset-row-tile .lw-preset-title {
+            font-size: 0.92rem !important;
+            font-weight: 700 !important;
+            color: var(--text) !important;
+        }
+        .lw-preset-row-tile .lw-preset-desc {
+            font-size: 0.73rem !important;
+            color: var(--subtext) !important;
+            -webkit-line-clamp: 1 !important;
+        }
+        .lw-preset-row-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .lw-preset-chevron {
+            font-size: 1.2rem;
+            color: var(--subtext);
+            opacity: 0.65;
+            line-height: 1;
+        }
+
+        /* Schermata Dedicata Dettaglio Scheda */
+        .lw-detail-nav-bar,
+        .arena-detail-nav-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--line-color);
+        }
+        .lw-detail-nav-title {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text);
+            text-align: center;
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .lw-detail-hero-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding: 14px;
+            border-radius: 16px;
+            background: var(--surface-1);
+            border: 1px solid var(--line-color);
+        }
+        .lw-detail-add-panel {
+            padding: 13px;
+            margin-bottom: 12px;
+            border-radius: 14px;
+            background: var(--surface-1);
+            border: 1px solid var(--line-color-light);
+        }
+        .lw-ex-accordion-card {
+            background: var(--surface-1);
+            border: 1px solid var(--line-color);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        .lw-ex-accordion-card.expanded {
+            border-color: var(--line-color-light);
+        }
+        .lw-ex-summary-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 12px 13px;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            text-align: left;
+            cursor: pointer;
+            box-sizing: border-box;
+        }
+        .lw-ex-summary-meta {
+            flex: 1;
+            min-width: 0;
+        }
+        .lw-ex-summary-name {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .lw-ex-summary-sub {
+            font-size: 0.74rem;
+            color: var(--subtext);
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+        .lw-ex-edit-pill {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--subtext);
+            background: var(--surface-2);
+            border: 1px solid var(--line-color);
+            border-radius: 8px;
+            padding: 4px 9px;
+            flex-shrink: 0;
+        }
+        .lw-ex-editor-drawer {
+            padding: 12px 13px 13px 13px;
+            border-top: 1px solid var(--line-color);
+            background: var(--surface-2);
+        }
+        .lw-detail-sticky-cta {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-top: 14px;
+            padding-top: 10px;
+        }
+        .lw-saved-ex-chip {
+            background: var(--surface-2);
+            border: 1px solid var(--line-color);
+            color: var(--subtext);
+            padding: 3px 8px;
+            border-radius: 7px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .lw-empty-box {
+            text-align: center;
+            padding: 28px 16px;
+            border: 1px dashed var(--line-color-light);
+            border-radius: 16px;
+            background: var(--surface-1);
+        }
+
+        /* 3. ARENA HUB -> DEDICATED SCREENS */
+        .arena-hub-screen {
+            display: none;
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .arena-hub-screen.active {
+            display: block;
+        }
+        .arena-hub-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .arena-hub-card {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 14px !important;
+            width: 100% !important;
+            min-height: 76px !important;
+            padding: 15px 16px !important;
+            border-radius: 16px !important;
+            background: var(--surface-1) !important;
+            border: 1px solid var(--line-color) !important;
+            color: var(--text) !important;
+            text-align: left !important;
+            white-space: normal !important;
+            cursor: pointer !important;
+            box-sizing: border-box !important;
+            box-shadow: none !important;
+            transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease !important;
+        }
+        .arena-hub-card:hover {
+            background: var(--surface-2) !important;
+            border-color: var(--line-color-light) !important;
+        }
+        .arena-hub-card:active {
+            transform: scale(0.99);
+        }
+
+        /* 4. CHAT FULL-SCREEN WHATSAPP THREAD MODE */
+        #tab-view-chat.chat-in-thread .tab-header-banner,
+        #tab-view-chat.chat-in-thread #chat-tabs {
+            display: none !important;
+        }
+        #tab-view-chat.chat-in-thread #chat-thread-header {
+            background: var(--surface-1) !important;
+            border-bottom: 1px solid var(--line-color) !important;
+            padding: 10px 12px !important;
+        }
+
+        @media (max-width: 680px) {
+            /* Albero a schermo quasi intero (Apple Maps feel!) */
+            .skill-tree-viewport {
+                height: calc(100dvh - 152px) !important;
+                min-height: 490px !important;
+                border-radius: 16px !important;
+            }
+            /* Chat 100% edge-to-edge full-screen su telefono */
+            body.chat-tab-active {
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+            #tab-view-chat {
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+            #tab-view-chat .tab-header-banner.chat-banner-compact {
+                padding: 4px 14px 8px 14px !important;
+            }
+            #tab-view-chat #chat-panel {
+                border-radius: 0 !important;
+                border-left: none !important;
+                border-right: none !important;
+                border-bottom: none !important;
+            }
+            .lw-detail-sticky-cta {
+                position: sticky;
+                bottom: calc(82px + env(safe-area-inset-bottom, 10px));
+                background: linear-gradient(to top, var(--bg-color) 75%, transparent);
+                padding: 14px 0 6px 0;
+                z-index: 20;
             }
         }
 
@@ -10621,54 +11097,76 @@
     </svg>
 
     <!-- ====================================================================
-         TAB 1: ALBERO DELLE SKILL (RPG SKILL TREE & SCHEDE)
+         TAB 1: ALBERO DELLE SKILL — APPLE MAPS STYLE (MAPPA PROTAGONISTA)
          ==================================================================== -->
     <div class="main-tab-view active" id="tab-view-tree">
-        <div class="header">
+        <!-- 1 SOLA BARRA COMPATTA IN ALTO -->
+        <div class="tree-compact-topbar" id="tree-compact-topbar">
+            <button type="button" class="tree-rank-pill-btn" id="tree-rank-pill-btn" onclick="toggleTreeRankSheet()" aria-expanded="false" title="Dettagli Grado, XP e Account">
+                <span class="tree-compact-rank-icon" id="tree-compact-rank-icon"></span>
+                <span class="tree-compact-rank-meta">
+                    <span class="tree-compact-rank-label" id="tree-compact-rank-label">Unranked</span>
+                    <span class="tree-compact-xp-label" id="tree-compact-xp-label">0 XP</span>
+                </span>
+                <span class="tree-compact-progress-mini"><span id="tree-compact-progress-fill" style="width:0%;"></span></span>
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.55; flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <div class="tree-compact-actions">
+                <div class="selector-box tree-compact-select-box">
+                    <label for="categorySelect" style="display:none;">Sezione</label>
+                    <select id="categorySelect" class="custom-select" onchange="changeCategory(this.value)" aria-label="Filtra sezione">
+                        <option value="all">Tutte</option>
+                    </select>
+                </div>
+                <button type="button" class="tree-icon-action-btn" id="tree-search-toggle-btn" onclick="toggleTreeSearchBar()" title="Cerca una skill" aria-label="Cerca una skill">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </button>
+                <button type="button" class="tree-icon-action-btn" id="tree-view-quick-btn" onclick="toggleSkillTreeView(treeViewMode === 'graph' ? 'cards' : 'graph')" title="Passa tra Albero e Schede" aria-label="Cambia vista Albero/Schede">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- BARRA RICERCA A COMPARSA (APERTA SOLO QUANDO TOCCHI LA LENTE) -->
+        <div class="tree-search-collapsible" id="tree-search-collapsible">
+            <div class="skill-search-wrapper">
+                <div class="skill-search-box">
+                    <span class="skill-search-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--subtext);"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                    <input type="search" id="skill-search-input" name="skill_tree_filter_q" placeholder="Cerca skill (es. Planche, Pull Ups, Dip...)" oninput="handleSkillSearch(this.value)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" onblur="if(!this.value)this.setAttribute('readonly','readonly')">
+                    <button type="button" id="skill-search-clear" onclick="clearSkillSearch(); toggleTreeSearchBar(false);" title="Chiudi ricerca">✕</button>
+                </div>
+                <div id="skill-search-count" class="skill-search-count"></div>
+            </div>
+        </div>
+
+        <!-- SCHEDA FLOTTANTE GRADO, XP, VISTA & ACCOUNT (APERTA AL TOCCO DELLA PILLOLA IN ALTO) -->
+        <div class="tree-rank-sheet-backdrop" id="tree-rank-sheet-backdrop" onclick="closeTreeRankSheet()"></div>
+        <div class="tree-rank-sheet header" id="tree-rank-sheet" role="dialog" aria-label="Dettagli Grado e Account">
+            <div class="tree-rank-sheet-head">
+                <h1 style="margin:0; font-size:1.05rem;">Occhionero's Calisthenics Tree</h1>
+                <button type="button" class="tree-icon-action-btn" onclick="closeTreeRankSheet()" aria-label="Chiudi" style="width:32px; height:32px;">✕</button>
+            </div>
             <div class="auth-bar" id="auth-bar">
-                <span id="user-status-text"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" style="filter:drop-shadow(0 0 4px rgba(96, 165, 250, 0.7)); vertical-align:-2px;"><defs><linearGradient id="auth-user-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="url(#auth-user-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="7" r="4" stroke="url(#auth-user-grad)" stroke-width="2" fill="rgba(96, 165, 250, 0.2)"/></svg> Non autenticato (Salvataggio locale) <span id="tree-streak-badge" class="streak-badge" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.35); color:#f87171; border-radius:999px; padding:2px 8px; font-size:0.75rem; font-weight:800; margin-left:6px; display:none; align-items:center; gap:3px;">🔥 0</span></span>
+                <span id="user-status-text">Non autenticato (Salvataggio locale) <span id="tree-streak-badge" class="streak-badge" style="background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.32); color:#fbbf24; border-radius:999px; padding:2px 8px; font-size:0.74rem; font-weight:700; margin-left:6px; display:none; align-items:center; gap:3px;">0g</span></span>
                 <div class="auth-actions" id="auth-actions-container">
-                    <button class="btn-auth-secondary" onclick="openAuthModal('login')">Accedi</button>
-                    <button class="btn-auth" onclick="openAuthModal('signup')">Registrati</button>
+                    <button class="btn-auth-secondary" onclick="closeTreeRankSheet(); openAuthModal('login')">Accedi</button>
+                    <button class="btn-auth" onclick="closeTreeRankSheet(); openAuthModal('signup')">Registrati</button>
                 </div>
             </div>
-
-            <div class="top-bar">
-                <h1>Occhionero's Calisthenics Tree</h1>
-                <div class="controls-group">
-                    <div class="selector-box">
-                        <label for="categorySelect"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" style="filter:drop-shadow(0 0 4px rgba(56, 189, 248, 0.7)); vertical-align:-2px;"><defs><linearGradient id="hdr-folder" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" stroke="url(#hdr-folder)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56, 189, 248, 0.18)"/></svg> Sezione:</label>
-                        <select id="categorySelect" class="custom-select" onchange="changeCategory(this.value)">
-                            <option value="all">Tutte (Tutto)</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
             <div class="rank-card">
                 <div id="rank-icon-box" class="rank-badge-box"></div>
-                <h2 id="user-rank" style="margin:0; color: var(--accent); font-size: 1.1rem;">GRADO: Unranked</h2>
-                <p id="total-xp" style="margin: 4px 0 0 0; font-weight: 600; font-size: 0.9rem;">XP Totali: 0</p>
+                <h2 id="user-rank" style="margin:0; color: var(--accent); font-size: 1.05rem;">GRADO: Unranked</h2>
+                <p id="total-xp" style="margin: 3px 0 0 0; font-weight: 600; font-size: 0.85rem;">XP Totali: 0</p>
                 <div class="progress-bar">
                     <div class="progress-fill" id="rank-progress"></div>
                 </div>
             </div>
-        </div>
-
-        <!-- VIEW SWITCHER & SEARCH TOOLBAR -->
-        <div class="tree-view-header-controls">
-            <div class="tree-view-toggle-bar">
-                <button type="button" class="tree-view-toggle-btn active" id="btn-view-graph" onclick="toggleSkillTreeView('graph')">Albero</button>
-                <button type="button" class="tree-view-toggle-btn" id="btn-view-cards" onclick="toggleSkillTreeView('cards')">Schede</button>
-            </div>
-
-            <div class="skill-search-wrapper">
-                <div class="skill-search-box">
-                    <span class="skill-search-icon"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" style="filter:drop-shadow(0 0 4px rgba(56, 189, 248, 0.75));"><defs><linearGradient id="hdr-search" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient></defs><circle cx="11" cy="11" r="7" stroke="url(#hdr-search)" stroke-width="2.2" fill="rgba(56, 189, 248, 0.12)"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="url(#hdr-search)" stroke-width="2.5" stroke-linecap="round"/></svg></span>
-                    <input type="search" id="skill-search-input" name="skill_tree_filter_q" placeholder="Cerca skill (es. Planche, Pull Ups, Dip...)" oninput="handleSkillSearch(this.value)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" onblur="if(!this.value)this.setAttribute('readonly','readonly')">
-                    <button type="button" id="skill-search-clear" onclick="clearSkillSearch()" title="Cancella ricerca">✕</button>
+            <div class="tree-view-header-controls" style="margin-bottom:0 !important;">
+                <div class="tree-view-toggle-bar">
+                    <button type="button" class="tree-view-toggle-btn active" id="btn-view-graph" onclick="toggleSkillTreeView('graph'); closeTreeRankSheet();">Albero</button>
+                    <button type="button" class="tree-view-toggle-btn" id="btn-view-cards" onclick="toggleSkillTreeView('cards'); closeTreeRankSheet();">Schede</button>
                 </div>
-                <div id="skill-search-count" class="skill-search-count"></div>
             </div>
         </div>
 
@@ -10796,30 +11294,60 @@
     </button>
 
     <!-- ====================================================================
-         TAB 3: ARENA (DUELLI 1VS1 & CLASSIFICA GLOBALE)
+         TAB 3: ARENA (HUB PULITO -> SCHERMATE DEDICATE A TUTTO SCHERMO)
          ==================================================================== -->
     <div class="main-tab-view" id="tab-view-arena">
-        <div class="tab-header-banner">
+        <div class="tab-header-banner" id="arena-main-header">
             <h2>Arena</h2>
-            <p>Duelli 1vs1 e Classifica Globale.</p>
+            <p>Duelli 1vs1, sfide solitarie e classifica globale.</p>
         </div>
 
-        <div class="arena-subtabs-nav">
-            <button type="button" class="arena-subtab-btn active" id="btn-subtab-challenges" onclick="switchArenaSubTab('challenges')">Duelli & Sfide</button>
-            <button type="button" class="arena-subtab-btn" id="btn-subtab-leaderboard" onclick="switchArenaSubTab('leaderboard')">Classifica</button>
+        <!-- ARENA HUB: 3 ingressi grandi e puliti -->
+        <div class="arena-hub-screen active" id="arena-hub-screen">
+            <div class="arena-hub-list">
+                <button type="button" class="arena-hub-card arena-subtab-btn" id="btn-subtab-challenges" onclick="switchArenaSubTab('challenges')">
+                    <span class="profile-hub-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6"/><path d="M8 16l-4 4"/></svg></span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title-row">
+                            <span class="profile-hub-title">Duelli 1vs1 & Sfide</span>
+                            <span class="challenges-badge-dot" id="challenges-badge-dot" style="display:none; position:static; width:8px; height:8px;"></span>
+                        </span>
+                        <span class="profile-hub-sub">Sfide attive, inviti ricevuti e nuovi duelli</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+
+                <button type="button" class="arena-hub-card" id="btn-arena-hub-solo" onclick="openSoloChallengeModal()">
+                    <span class="profile-hub-icon" style="background:var(--accent-subtle) !important; border-color:rgba(16,185,129,0.28) !important; color:var(--accent) !important;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title-row">
+                            <span class="profile-hub-title">Sfida Solitaria AI</span>
+                            <span class="profile-hub-pill">Coach Ares</span>
+                        </span>
+                        <span class="profile-hub-sub">Scegli obiettivo e certifica col video a 5 FPS</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+
+                <button type="button" class="arena-hub-card arena-subtab-btn" id="btn-subtab-leaderboard" onclick="switchArenaSubTab('leaderboard')">
+                    <span class="profile-hub-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z"/></svg></span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title">Classifica Globale</span>
+                        <span class="profile-hub-sub">Posizione live, XP totali e profili degli atleti</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+            </div>
         </div>
 
-        <!-- Subtab 1: Challenges -->
-        <div class="arena-subtab-pane active" id="arena-subtab-challenges">
+        <!-- Schermata dedicata 1: Duelli & Sfide -->
+        <div class="arena-subtab-pane" id="arena-subtab-challenges">
+            <div class="arena-detail-nav-bar">
+                <button type="button" class="profile-hub-back-btn" onclick="backToArenaHub()">← Arena</button>
+                <span class="lw-detail-nav-title">Duelli & Sfide</span>
+                <button type="button" class="chat-new-btn" onclick="openCreateChallengeModal()" style="padding:7px 12px; font-size:0.78rem; white-space:nowrap;">+ Nuova</button>
+            </div>
             <div class="arena-card-box">
-                <div class="arena-card-box-header">
-                    <h3 style="display:flex; align-items:center; gap:8px;">Sfide attive</h3>
-                    <div style="display:flex; gap:8px; align-items:center;">
-                        <span class="challenges-badge-dot" id="challenges-badge-dot" style="display:none;"></span>
-                        <button class="btn-auth-secondary" style="font-size:0.8rem; padding:7px 12px; display:inline-flex; align-items:center; gap:6px;" onclick="openSoloChallengeModal()">Sfida Solitaria</button>
-                        <button class="chat-new-btn" onclick="openCreateChallengeModal()" style="display:inline-flex; align-items:center; gap:6px; padding:7px 13px; font-size:0.8rem;">+ Nuova Sfida</button>
-                    </div>
-                </div>
                 <div class="challenges-panel active" id="challenges-panel" style="position:static; width:100%; height:auto; box-shadow:none; border:none; background:transparent;">
                     <div class="challenges-list" id="challenges-list">
                         <p style="color: var(--subtext); text-align:center; font-size:0.85rem;">Caricamento sfide...</p>
@@ -10828,11 +11356,15 @@
             </div>
         </div>
 
-        <!-- Subtab 2: Leaderboard -->
+        <!-- Schermata dedicata 2: Classifica Globale -->
         <div class="arena-subtab-pane" id="arena-subtab-leaderboard">
+            <div class="arena-detail-nav-bar">
+                <button type="button" class="profile-hub-back-btn" onclick="backToArenaHub()">← Arena</button>
+                <span class="lw-detail-nav-title">Classifica Globale</span>
+                <span style="width:40px;"></span>
+            </div>
             <div class="arena-card-box">
                 <div class="leaderboard-section" style="margin-top:0;">
-                    <h3 class="leaderboard-title" style="display:flex; align-items:center; gap:8px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" style="filter:drop-shadow(0 0 5px rgba(250, 204, 21, 0.8));"><defs><linearGradient id="hdr-ldr-trophy" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" stroke="url(#hdr-ldr-trophy)" stroke-width="2" stroke-linecap="round"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" stroke="url(#hdr-ldr-trophy)" stroke-width="2" stroke-linecap="round"/><path d="M4 22h16" stroke="url(#hdr-ldr-trophy)" stroke-width="2" stroke-linecap="round"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34" stroke="url(#hdr-ldr-trophy)" stroke-width="2"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z" stroke="url(#hdr-ldr-trophy)" stroke-width="2" stroke-linecap="round" fill="rgba(250, 204, 21, 0.2)"/></svg> Classifica Globale Atleti</h3>
                     <div class="leaderboard-list" id="leaderboard-container">
                         <p style="color: var(--subtext); text-align: center; font-size: 0.9rem;">Caricamento classifica...</p>
                     </div>
@@ -15989,6 +16521,19 @@ function updateUI() {
             const progressPercent = nextRankXp === prevRankXp ? 100 : Math.min(((currentXp - prevRankXp) / (nextRankXp - prevRankXp)) * 100, 100);
             document.getElementById('rank-progress').style.width = `${progressPercent}%`;
 
+            // Sincronizza la pillola compatta stile Apple Maps nella topbar dell'Albero
+            const cIcon = document.getElementById('tree-compact-rank-icon');
+            if (cIcon) cIcon.innerHTML = currentRank.iconSvg || '';
+            const cRank = document.getElementById('tree-compact-rank-label');
+            if (cRank) {
+                cRank.innerText = currentRank.name || 'Unranked';
+                if (currentRank.tierColor) cRank.style.color = currentRank.tierColor;
+            }
+            const cXp = document.getElementById('tree-compact-xp-label');
+            if (cXp) cXp.innerText = `${currentXp.toLocaleString('it-IT')} XP`;
+            const cFill = document.getElementById('tree-compact-progress-fill');
+            if (cFill) cFill.style.width = `${progressPercent}%`;
+
             const container = document.getElementById('tree');
             container.innerHTML = '';
 
@@ -17064,6 +17609,7 @@ function updateUI() {
                 ],
                 navigate: () => {
                     closeAllTourModals();
+                    if (typeof backToLiveWorkoutHub === 'function') lwSetupScreen = 'hub';
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
                     if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
                 }
@@ -17082,6 +17628,7 @@ function updateUI() {
                 ],
                 navigate: () => {
                     closeAllTourModals();
+                    if (typeof backToLiveWorkoutHub === 'function') lwSetupScreen = 'hub';
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
                     if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
                 }
@@ -17172,7 +17719,7 @@ function updateUI() {
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
-                    if (typeof switchArenaSubTab === 'function') switchArenaSubTab('challenges');
+                    if (typeof backToArenaHub === 'function') backToArenaHub();
                 }
             },
             {
@@ -20748,13 +21295,42 @@ function updateUI() {
             }, 100);
         }
 
+        let lwSetupScreen = 'hub'; // 'hub' | 'detail' | 'saved'
+        let lwExpandedExUid = null;
+        let lwShowAddExercise = false;
+
+        function backToLiveWorkoutHub() {
+            lwSetupScreen = 'hub';
+            lwExpandedExUid = null;
+            lwShowAddExercise = false;
+            renderLiveWorkoutStudio();
+            try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
+        }
+        window.backToLiveWorkoutHub = backToLiveWorkoutHub;
+
+        function toggleLiveExerciseExpand(uid) {
+            lwExpandedExUid = (lwExpandedExUid === uid) ? null : uid;
+            renderLiveWorkoutStudio();
+        }
+        window.toggleLiveExerciseExpand = toggleLiveExerciseExpand;
+
+        function toggleLiveAddExerciseBox() {
+            lwShowAddExercise = !lwShowAddExercise;
+            renderLiveWorkoutStudio();
+        }
+        window.toggleLiveAddExerciseBox = toggleLiveAddExerciseBox;
+
         function selectLiveWorkoutPreset(presetId) {
             const st = loadLiveWorkoutState();
             st.presetId = presetId;
+            lwExpandedExUid = null;
             if (presetId === 'saved') {
+                lwSetupScreen = 'saved';
+                lwShowAddExercise = false;
                 st.editingSavedRoutineId = null;
                 saveLiveWorkoutState();
                 renderLiveWorkoutStudio();
+                try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
                 return;
             }
             const preset = buildLiveWorkoutPreset(presetId);
@@ -20764,8 +21340,11 @@ function updateUI() {
             st.exercises = preset.exercises;
             st.activeExIdx = 0;
             st.currentInputVal = preset.exercises[0] ? preset.exercises[0].targetVal : 8;
+            lwSetupScreen = 'detail';
+            lwShowAddExercise = (presetId === 'custom' || !preset.exercises || preset.exercises.length === 0);
             saveLiveWorkoutState();
             renderLiveWorkoutStudio();
+            try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
         }
         window.selectLiveWorkoutPreset = selectLiveWorkoutPreset;
 
@@ -20931,6 +21510,9 @@ function updateUI() {
             });
             st.activeExIdx = 0;
             st.currentInputVal = st.exercises[0] ? st.exercises[0].targetVal : 8;
+            lwSetupScreen = 'detail';
+            lwExpandedExUid = null;
+            lwShowAddExercise = false;
             saveLiveWorkoutState();
             renderLiveWorkoutStudio();
             if (autoStart) {
@@ -21243,6 +21825,9 @@ function updateUI() {
             }
             stopLiveWorkoutMasterLoop();
             liveWorkoutState = null;
+            lwSetupScreen = 'hub';
+            lwExpandedExUid = null;
+            lwShowAddExercise = false;
             saveLiveWorkoutState();
             loadLiveWorkoutState();
             renderLiveWorkoutStudio();
@@ -21276,6 +21861,9 @@ function updateUI() {
             st.name = found.name || 'Allenamento';
             st.exercises = exs.length > 0 ? exs : buildLiveWorkoutPreset('smart').exercises;
             st.activeExIdx = 0;
+            lwSetupScreen = 'detail';
+            lwExpandedExUid = null;
+            lwShowAddExercise = false;
             saveLiveWorkoutState();
             switchWorkoutsSubTab('live');
             if (typeof showAppToast === 'function') {
@@ -21412,34 +22000,75 @@ function updateUI() {
                     return unlockedOpts ? `<optgroup label="${escapeHtml(c.title)}">${unlockedOpts}</optgroup>` : '';
                 }).join('');
 
+                // Siluette calistheniche su misura (Planche, Sbarra Pull-Up, Verticale Handstand, Pistol Squat, Full Body, Skill Tree, Builder, Salvate)
                 const presetSvgIcons = {
-                    smart: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="19" r="2.2"/><path d="M12 7.2v9.6M7.8 11.2l4.2-2.2 4.2 2.2"/></svg>',
-                    push: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg>',
-                    pull: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M12 6v13"/><polyline points="8 15 12 19 16 15"/></svg>',
-                    handstand_core: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>',
-                    legs: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
-                    full_body: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
-                    custom: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
-                    saved: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+                    smart: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="4.5" r="2.2"/><circle cx="5.5" cy="11.5" r="2"/><circle cx="18.5" cy="11.5" r="2"/><circle cx="12" cy="19.5" r="2.2"/>
+                        <path d="M12 6.7v10.6M7.3 10.6l4.7-2.4 4.7 2.4M7.3 12.6l4.7 3.6 4.7-3.6"/>
+                    </svg>`,
+                    push: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="2.5" y1="19.5" x2="21.5" y2="19.5" opacity="0.38"/>
+                        <circle cx="18.8" cy="8.8" r="2"/>
+                        <path d="M4 11.2h12.2"/>
+                        <path d="M14.2 11.2L12.6 19.2"/>
+                        <path d="M16.2 11.2L15 19.2" opacity="0.55"/>
+                    </svg>`,
+                    pull: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="4.5" x2="21" y2="4.5"/>
+                        <circle cx="12" cy="8.2" r="2"/>
+                        <path d="M7.5 4.5L6.5 9.2L10 11.2h4l3.5-2L16.5 4.5"/>
+                        <path d="M12 11.2v5.8"/>
+                        <path d="M10.2 17l-1 4.2M13.8 17l1 4.2"/>
+                    </svg>`,
+                    handstand_core: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="20.5" x2="19" y2="20.5" opacity="0.38"/>
+                        <circle cx="12" cy="15.8" r="1.8"/>
+                        <path d="M9.6 20.5L10.4 13.4h3.2L14.4 20.5"/>
+                        <path d="M12 13.4V7.2"/>
+                        <path d="M11.2 7.2L10.6 2.8M12.8 7.2L13.4 2.8"/>
+                    </svg>`,
+                    legs: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="20.5" x2="21" y2="20.5" opacity="0.38"/>
+                        <circle cx="9.2" cy="5.2" r="2"/>
+                        <path d="M9.2 7.5L8.2 13.5"/>
+                        <path d="M8.8 9.8l5.8.6"/>
+                        <path d="M8.2 13.5l3.2 2.4-2.2 4.6"/>
+                        <path d="M8.2 13.5l10.6 1.2"/>
+                    </svg>`,
+                    full_body: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="4.6" r="2.1"/>
+                        <path d="M5 7.5l7 2.5 7-2.5"/>
+                        <path d="M12 10v5.5"/>
+                        <path d="M12 15.5l-4.2 5.5M12 15.5l4.2 5.5"/>
+                    </svg>`,
+                    custom: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="6" x2="14" y2="6"/><line x1="4" y1="12" x2="11" y2="12"/><line x1="4" y1="18" x2="11" y2="18"/>
+                        <circle cx="17.5" cy="15.5" r="4.5"/><line x1="17.5" y1="13.5" x2="17.5" y2="17.5"/><line x1="15.5" y1="15.5" x2="19.5" y2="15.5"/>
+                    </svg>`,
+                    saved: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21l-7-4.8L5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                    </svg>`
                 };
 
-                const presets = [
-                    { id: 'smart', title: 'Smart Skill-Tree', desc: 'Esercizi sbloccati entro i massimali', xp: 150, maxDay: 5 },
-                    { id: 'push', title: 'Push & Planche', desc: 'Push-up, dip e planche sbloccate', xp: 150, maxDay: 5 },
-                    { id: 'pull', title: 'Pull & Levers', desc: 'Trazioni, Muscle-Up e lever sbloccati', xp: 150, maxDay: 5 },
-                    { id: 'handstand_core', title: 'Handstand & Core', desc: 'Verticale, L-Sit e core sbloccati', xp: 150, maxDay: 5 },
-                    { id: 'legs', title: 'Gambe & Potenza', desc: 'Squat, Pistol e pliometria sbloccati', xp: 150, maxDay: 5 },
-                    { id: 'full_body', title: 'Full Body', desc: 'Sessione completa dinamica', xp: 500, maxDay: 1 },
-                    { id: 'custom', title: 'Da Zero', desc: 'Crea e salva la tua scheda', xp: 500, maxDay: 1 },
-                    { id: 'saved', title: `Salvate (${savedRoutines.length})`, desc: 'Le tue schede personalizzate', xp: 500, maxDay: 1 }
+                const quickPresets = [
+                    { id: 'smart', title: 'Smart Skill-Tree', desc: 'Esercizi sbloccati calibrati sui tuoi massimali', xp: 150, maxDay: 5 },
+                    { id: 'push', title: 'Push & Planche', desc: 'Push-up, dip e propedeutiche di planche', xp: 150, maxDay: 5 },
+                    { id: 'pull', title: 'Pull & Levers', desc: 'Trazioni, Muscle-Up e front/back lever', xp: 150, maxDay: 5 },
+                    { id: 'handstand_core', title: 'Handstand & Core', desc: 'Verticale, L-Sit e tenute di core', xp: 150, maxDay: 5 },
+                    { id: 'legs', title: 'Gambe & Potenza', desc: 'Squat, Pistol e forza esplosiva', xp: 150, maxDay: 5 }
+                ];
+                const fullPresets = [
+                    { id: 'full_body', title: 'Full Body', desc: 'Sessione completa dinamica su tutte le catene', xp: 500, maxDay: 1 },
+                    { id: 'custom', title: 'Crea da Zero', desc: 'Costruisci e salva una scheda su misura', xp: 500, maxDay: 1 },
+                    { id: 'saved', title: `Schede Salvate (${savedRoutines.length})`, desc: 'Avvia o modifica le tue routine salvate', xp: 500, maxDay: 1 }
                 ];
 
                 const quotaToday = getDailyWorkoutQuotaStatus();
                 const quotaStatusText = quotaToday.full500Count >= 1
-                    ? `Oggi: <strong style="color:var(--accent);">1/1 Completo (500 XP)</strong> · Limite giornaliero raggiunto`
+                    ? `Oggi: <strong style="color:var(--accent);">1/1 Completo</strong> · Limite raggiunto`
                     : (quotaToday.mini150Count > 0
-                        ? `Oggi: <strong style="color:var(--text);">${quotaToday.mini150Count}/5 Rapidi (150 XP)</strong> · Completo 500 XP bloccato oggi`
-                        : `Oggi: <strong style="color:var(--text);">0/5 Rapidi (150 XP)</strong> oppure <strong style="color:var(--accent);">0/1 Completo (500 XP)</strong>`);
+                        ? `Oggi: <strong style="color:var(--text);">${quotaToday.mini150Count}/5 Rapidi</strong> · 500 XP bloccato`
+                        : `Oggi: <strong style="color:var(--text);">0/5 Rapidi</strong> · <strong style="color:var(--accent);">0/1 Completo</strong>`);
 
                 const quotaStripHtml = `
                     <div class="lw-quota-strip">
@@ -21447,166 +22076,204 @@ function updateUI() {
                     </div>
                 `;
 
-                const presetsHtml = presets.map(p => `
-                    <button type="button" class="lw-preset-card ${st.presetId === p.id ? 'selected' : ''}" onclick="selectLiveWorkoutPreset('${p.id}')">
-                        <div class="lw-preset-card-head">
-                            <span class="lw-preset-icon-badge">${presetSvgIcons[p.id] || ''}</span>
+                const renderPresetRow = (p) => `
+                    <button type="button" class="lw-preset-card lw-preset-row-tile" onclick="selectLiveWorkoutPreset('${p.id}')">
+                        <span class="lw-preset-icon-badge">${presetSvgIcons[p.id] || ''}</span>
+                        <span class="lw-preset-row-meta">
+                            <span class="lw-preset-title">${p.title}</span>
+                            <span class="lw-preset-desc">${p.desc}</span>
+                        </span>
+                        <span class="lw-preset-row-right">
                             <span class="lw-preset-xp-pill ${p.xp === 500 ? 'tier-500' : 'tier-150'}">+${p.xp} XP</span>
-                        </div>
-                        <span class="lw-preset-title">${p.title}</span>
-                        <span class="lw-preset-desc">${p.desc}</span>
+                            <span class="lw-preset-chevron">›</span>
+                        </span>
                     </button>
-                `).join('');
+                `;
 
-                // Vista dedicata: SCHEDE SALVATE
-                if (st.presetId === 'saved') {
+                // ==============================================================
+                // SCHERMATA 1: HUB ALLENAMENTI (PULITISSIMO — SOLO SCELTA SCHEDA)
+                // ==============================================================
+                if (lwSetupScreen === 'hub') {
+                    root.innerHTML = `
+                        <div class="lw-header-banner">
+                            ${quotaStripHtml}
+                            <div class="lw-hub-utility-pills">
+                                <button type="button" id="lw-info-rules-btn" onclick="openLiveWorkoutRulesInfoModal()" class="btn-auth-secondary lw-mini-chip-btn">Regole XP</button>
+                                <button type="button" onclick="toggleLiveWorkoutAudio()" class="btn-auth-secondary lw-mini-chip-btn">${st.audioEnabled ? 'Audio ON' : 'Audio OFF'}</button>
+                            </div>
+                        </div>
+
+                        <div class="lw-section-kicker">Allenamenti Rapidi · +150 XP</div>
+                        <div class="lw-preset-grid lw-preset-vertical-list">${quickPresets.map(renderPresetRow).join('')}</div>
+
+                        <div class="lw-section-kicker" style="margin-top:16px;">Completi & Personalizzati · +500 XP</div>
+                        <div class="lw-preset-vertical-list">${fullPresets.map(renderPresetRow).join('')}</div>
+                    `;
+                    return;
+                }
+
+                // ==============================================================
+                // SCHERMATA 2: SCHEDE SALVATE (SCHERMATA DEDICATA CON ← SCHEDE)
+                // ==============================================================
+                if (lwSetupScreen === 'saved' || st.presetId === 'saved') {
                     const savedCardsHtml = savedRoutines.length > 0
                         ? savedRoutines.map(r => {
                             const exChips = (r.exercises || []).map(ex => {
                                 const unit = ex.type === 'time' ? 's' : 'rip';
-                                return `<span style="background:var(--surface-2); border:1px solid var(--line-color); color:var(--text); padding:2px 7px; border-radius:6px; font-size:0.7rem; font-weight:600;">${escapeHtml(ex.name)} ${ex.targetSets}×${ex.targetVal}${unit}</span>`;
+                                return `<span class="lw-saved-ex-chip">${escapeHtml(ex.name)} ${ex.targetSets}×${ex.targetVal}${unit}</span>`;
                             }).join(' ');
                             return `
                                 <div class="lw-saved-card">
                                     <div class="lw-saved-card-top">
                                         <div>
-                                            <div style="font-size:0.9rem; font-weight:700; color:var(--text);">${escapeHtml(r.name || 'Scheda')}</div>
-                                            <div style="font-size:0.7rem; color:var(--subtext);">${(r.exercises || []).length} esercizi · ${escapeHtml(r.savedDate || '')}</div>
+                                            <div style="font-size:0.94rem; font-weight:700; color:var(--text);">${escapeHtml(r.name || 'Scheda')}</div>
+                                            <div style="font-size:0.72rem; color:var(--subtext);">${(r.exercises || []).length} esercizi · ${escapeHtml(r.savedDate || '')}</div>
                                         </div>
-                                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                                            <button type="button" class="btn-confirm" onclick="loadSavedLiveRoutine('${r.id}', true)" style="padding:6px 12px; font-size:0.75rem; border-radius:9px;">Avvia</button>
-                                            <button type="button" class="btn-auth-secondary" onclick="loadSavedLiveRoutine('${r.id}', false)" style="padding:6px 10px; font-size:0.75rem; border-radius:9px;">Modifica</button>
-                                            <button type="button" class="lw-remove-ex-btn" onclick="deleteSavedLiveRoutine('${r.id}')" title="Elimina scheda">✕</button>
-                                        </div>
+                                        <button type="button" class="lw-remove-ex-btn" onclick="deleteSavedLiveRoutine('${r.id}')" title="Elimina scheda">✕</button>
                                     </div>
-                                    <div style="display:flex; flex-wrap:wrap; gap:5px;">${exChips}</div>
+                                    <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${exChips}</div>
+                                    <div style="display:flex; gap:8px;">
+                                        <button type="button" class="btn-confirm" onclick="loadSavedLiveRoutine('${r.id}', true)" style="flex:1; padding:9px 12px; font-size:0.8rem;">Avvia</button>
+                                        <button type="button" class="btn-auth-secondary" onclick="loadSavedLiveRoutine('${r.id}', false)" style="padding:9px 14px; font-size:0.8rem;">Modifica</button>
+                                    </div>
                                 </div>
                             `;
                         }).join('')
-                        : `<div style="text-align:center; padding:24px 14px; border:1px dashed var(--line-color); border-radius:14px; color:var(--subtext); font-size:0.82rem;">
-                                Non hai ancora schede salvate.<br><br>
-                                <button type="button" class="btn-auth-secondary" onclick="selectLiveWorkoutPreset('custom')" style="padding:8px 14px; font-size:0.78rem; font-weight:700;">Crea la tua prima scheda</button>
+                        : `<div class="lw-empty-box">
+                                <div style="font-weight:700; color:var(--text); margin-bottom:4px;">Nessuna scheda salvata</div>
+                                <div style="font-size:0.78rem; color:var(--subtext); margin-bottom:14px;">Crea una routine personalizzata in "Crea da Zero" per ritrovarla qui.</div>
+                                <button type="button" class="btn-confirm" onclick="selectLiveWorkoutPreset('custom')" style="padding:9px 16px; font-size:0.82rem;">Crea la prima scheda</button>
                            </div>`;
 
                     root.innerHTML = `
-                        <div class="lw-header-banner">
-                            <div>
-                                <h3 style="margin:0; font-size:1.02rem; color:var(--text);">Sessione Guidata</h3>
-                                <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">Timer pause automatico, isometrie 3-2-1 e tracciamento PR</div>
-                            </div>
-                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                                <button type="button" id="lw-info-rules-btn" onclick="openLiveWorkoutRulesInfoModal()" class="btn-auth-secondary" style="padding:6px 11px; font-size:0.74rem; font-weight:600;">Regole XP</button>
-                                <button type="button" onclick="toggleLiveWorkoutAudio()" class="btn-auth-secondary" style="padding:6px 11px; font-size:0.74rem; font-weight:600;">${st.audioEnabled ? 'Audio ON' : 'Audio OFF'}</button>
-                            </div>
-                        </div>
-
-                        ${quotaStripHtml}
-
-                        <div style="font-size:0.72rem; font-weight:700; color:var(--subtext); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Scegli una scheda</div>
-                        <div class="lw-preset-grid">${presetsHtml}</div>
-
-                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-                            <span style="font-size:0.74rem; font-weight:700; color:var(--subtext); text-transform:uppercase; letter-spacing:0.05em;">Schede Salvate (${savedRoutines.length})</span>
-                            <button type="button" class="btn-auth-secondary" onclick="selectLiveWorkoutPreset('custom')" style="padding:5px 11px; font-size:0.72rem; font-weight:600;">+ Nuova</button>
+                        <div class="lw-detail-nav-bar">
+                            <button type="button" class="profile-hub-back-btn" onclick="backToLiveWorkoutHub()">← Schede</button>
+                            <span class="lw-detail-nav-title">Schede Salvate</span>
+                            <button type="button" class="btn-auth-secondary lw-mini-chip-btn" onclick="selectLiveWorkoutPreset('custom')">+ Nuova</button>
                         </div>
                         <div class="lw-saved-list">${savedCardsHtml}</div>
                     `;
                     return;
                 }
 
-                const setupItemsHtml = st.exercises.length > 0
-                    ? st.exercises.map(ex => {
-                        const pr = getLiveExercisePersonalRecord(ex);
-                        const maxAttr = (ex.skillId && pr > 0) ? `max="${pr}"` : 'max="600"';
-                        return `
-                            <div class="lw-setup-item">
-                                <div class="lw-mini-svg">${getLiveExerciseSvg(ex)}</div>
-                                <div style="min-width:0;">
-                                    <input type="text" class="lw-input" data-lw-ex-name="${ex.uid}" value="${escapeHtml(ex.name)}" placeholder="Nome esercizio..." maxlength="45" onchange="updateLiveSetupField('${ex.uid}','name',this.value)">
-                                    ${pr > 0 ? `<div style="font-size:0.68rem; color:var(--accent); font-weight:600; margin-top:3px;">Massimale: ${pr} ${ex.type === 'time' ? 'sec' : 'rip'}</div>` : ''}
-                                </div>
-                                <div class="lw-setup-controls-wrap">
-                                    <div>
-                                        <span class="lw-field-label">Tipo</span>
-                                        <select class="lw-input" onchange="updateLiveSetupField('${ex.uid}','type',this.value)">
-                                            <option value="rep" ${ex.type === 'rep' ? 'selected' : ''}>Rip</option>
-                                            <option value="time" ${ex.type === 'time' ? 'selected' : ''}>Hold s</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <span class="lw-field-label">Serie</span>
-                                        <input type="number" class="lw-input" min="1" max="20" value="${ex.targetSets}" onchange="updateLiveSetupField('${ex.uid}','targetSets',this.value)">
-                                    </div>
-                                    <div>
-                                        <span class="lw-field-label">${ex.type === 'time' ? 'Target s' : 'Target rip'}</span>
-                                        <input type="number" class="lw-input" min="1" ${maxAttr} value="${ex.targetVal}" onchange="updateLiveSetupField('${ex.uid}','targetVal',this.value)">
-                                    </div>
-                                    <div>
-                                        <span class="lw-field-label">Pausa s</span>
-                                        <select class="lw-input" onchange="updateLiveSetupField('${ex.uid}','restSec',this.value)">
-                                            ${[45, 60, 75, 90, 120, 150, 180].map(sec => `<option value="${sec}" ${Number(ex.restSec) === sec ? 'selected' : ''}>${sec}s</option>`).join('')}
-                                        </select>
-                                    </div>
-                                </div>
-                                <button type="button" class="lw-remove-ex-btn" onclick="removeLiveSetupExercise('${ex.uid}')" title="Rimuovi esercizio" aria-label="Rimuovi esercizio">✕</button>
-                            </div>
-                        `;
-                    }).join('')
-                    : `<div style="text-align:center; padding:18px 12px; border:1px dashed var(--line-color); border-radius:12px; color:var(--subtext); font-size:0.8rem;">
-                            Nessuna skill sbloccata in questa selezione. Scegli una skill o <strong>Esercizio libero</strong> qui sopra e premi <strong>Aggiungi</strong>.
-                       </div>`;
-
+                // ==============================================================
+                // SCHERMATA 3: DETTAGLIO SCHEDA DEDICATA (ESERCIZI ESPANDIBILI AL TOCCO)
+                // ==============================================================
                 const activeTierCfg = getWorkoutTierConfig(st.presetId || 'smart');
                 const activeQuotaCheck = checkWorkoutQuotaEligibility(st.presetId || 'smart');
                 const activeQuotaWarnHtml = !activeQuotaCheck.allowed
-                    ? `<div style="margin-bottom:10px; padding:10px 12px; border-radius:12px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:0.76rem; font-weight:600; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                    ? `<div style="margin-bottom:12px; padding:10px 12px; border-radius:12px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:0.76rem; font-weight:600; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                            <span>Modalità (+${activeTierCfg.xp} XP) bloccata oggi per il limite giornaliero.</span>
                            <button type="button" onclick="showWorkoutQuotaConflictModal(checkWorkoutQuotaEligibility('${st.presetId || 'smart'}'))" class="btn-auth-secondary" style="padding:4px 10px; font-size:0.72rem; font-weight:700; border-color:rgba(245,158,11,0.45); color:#fbbf24;">Dettagli</button>
                        </div>`
                     : '';
-                root.innerHTML = `
-                    <div class="lw-header-banner">
-                        <div>
-                            <h3 style="margin:0; font-size:1.02rem; color:var(--text);">Sessione Guidata</h3>
-                            <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">Skill sbloccate entro i massimali · cronometro pause 3-2-1</div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                            <button type="button" id="lw-info-rules-btn" onclick="openLiveWorkoutRulesInfoModal()" class="btn-auth-secondary" style="padding:6px 11px; font-size:0.74rem; font-weight:600;">Regole XP</button>
-                            <button type="button" onclick="toggleLiveWorkoutAudio()" class="btn-auth-secondary" style="padding:6px 11px; font-size:0.74rem; font-weight:600;">${st.audioEnabled ? 'Audio ON' : 'Audio OFF'}</button>
-                        </div>
-                    </div>
 
-                    ${quotaStripHtml}
-
-                    <div style="font-size:0.72rem; font-weight:700; color:var(--subtext); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Scegli una scheda</div>
-                    <div class="lw-preset-grid">${presetsHtml}</div>
-
-                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-                        <div style="flex:1; min-width:180px;">
-                            <span class="lw-field-label">Nome Sessione</span>
-                            <input type="text" id="lw-session-name-input" class="lw-input" value="${escapeHtml(st.name)}" maxlength="60" onchange="liveWorkoutState.name=this.value; saveLiveWorkoutState();">
-                        </div>
-                        <div style="flex:1.25; min-width:220px;">
-                            <span class="lw-field-label">Aggiungi esercizio</span>
-                            <div style="display:flex; gap:6px;">
-                                <select id="lw-add-skill-select" class="lw-input" onchange="syncLiveAddSkillBtnState()">
-                                    <option value="">Seleziona skill o esercizio libero</option>
-                                    <option value="__free__">Esercizio libero personalizzato</option>
-                                    ${skillOptionsHtml}
-                                </select>
-                                <button type="button" id="lw-add-skill-btn" class="btn-auth-secondary lw-btn-inactive" onclick="addSkillToLiveSetup()" style="padding:7px 12px; font-size:0.76rem; font-weight:700; white-space:nowrap;">+ Aggiungi</button>
+                const setupItemsHtml = st.exercises.length > 0
+                    ? st.exercises.map(ex => {
+                        const pr = getLiveExercisePersonalRecord(ex);
+                        const maxAttr = (ex.skillId && pr > 0) ? `max="${pr}"` : 'max="600"';
+                        const isExpanded = (lwExpandedExUid === ex.uid);
+                        const unitShort = ex.type === 'time' ? 's' : 'rip';
+                        return `
+                            <div class="lw-ex-accordion-card ${isExpanded ? 'expanded' : ''}">
+                                <button type="button" class="lw-ex-summary-row" onclick="toggleLiveExerciseExpand('${ex.uid}')">
+                                    <div class="lw-mini-svg">${getLiveExerciseSvg(ex)}</div>
+                                    <div class="lw-ex-summary-meta">
+                                        <div class="lw-ex-summary-name">${escapeHtml(ex.name || 'Esercizio')}</div>
+                                        <div class="lw-ex-summary-sub">${ex.targetSets} serie × ${ex.targetVal} ${unitShort} · Pausa ${ex.restSec}s${pr > 0 ? ` · Max ${pr}` : ''}</div>
+                                    </div>
+                                    <span class="lw-ex-edit-pill">${isExpanded ? 'Chiudi' : 'Modifica'}</span>
+                                </button>
+                                ${isExpanded ? `
+                                    <div class="lw-ex-editor-drawer">
+                                        <div style="margin-bottom:8px;">
+                                            <span class="lw-field-label">Nome esercizio</span>
+                                            <input type="text" class="lw-input" data-lw-ex-name="${ex.uid}" value="${escapeHtml(ex.name)}" placeholder="Nome esercizio..." maxlength="45" onchange="updateLiveSetupField('${ex.uid}','name',this.value)">
+                                        </div>
+                                        <div class="lw-setup-controls-wrap">
+                                            <div>
+                                                <span class="lw-field-label">Tipo</span>
+                                                <select class="lw-input" onchange="updateLiveSetupField('${ex.uid}','type',this.value); renderLiveWorkoutStudio();">
+                                                    <option value="rep" ${ex.type === 'rep' ? 'selected' : ''}>Rip</option>
+                                                    <option value="time" ${ex.type === 'time' ? 'selected' : ''}>Hold s</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <span class="lw-field-label">Serie</span>
+                                                <input type="number" class="lw-input" min="1" max="20" value="${ex.targetSets}" onchange="updateLiveSetupField('${ex.uid}','targetSets',this.value)">
+                                            </div>
+                                            <div>
+                                                <span class="lw-field-label">${ex.type === 'time' ? 'Target s' : 'Target rip'}</span>
+                                                <input type="number" class="lw-input" min="1" ${maxAttr} value="${ex.targetVal}" onchange="updateLiveSetupField('${ex.uid}','targetVal',this.value)">
+                                            </div>
+                                            <div>
+                                                <span class="lw-field-label">Pausa</span>
+                                                <select class="lw-input" onchange="updateLiveSetupField('${ex.uid}','restSec',this.value)">
+                                                    ${[45, 60, 75, 90, 120, 150, 180].map(sec => `<option value="${sec}" ${Number(ex.restSec) === sec ? 'selected' : ''}>${sec}s</option>`).join('')}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+                                            <button type="button" class="btn-auth-secondary" onclick="removeLiveSetupExercise('${ex.uid}')" style="padding:6px 12px; font-size:0.75rem; color:#f87171; border-color:rgba(239,68,68,0.3);">Rimuovi esercizio</button>
+                                        </div>
+                                    </div>
+                                ` : ''}
                             </div>
+                        `;
+                    }).join('')
+                    : `<div class="lw-empty-box">
+                            <div style="font-weight:700; color:var(--text); margin-bottom:4px;">Scheda vuota</div>
+                            <div style="font-size:0.78rem; color:var(--subtext);">Aggiungi una skill sbloccata o un esercizio libero dal riquadro qui sopra.</div>
+                       </div>`;
+
+                const addExerciseBoxHtml = lwShowAddExercise ? `
+                    <div class="lw-detail-add-panel">
+                        ${st.presetId === 'custom' ? `
+                            <div style="margin-bottom:10px;">
+                                <span class="lw-field-label">Nome Scheda</span>
+                                <input type="text" id="lw-session-name-input" class="lw-input" value="${escapeHtml(st.name)}" maxlength="60" onchange="liveWorkoutState.name=this.value; saveLiveWorkoutState();">
+                            </div>
+                        ` : ''}
+                        <span class="lw-field-label">Aggiungi esercizio alla scaletta</span>
+                        <div style="display:flex; gap:6px;">
+                            <select id="lw-add-skill-select" class="lw-input" onchange="syncLiveAddSkillBtnState()">
+                                <option value="">Seleziona skill o esercizio libero</option>
+                                <option value="__free__">Esercizio libero personalizzato</option>
+                                ${skillOptionsHtml}
+                            </select>
+                            <button type="button" id="lw-add-skill-btn" class="btn-confirm lw-btn-inactive" onclick="addSkillToLiveSetup()" style="padding:8px 13px; font-size:0.78rem; white-space:nowrap;">Aggiungi</button>
+                        </div>
+                    </div>
+                ` : '';
+
+                root.innerHTML = `
+                    <div class="lw-detail-nav-bar">
+                        <button type="button" class="profile-hub-back-btn" onclick="backToLiveWorkoutHub()">← Schede</button>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <button type="button" onclick="toggleLiveWorkoutAudio()" class="btn-auth-secondary lw-mini-chip-btn">${st.audioEnabled ? 'Audio ON' : 'Audio OFF'}</button>
+                            <button type="button" onclick="toggleLiveAddExerciseBox()" class="btn-auth-secondary lw-mini-chip-btn">${lwShowAddExercise ? 'Chiudi' : '+ Esercizio'}</button>
                         </div>
                     </div>
 
-                    <div style="font-size:0.72rem; font-weight:700; color:var(--subtext); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Scaletta (${st.exercises.length})</div>
-                    <div class="lw-setup-list">${setupItemsHtml}</div>
+                    <div class="lw-detail-hero-head">
+                        <span class="lw-preset-icon-badge" style="width:44px; height:44px;">${presetSvgIcons[st.presetId] || presetSvgIcons.smart}</span>
+                        <div style="min-width:0; flex:1;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <h3 style="margin:0; font-size:1.12rem; font-weight:800; color:var(--text);">${escapeHtml(st.name || 'Sessione')}</h3>
+                                <span class="lw-preset-xp-pill ${activeTierCfg.xp === 500 ? 'tier-500' : 'tier-150'}">+${activeTierCfg.xp} XP</span>
+                            </div>
+                            <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">${st.exercises.length} esercizi · tocca un esercizio per modificarne serie o pause</div>
+                        </div>
+                    </div>
 
                     ${activeQuotaWarnHtml}
+                    ${addExerciseBoxHtml}
 
-                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                        ${st.presetId === 'custom' ? `<button type="button" class="btn-auth-secondary" onclick="saveCurrentLiveRoutineAsTemplate(false)" style="padding:12px 15px; font-size:0.84rem; font-weight:700; border-radius:12px; white-space:nowrap;">Salva Scheda</button>` : ''}
-                        <button type="button" class="lw-start-hero-btn" onclick="startLiveWorkoutSession()" style="flex:1; min-width:210px;">Avvia Sessione (+${activeTierCfg.xp} XP)</button>
+                    <div class="lw-setup-list">${setupItemsHtml}</div>
+
+                    <div class="lw-detail-sticky-cta">
+                        ${st.presetId === 'custom' ? `<button type="button" class="btn-auth-secondary" onclick="saveCurrentLiveRoutineAsTemplate(false)" style="padding:12px 14px; font-size:0.84rem; font-weight:700; border-radius:12px; white-space:nowrap;">Salva</button>` : ''}
+                        <button type="button" class="lw-start-hero-btn" onclick="startLiveWorkoutSession()" style="flex:1; min-height:48px;">Avvia Sessione (+${activeTierCfg.xp} XP)</button>
                     </div>
                 `;
                 return;
@@ -27572,7 +28239,13 @@ function getCalisthenicsExpertResponse(query) {
             }
         }
 
+        function setChatThreadFocusMode(inThread) {
+            const view = document.getElementById('tab-view-chat');
+            if (view) view.classList.toggle('chat-in-thread', !!inThread);
+        }
+
         function switchChatTab(tab) {
+            setChatThreadFocusMode(false);
             stopConversationsListener();
             stopConversationMessagesListener();
             if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
@@ -30731,6 +31404,7 @@ function getCalisthenicsExpertResponse(query) {
             activeChatView = 'private-thread';
             activeConversationId = convId;
             activeConversationData = null;
+            setChatThreadFocusMode(true);
 
             document.getElementById('chat-thread-header').style.display = 'flex';
             const aiHeaderBarConv = document.getElementById('ai-helper-header-bar');
@@ -30782,6 +31456,7 @@ function getCalisthenicsExpertResponse(query) {
             activeChatView = 'private-list';
             activeConversationId = null;
             activeConversationData = null;
+            setChatThreadFocusMode(false);
             document.getElementById('chat-thread-header').style.display = 'none';
             const aiHeaderBarBack = document.getElementById('ai-helper-header-bar');
             if (aiHeaderBarBack) aiHeaderBarBack.style.display = 'none';
@@ -35707,22 +36382,31 @@ function getCalisthenicsExpertResponse(query) {
             document.body.classList.toggle('in-chat-tab', tabName === 'chat');
 
             if (typeof updateLiveWorkoutMiniPill === 'function') updateLiveWorkoutMiniPill();
+            if (typeof closeTreeRankSheet === 'function') closeTreeRankSheet();
             if (tabName === 'tree') {
                 if (treeViewMode === 'graph') {
                     renderSkillTreeGraph();
                 }
             } else if (tabName === 'workouts') {
+                if (typeof activeAppTourIndex === 'undefined' || activeAppTourIndex < 0) {
+                    const lwSt = (typeof loadLiveWorkoutState === 'function') ? loadLiveWorkoutState() : null;
+                    if (!lwSt || lwSt.phase !== 'active') lwSetupScreen = 'hub';
+                }
                 if (typeof renderWorkouts === 'function') renderWorkouts();
                 if (typeof initEventsListener === 'function') initEventsListener();
                 if (typeof renderLiveWorkoutStudio === 'function') renderLiveWorkoutStudio();
             } else if (tabName === 'arena') {
                 challengesPanelOpen = true;
+                if (typeof activeAppTourIndex === 'undefined' || activeAppTourIndex < 0) {
+                    if (typeof backToArenaHub === 'function') backToArenaHub();
+                }
                 if (typeof initChallengesListener === 'function') initChallengesListener();
                 if (typeof renderChallengesList === 'function') renderChallengesList();
                 if (typeof initEventsListener === 'function') initEventsListener();
                 if (typeof markChallengesAsRead === 'function') markChallengesAsRead();
             } else if (tabName === 'chat') {
                 chatPanelOpen = true;
+                setChatThreadFocusMode(activeChatView === 'private-thread' && !!activeConversationId);
                 const tabGeneral = document.getElementById('chat-tab-general');
                 const tabPrivate = document.getElementById('chat-tab-private');
                 const tabAi = document.getElementById('chat-tab-ai');
@@ -35812,6 +36496,35 @@ function getCalisthenicsExpertResponse(query) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
+        function toggleTreeRankSheet(forceState = null) {
+            const sheet = document.getElementById('tree-rank-sheet');
+            const bd = document.getElementById('tree-rank-sheet-backdrop');
+            const btn = document.getElementById('tree-rank-pill-btn');
+            if (!sheet) return;
+            const open = (forceState !== null) ? !!forceState : !sheet.classList.contains('open');
+            sheet.classList.toggle('open', open);
+            if (bd) bd.classList.toggle('open', open);
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        function closeTreeRankSheet() { toggleTreeRankSheet(false); }
+        window.toggleTreeRankSheet = toggleTreeRankSheet;
+        window.closeTreeRankSheet = closeTreeRankSheet;
+
+        function toggleTreeSearchBar(forceState = null) {
+            const box = document.getElementById('tree-search-collapsible');
+            const btn = document.getElementById('tree-search-toggle-btn');
+            const inp = document.getElementById('skill-search-input');
+            if (!box) return;
+            const open = (forceState !== null) ? !!forceState : !box.classList.contains('open');
+            box.classList.toggle('open', open);
+            if (btn) btn.classList.toggle('active', open);
+            if (open && inp) {
+                inp.removeAttribute('readonly');
+                setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+            }
+        }
+        window.toggleTreeSearchBar = toggleTreeSearchBar;
+
         function toggleSkillTreeView(mode) {
             treeViewMode = mode;
             try { localStorage.setItem('naiontrackTreeViewMode', mode); } catch (e) {}
@@ -35820,9 +36533,16 @@ function getCalisthenicsExpertResponse(query) {
             const cardsContainer = document.getElementById('tree');
             const btnGraph = document.getElementById('btn-view-graph');
             const btnCards = document.getElementById('btn-view-cards');
+            const quickBtn = document.getElementById('tree-view-quick-btn');
 
             if (btnGraph) btnGraph.classList.toggle('active', mode === 'graph');
             if (btnCards) btnCards.classList.toggle('active', mode === 'cards');
+            if (quickBtn) {
+                quickBtn.classList.toggle('active', mode === 'cards');
+                quickBtn.innerHTML = mode === 'graph'
+                    ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="19" r="2.2"/><path d="M12 7.2v9.6M7.8 11.2l4.2-2.2 4.2 2.2"/></svg>';
+            }
 
             if (mode === 'graph') {
                 if (graphWrapper) graphWrapper.style.display = 'block';
@@ -36870,12 +37590,32 @@ function getCalisthenicsExpertResponse(query) {
             if (typeof updateLiveWorkoutMiniPill === 'function') updateLiveWorkoutMiniPill();
         }
 
+        function backToArenaHub() {
+            const hub = document.getElementById('arena-hub-screen');
+            const hdr = document.getElementById('arena-main-header');
+            document.querySelectorAll('.arena-subtab-pane').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.arena-subtab-btn').forEach(b => b.classList.remove('active'));
+            if (hub) hub.classList.add('active');
+            if (hdr) hdr.style.display = '';
+            try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
+        }
+        window.backToArenaHub = backToArenaHub;
+
         function switchArenaSubTab(subTabName) {
             if (subTabName === 'events') {
                 switchMainTab('workouts');
                 switchWorkoutsSubTab('events');
                 return;
             }
+            if (!subTabName || subTabName === 'hub') {
+                backToArenaHub();
+                return;
+            }
+            const hub = document.getElementById('arena-hub-screen');
+            const hdr = document.getElementById('arena-main-header');
+            if (hub) hub.classList.remove('active');
+            if (hdr) hdr.style.display = 'none';
+
             const panes = document.querySelectorAll('.arena-subtab-pane');
             panes.forEach(p => p.classList.remove('active'));
             const targetPane = document.getElementById('arena-subtab-' + subTabName);
@@ -36885,6 +37625,7 @@ function getCalisthenicsExpertResponse(query) {
             btns.forEach(b => b.classList.remove('active'));
             const targetBtn = document.getElementById('btn-subtab-' + subTabName);
             if (targetBtn) targetBtn.classList.add('active');
+            try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
         }
 
         // =========================================================================
