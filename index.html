@@ -7918,6 +7918,32 @@
                 font-size: 0.82rem !important;
             }
         }
+        .notif-target-pulse-highlight {
+            position: relative !important;
+            z-index: 5 !important;
+            border-color: #10b981 !important;
+            animation: notifTargetPulseGlow 0.95s ease-in-out 3 !important;
+            scroll-margin-top: 84px;
+            scroll-margin-bottom: 100px;
+        }
+        @keyframes notifTargetPulseGlow {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.78), 0 0 0 2px rgba(16, 185, 129, 0.9);
+                transform: scale(1);
+            }
+            45% {
+                box-shadow: 0 0 0 11px rgba(16, 185, 129, 0), 0 0 22px 2px rgba(16, 185, 129, 0.55);
+                transform: scale(1.015);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0), 0 0 0 2px rgba(16, 185, 129, 0.65);
+                transform: scale(1);
+            }
+        }
+        body.theme-light .notif-target-pulse-highlight {
+            border-color: #059669 !important;
+            background-color: rgba(16, 185, 129, 0.08) !important;
+        }
         .arena-card-red-dot {
             display: none;
             width: 9px;
@@ -14184,8 +14210,9 @@
                                 }).catch(() => {});
                             }
 
-                            // Sopprime il popup OS di OneSignal SOLO quando l'app è visibile in primo piano (!document.hidden),
-                            // mostrando il banner in-app deduplicato se il listener Firestore non l'ha già mostrato.
+                            // Sopprime il popup OS di OneSignal quando l'app è visibile in primo piano (!document.hidden).
+                            // I listener Firestore live mostrano già il banner in-app ricco e personalizzato per chat, inviti, sfide e sondaggi:
+                            // OneSignal fa solo da fallback silenzioso dopo 700ms se e solo se Firestore non ha già mostrato lo stesso evento!
                             if (OneSignal.Notifications && typeof OneSignal.Notifications.addEventListener === 'function') {
                                 OneSignal.Notifications.addEventListener('foregroundWillDisplay', function(event) {
                                     if (!document.hidden) {
@@ -14204,16 +14231,43 @@
                                                 const isViewingSameChat =
                                                     (d.type === 'chat' && d.id && typeof currentMainTab !== 'undefined' && currentMainTab === 'chat' && chatPanelOpen && activeChatView === 'private-thread' && activeConversationId === d.id) ||
                                                     (d.type === 'general' && typeof currentMainTab !== 'undefined' && currentMainTab === 'chat' && chatPanelOpen && activeChatView === 'general');
-                                                if (!isViewingSameChat && typeof showInAppToast === 'function') {
-                                                    showInAppToast(
-                                                        n.title || 'Calisthenics Tree',
-                                                        n.body || '',
-                                                        Object.assign({ fromOneSignal: true }, d)
-                                                    );
+                                                if (isViewingSameChat) return;
+
+                                                const firestoreCoveredTypes = new Set([
+                                                    'general', 'chat', 'chatInvite', 'event', 'pollVote',
+                                                    'challenge', 'challengeInvite', 'challengeDuel', 'challengeKing', 'challengeLadder', 'challengeRaid'
+                                                ]);
+                                                const toastOpts = Object.assign({ fromOneSignal: true }, d);
+                                                const showFallbackIfNeeded = () => {
+                                                    if (document.hidden || typeof showInAppToast !== 'function') return;
+                                                    if (typeof hasRecentInAppToastMatch === 'function' && hasRecentInAppToastMatch(toastOpts, n.body || '')) {
+                                                        return;
+                                                    }
+                                                    showInAppToast(n.title || 'Calisthenics Tree', n.body || '', toastOpts);
+                                                };
+
+                                                if (currentUser && firestoreCoveredTypes.has(String(d.type || ''))) {
+                                                    if (typeof hasRecentInAppToastMatch === 'function' && hasRecentInAppToastMatch(toastOpts, n.body || '')) {
+                                                        return;
+                                                    }
+                                                    setTimeout(showFallbackIfNeeded, 750);
+                                                } else {
+                                                    showFallbackIfNeeded();
                                                 }
                                             }
                                         } catch (fgErr) {}
                                     }
+                                });
+
+                                // Click su una notifica Push OS (da background / schermo bloccato): apri subito la sezione ed evidenzia con pulsazione!
+                                OneSignal.Notifications.addEventListener('click', function(event) {
+                                    try {
+                                        const n = event && event.notification;
+                                        const d = (n && n.additionalData && typeof n.additionalData === 'object') ? n.additionalData : null;
+                                        if (d && d.type && typeof handleNotificationClick === 'function') {
+                                            setTimeout(() => handleNotificationClick(Object.assign({ fromPushClick: true }, d)), 120);
+                                        }
+                                    } catch (clkErr) {}
                                 });
                             }
 
@@ -14527,6 +14581,26 @@
         }
         window.dedupMyOneSignalSubscriptions = dedupMyOneSignalSubscriptions;
 
+        // Costruisce URL di deep-link per le notifiche push OS (anche con app chiusa su iPhone/Android/PC!)
+        function buildNotificationDeepLinkUrl(data) {
+            const base = "https://naiontrack.github.io/Calisthenics-Skill-Tree/";
+            if (!data || typeof data !== 'object' || !data.type) return base;
+            try {
+                const params = new URLSearchParams();
+                params.set('notifType', String(data.type));
+                if (data.id) params.set('notifId', String(data.id));
+                if (data.challengeId) params.set('notifChallengeId', String(data.challengeId));
+                if (data.challengeMode) params.set('notifMode', String(data.challengeMode));
+                if (data.msgId) params.set('notifMsgId', String(data.msgId));
+                if (data.pollId) params.set('notifPollId', String(data.pollId));
+                const qs = params.toString();
+                return qs ? `${base}?${qs}` : base;
+            } catch (_) {
+                return base;
+            }
+        }
+        window.buildNotificationDeepLinkUrl = buildNotificationDeepLinkUrl;
+
         // Cache dedup 4s per dispatchBackgroundPush (previene doppi invii da doppio tap o fallback ridondanti)
         const _recentPushDispatchMap = new Map();
 
@@ -14624,7 +14698,7 @@
                     headings: { en: title, it: title },
                     contents: { en: body, it: body },
                     web_push_topic: uniqueWebPushTopic,
-                    url: "https://naiontrack.github.io/Calisthenics-Skill-Tree/",
+                    url: buildNotificationDeepLinkUrl(data),
                     chrome_web_icon: "https://naiontrack.github.io/Calisthenics-Skill-Tree/icon-512.png",
                     chrome_web_badge: "https://naiontrack.github.io/Calisthenics-Skill-Tree/icon-512.png",
                     priority: 10,
@@ -18246,7 +18320,7 @@ let currentUser = null;
                             tag: tag,
                             renotify: false,
                             vibrate: [200, 100, 200],
-                            data: Object.assign({ url: 'https://naiontrack.github.io/Calisthenics-Skill-Tree/' }, opts)
+                            data: Object.assign({ url: (typeof buildNotificationDeepLinkUrl === 'function') ? buildNotificationDeepLinkUrl(opts) : 'https://naiontrack.github.io/Calisthenics-Skill-Tree/' }, opts)
                         }).catch(e => console.warn('[showAppNotification sw err]', e));
                     }
                 };
@@ -18305,10 +18379,57 @@ let currentUser = null;
         }
 
         // =========================================================================
-        // SUONO & VIBRAZIONE NOTIFICHE IN-APP (RISPETTA LA MODALITÀ DEL DISPOSITIVO)
+        // SUONO & VIBRAZIONE NOTIFICHE IN-APP (ANDROID VIBRATE + iOS 18+ TAPTIC SWITCH)
         // =========================================================================
         let _inAppNotifAudioCtx = null;
         let _lastNotifFeedbackAt = 0;
+
+        // Bridge nativo Taptic Engine per iPhone (iOS 17.4/18+ PWA): <input type="checkbox" switch>
+        // Safari/WebKit non espone navigator.vibrate(): questo elemento attiva il Taptic Engine hardware iOS
+        // anche in modalità silenziosa (quando "Feedback aptico in modalità Silenzioso" è attivo su iPhone).
+        function ensureIOSHapticBridge() {
+            if (typeof document === 'undefined' || !document.body) return null;
+            let lbl = document.getElementById('ios-haptic-label');
+            let inp = document.getElementById('ios-haptic-switch');
+            if (!inp || !lbl) {
+                const wrap = document.createElement('div');
+                wrap.id = 'ios-haptic-bridge-wrap';
+                wrap.setAttribute('aria-hidden', 'true');
+                wrap.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
+                inp = document.createElement('input');
+                inp.type = 'checkbox';
+                inp.id = 'ios-haptic-switch';
+                inp.setAttribute('switch', '');
+                inp.tabIndex = -1;
+                lbl = document.createElement('label');
+                lbl.id = 'ios-haptic-label';
+                lbl.setAttribute('for', 'ios-haptic-switch');
+                wrap.appendChild(inp);
+                wrap.appendChild(lbl);
+                document.body.appendChild(wrap);
+            }
+            return lbl;
+        }
+
+        function triggerIOSHapticPulse(pulses = 2) {
+            try {
+                const ios = (typeof getIOSInfo === 'function') ? getIOSInfo() : { isIOS: false };
+                if (!ios.isIOS) return false;
+                const lbl = ensureIOSHapticBridge();
+                if (!lbl || typeof lbl.click !== 'function') return false;
+                const count = Math.max(1, Math.min(3, Number(pulses) || 1));
+                lbl.click();
+                for (let i = 1; i < count; i++) {
+                    setTimeout(() => {
+                        try { lbl.click(); } catch (_) {}
+                    }, i * 95);
+                }
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+        window.triggerIOSHapticPulse = triggerIOSHapticPulse;
 
         function getInAppNotifAudioMode() {
             try {
@@ -18327,7 +18448,7 @@ let currentUser = null;
                 if (!btn) return;
                 const active = k === norm;
                 btn.style.background = active ? 'rgba(16, 185, 129, 0.18)' : 'transparent';
-                btn.style.borderColor = active ? '#10b981' : 'var(--border)';
+                btn.style.borderColor = active ? '#10b981' : 'var(--line-color-light)';
                 btn.style.color = active ? '#10b981' : 'var(--subtext)';
             });
             if (norm !== 'silent') {
@@ -18338,6 +18459,9 @@ let currentUser = null;
 
         function unlockInAppNotificationAudio() {
             try {
+                if (typeof getIOSInfo === 'function' && getIOSInfo().isIOS) {
+                    ensureIOSHapticBridge();
+                }
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
                 if (!_inAppNotifAudioCtx) {
@@ -18362,7 +18486,10 @@ let currentUser = null;
             if (!opts.forcePreview && (now - _lastNotifFeedbackAt) < 420) return false;
             _lastNotifFeedbackAt = now;
 
-            // 1. Vibrazione aptica (Android/mobile: rispetta automaticamente Silenzioso/Non Disturbare di sistema)
+            // 1. Vibrazione aptica:
+            //    - Android / browser con Vibration API -> navigator.vibrate(pattern)
+            //    - iPhone iOS 18+ PWA (anche in modalità Silenzioso) -> Taptic Engine switch bridge
+            let vibrated = false;
             try {
                 if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
                     let pattern = [35, 45, 50];
@@ -18370,8 +18497,14 @@ let currentUser = null;
                     else if (category === 'duel' || category === 'challenge') pattern = [55, 45, 85];
                     else if (category === 'deadline' || category === 'warning') pattern = [65, 55, 65];
                     navigator.vibrate(pattern);
+                    vibrated = true;
                 }
             } catch (_) {}
+
+            if (!vibrated) {
+                const pulseCount = (category === 'duel' || category === 'challenge' || category === 'deadline') ? 3 : 2;
+                triggerIOSHapticPulse(pulseCount);
+            }
 
             if (mode === 'vibrate') return true;
 
@@ -18498,6 +18631,52 @@ let currentUser = null;
         }
         window.sendQuickReplyFromToast = sendQuickReplyFromToast;
 
+        function getCanonicalInAppToastDedupKeys(options, bodyText, includeBroad) {
+            const keys = [];
+            if (!options || typeof options !== 'object') return keys;
+            const t = String(options.type || '');
+            const cleanBody = String(bodyText || '').replace(/^[^:]{1,28}:\s*/, '').trim().slice(0, 48).toLowerCase();
+            keys.push(`${t || 'gen'}|${options.id || ''}|${cleanBody}`);
+
+            // Chiavi canoniche condivise tra listener Firestore e fallback OneSignal foregroundWillDisplay
+            // (es. challengeInvite con id=invId & challengeId=chId vs challengeLadder con id=chId!)
+            const isArenaType = ['challenge', 'challengeInvite', 'challengeDuel', 'challengeKing', 'challengeLadder', 'challengeRaid'].includes(t);
+            if (isArenaType) {
+                const normMode = options.challengeMode || (
+                    t === 'challengeDuel' ? 'duel' :
+                    t === 'challengeKing' ? 'king' :
+                    t === 'challengeLadder' ? 'ladder' :
+                    t === 'challengeRaid' ? 'raid' : 'standard'
+                );
+                const chId = options.challengeId || (t !== 'challengeInvite' ? options.id : '');
+                if (chId) keys.push(`arena_ch|${normMode}|${chId}`);
+                if (includeBroad || options.fromOneSignal || !chId) {
+                    keys.push(`arena_mode|${normMode}`);
+                }
+            } else if (t === 'chat' && options.id) {
+                if (options.msgId) keys.push(`chat_msg|${options.id}|${options.msgId}`);
+                keys.push(`chat_body|${options.id}|${cleanBody}`);
+            } else if (t === 'general') {
+                if (options.msgId) keys.push(`gen_msg|${options.msgId}`);
+                keys.push(`gen_body|${cleanBody}`);
+            } else if (t === 'chatInvite') {
+                if (options.id) keys.push(`chat_invite|${options.id}`);
+                if (includeBroad || options.fromOneSignal || !options.id) keys.push('chat_invite_recent');
+            } else if (t === 'event' || t === 'pollVote') {
+                if (options.id) keys.push(`poll_ev|${options.id}`);
+                if (includeBroad || options.fromOneSignal || !options.id) keys.push('poll_recent');
+            }
+            return keys;
+        }
+
+        function hasRecentInAppToastMatch(options, bodyText) {
+            if (!window._recentInAppToastKeys) return false;
+            const nowMs = Date.now();
+            const keys = getCanonicalInAppToastDedupKeys(options, bodyText, Boolean(options && options.fromOneSignal));
+            return keys.some(k => window._recentInAppToastKeys[k] && (nowMs - window._recentInAppToastKeys[k]) < 7000);
+        }
+        window.hasRecentInAppToastMatch = hasRecentInAppToastMatch;
+
         function showInAppToast(title, body, options) {
             let actualTitle = title || '🔥 Calisthenics Tree';
             let actualBody = body;
@@ -18520,16 +18699,16 @@ let currentUser = null;
                 actualDuration = options.duration;
             }
 
-            // Deduplica breve (6s) per notifiche live (evita doppioni tra listener Firestore e fallback OneSignal foreground)
+            // Deduplica canonica (7s) tra listener Firestore e fallback OneSignal (zero doppi banner su inviti & chat!)
             if (actualOptions && (actualOptions.type || actualOptions.fromOneSignal)) {
                 if (!window._recentInAppToastKeys) window._recentInAppToastKeys = {};
-                const cleanBody = String(actualBody || '').replace(/^[^:]{1,28}:\s*/, '').trim().slice(0, 48).toLowerCase();
-                const dedupKey = `${actualOptions.type || 'gen'}|${actualOptions.id || ''}|${cleanBody}`;
+                const checkKeys = getCanonicalInAppToastDedupKeys(actualOptions, actualBody, Boolean(actualOptions.fromOneSignal));
                 const nowMs = Date.now();
-                if (window._recentInAppToastKeys[dedupKey] && (nowMs - window._recentInAppToastKeys[dedupKey]) < 6000) {
+                if (checkKeys.some(k => window._recentInAppToastKeys[k] && (nowMs - window._recentInAppToastKeys[k]) < 7000)) {
                     return null;
                 }
-                window._recentInAppToastKeys[dedupKey] = nowMs;
+                const recordKeys = getCanonicalInAppToastDedupKeys(actualOptions, actualBody, true);
+                recordKeys.forEach(k => { window._recentInAppToastKeys[k] = nowMs; });
             }
 
             let container = document.getElementById('in-app-toast-container');
@@ -18824,7 +19003,10 @@ let currentUser = null;
                     toast.style.opacity = '1';
                     if (pullHintBtn) {
                         if (rawDy >= 28) {
-                            pullHintBtn.classList.add('is-armed');
+                            if (!pullHintBtn.classList.contains('is-armed')) {
+                                pullHintBtn.classList.add('is-armed');
+                                if (typeof triggerIOSHapticPulse === 'function') triggerIOSHapticPulse(1);
+                            }
                             pullHintBtn.textContent = '✍️ Rilascia per rispondere';
                         } else {
                             pullHintBtn.classList.remove('is-armed');
@@ -18947,43 +19129,192 @@ let currentUser = null;
             showInAppToast(title, message, { category: type, subtitle: subtitle, icon: icon });
         }
 
+        // Evidenzia con pulsazioni luminose il corpo esatto oggetto della notifica (con attesa async se i dati Firestore stanno renderizzando)
+        let _notifPulseTimer = null;
+        function pulseNotificationTargetElement(selectors, maxWaitMs = 2800) {
+            if (typeof document === 'undefined' || !Array.isArray(selectors) || selectors.length === 0) return;
+            if (_notifPulseTimer) {
+                clearInterval(_notifPulseTimer);
+                _notifPulseTimer = null;
+            }
+            const startedAt = Date.now();
+            const tryHighlight = () => {
+                for (const sel of selectors) {
+                    if (!sel) continue;
+                    let el = null;
+                    try {
+                        if (sel.endsWith(':last')) {
+                            const all = document.querySelectorAll(sel.slice(0, -5));
+                            if (all && all.length > 0) el = all[all.length - 1];
+                        } else {
+                            el = document.querySelector(sel);
+                        }
+                    } catch (_) {}
+                    if (el) {
+                        if (_notifPulseTimer) {
+                            clearInterval(_notifPulseTimer);
+                            _notifPulseTimer = null;
+                        }
+                        try {
+                            document.querySelectorAll('.notif-target-pulse-highlight').forEach(prev => prev.classList.remove('notif-target-pulse-highlight'));
+                        } catch (_) {}
+                        try {
+                            if (typeof el.scrollIntoView === 'function') {
+                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        } catch (_) {}
+                        try { void el.offsetWidth; } catch (_) {}
+                        el.classList.add('notif-target-pulse-highlight');
+                        setTimeout(() => {
+                            try { el.classList.remove('notif-target-pulse-highlight'); } catch (_) {}
+                        }, 3200);
+                        return true;
+                    }
+                }
+                if (Date.now() - startedAt >= maxWaitMs && _notifPulseTimer) {
+                    clearInterval(_notifPulseTimer);
+                    _notifPulseTimer = null;
+                }
+                return false;
+            };
+
+            if (!tryHighlight()) {
+                _notifPulseTimer = setInterval(tryHighlight, 160);
+            }
+        }
+        window.pulseNotificationTargetElement = pulseNotificationTargetElement;
+
+        function capturePendingNotificationDeepLinkFromUrl() {
+            try {
+                if (typeof window === 'undefined' || !window.location || !window.location.search) return null;
+                const sp = new URLSearchParams(window.location.search);
+                const notifType = sp.get('notifType');
+                if (!notifType) return null;
+                const deepLink = {
+                    type: notifType,
+                    id: sp.get('notifId') || '',
+                    challengeId: sp.get('notifChallengeId') || '',
+                    challengeMode: sp.get('notifMode') || '',
+                    msgId: sp.get('notifMsgId') || '',
+                    pollId: sp.get('notifPollId') || '',
+                    fromPushClick: true
+                };
+                window._pendingNotificationDeepLink = deepLink;
+                sp.delete('notifType');
+                sp.delete('notifId');
+                sp.delete('notifChallengeId');
+                sp.delete('notifMode');
+                sp.delete('notifMsgId');
+                sp.delete('notifPollId');
+                const cleanQs = sp.toString();
+                const cleanUrl = window.location.pathname + (cleanQs ? '?' + cleanQs : '') + (window.location.hash || '');
+                if (window.history && typeof window.history.replaceState === 'function') {
+                    window.history.replaceState({}, '', cleanUrl);
+                }
+                return deepLink;
+            } catch (_) {
+                return null;
+            }
+        }
+        window.capturePendingNotificationDeepLinkFromUrl = capturePendingNotificationDeepLinkFromUrl;
+
+        function consumePendingNotificationDeepLink() {
+            const pending = window._pendingNotificationDeepLink;
+            if (!pending || !pending.type) return false;
+            window._pendingNotificationDeepLink = null;
+            setTimeout(() => handleNotificationClick(pending), 220);
+            return true;
+        }
+        window.consumePendingNotificationDeepLink = consumePendingNotificationDeepLink;
+
+        function escapeCssAttrVal(v) {
+            return String(v || '').replace(/["\\]/g, '\\$&');
+        }
+
         function handleNotificationClick(options) {
             if (!options || typeof options !== 'object') return;
-            if (options.type === 'chat' && options.id) {
+            const t = String(options.type || '');
+            const safeId = options.id ? escapeCssAttrVal(options.id) : '';
+            const safeChId = options.challengeId ? escapeCssAttrVal(options.challengeId) : '';
+            const safeMsgId = options.msgId ? escapeCssAttrVal(options.msgId) : '';
+            const safePollId = options.pollId ? escapeCssAttrVal(options.pollId) : '';
+
+            if (t === 'chat' && options.id) {
                 if (typeof switchMainTab === 'function') switchMainTab('chat');
                 else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
                 if (typeof switchChatTab === 'function') switchChatTab('private');
                 if (typeof openConversation === 'function') openConversation(options.id);
-            } else if (options.type === 'general') {
+                const selectors = [];
+                if (safePollId) selectors.push(`#chat-poll-${safePollId}`);
+                if (safeMsgId) selectors.push(`#chat-messages .chat-message[data-msg-id="${safeMsgId}"]`);
+                selectors.push('#chat-messages .chat-message:not(.chat-message-mine):last');
+                selectors.push('#chat-messages .chat-message:last');
+                pulseNotificationTargetElement(selectors, 3000);
+            } else if (t === 'general') {
                 if (typeof switchMainTab === 'function') switchMainTab('chat');
                 else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
                 if (typeof switchChatTab === 'function') switchChatTab('general');
-            } else if (options.type === 'chatInvite') {
+                const selectors = [];
+                if (safeMsgId) selectors.push(`#chat-messages .chat-message[data-msg-id="${safeMsgId}"]`);
+                selectors.push('#chat-messages .chat-message:not(.chat-message-mine):last');
+                selectors.push('#chat-messages .chat-message:last');
+                pulseNotificationTargetElement(selectors, 3000);
+            } else if (t === 'chatInvite') {
                 if (typeof switchMainTab === 'function') switchMainTab('chat');
                 else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
                 if (typeof switchChatTab === 'function') switchChatTab('private');
-            } else if (options.type === 'challenge' || options.type === 'challengeInvite' || options.type === 'challengeDuel' || options.type === 'challengeKing' || options.type === 'challengeLadder' || options.type === 'challengeRaid') {
+                const selectors = [];
+                if (safeId) selectors.push(`.chat-invite-item[data-chat-invite-id="${safeId}"]`);
+                selectors.push('#chat-messages .chat-invites-section');
+                selectors.push('#chat-messages .chat-invite-item');
+                pulseNotificationTargetElement(selectors, 3000);
+            } else if (t === 'challenge' || t === 'challengeInvite' || t === 'challengeDuel' || t === 'challengeKing' || t === 'challengeLadder' || t === 'challengeRaid') {
                 if (typeof switchMainTab === 'function') switchMainTab('arena');
                 const mode = options.challengeMode || (
-                    options.type === 'challengeDuel' ? 'duel' :
-                    options.type === 'challengeKing' ? 'king' :
-                    options.type === 'challengeLadder' ? 'ladder' :
-                    options.type === 'challengeRaid' ? 'raid' : 'standard'
+                    t === 'challengeDuel' ? 'duel' :
+                    t === 'challengeKing' ? 'king' :
+                    t === 'challengeLadder' ? 'ladder' :
+                    t === 'challengeRaid' ? 'raid' : 'standard'
                 );
                 if (typeof switchArenaChallengeType === 'function') {
                     switchArenaChallengeType(mode);
                 } else if (!challengesPanelOpen && typeof toggleChallengesPanel === 'function') {
                     toggleChallengesPanel();
                 }
-            } else if (options.type === 'event') {
+                const selectors = [];
+                if (mode === 'king') {
+                    selectors.push('.king-throne-box');
+                    selectors.push('.arena-mode-hero-banner');
+                } else {
+                    if (safeId) selectors.push(`.chat-invite-item[data-challenge-invite-id="${safeId}"]`);
+                    if (safeChId) selectors.push(`.chat-invite-item[data-challenge-id="${safeChId}"]`);
+                    if (safeId) selectors.push(`.chat-invite-item[data-challenge-id="${safeId}"]`);
+                    if (safeChId) selectors.push(`.challenge-card[data-challenge-id="${safeChId}"]`);
+                    if (safeId) selectors.push(`.challenge-card[data-challenge-id="${safeId}"]`);
+                    selectors.push('#challenges-list .chat-invites-section');
+                    selectors.push('#challenges-list .challenge-card');
+                }
+                pulseNotificationTargetElement(selectors, 3000);
+            } else if (t === 'event' || t === 'pollVote') {
                 if (typeof switchMainTab === 'function') switchMainTab('workouts');
                 if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('events');
-            } else if (options.type === 'inactivity') {
+                const selectors = [];
+                if (safePollId) selectors.push(`.event-card[data-event-id="${safePollId}"]`);
+                if (safeId) selectors.push(`.event-card[data-event-id="${safeId}"]`);
+                selectors.push('#events-list .event-card');
+                pulseNotificationTargetElement(selectors, 3000);
+            } else if (t === 'referralBonus') {
+                if (typeof switchMainTab === 'function') switchMainTab('profile');
+                if (typeof openProfileHubPanel === 'function') openProfileHubPanel('share');
+                pulseNotificationTargetElement(['#share-invite-section', '#profile-subpanel-share'], 2600);
+            } else if (t === 'inactivity') {
                 if (typeof switchMainTab === 'function') switchMainTab('workouts');
                 if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
                 else if (typeof openWorkoutsSection === 'function') openWorkoutsSection();
+                pulseNotificationTargetElement(['#workouts-subtab-live .lw-hub-card', '#workouts-subtab-live'], 2400);
             }
         }
+        window.handleNotificationClick = handleNotificationClick;
 
         // Controllo automatico inattività (7 giorni senza allenarsi)
         function checkInactivityReminder() {
@@ -19180,6 +19511,9 @@ let currentUser = null;
                     renderEventsFooter();
                 }
                 startChatInvitesListener();
+                if (typeof consumePendingNotificationDeepLink === 'function') {
+                    consumePendingNotificationDeepLink();
+                }
                 renderChatInputState();
                 if (chatPanelOpen || currentMainTab === 'chat') {
                     resumeActiveChatListener();
@@ -22960,11 +23294,6 @@ function updateUI() {
                                 }).join('');
                             })()}
                         </div>
-                    </div>
-                    <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:9px;">
-                        <button type="button" class="btn-auth-secondary" onclick="testPushNotification(event, 0)" style="flex:1; min-width:125px; padding:8px 9px; font-size:0.75rem; font-weight:700; border-radius:10px;">
-                            🔔 Testa Notifiche
-                        </button>
                     </div>
                     <div class="notif-prefs-card" id="notif-section-prefs-card">
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
@@ -33522,7 +33851,7 @@ function getCalisthenicsExpertResponse(query) {
                                 showAppNotification(
                                     `Chat Generale · ${author}`,
                                     data.text || (data.mediaUrl ? '📎 Ha inviato un allegato' : 'Nuovo messaggio nella chat generale'),
-                                    { type: 'general', category: 'message', subtitle: 'Community', icon: '🌐' }
+                                    { type: 'general', msgId: docId, category: 'message', subtitle: 'Community', icon: '🌐' }
                                 );
                             }
                         }
@@ -34274,7 +34603,7 @@ function getCalisthenicsExpertResponse(query) {
                 ` : '';
 
                 html += `
-                    <div class="chat-message ${isMe ? 'chat-message-mine' : ''}">
+                    <div class="chat-message ${isMe ? 'chat-message-mine' : ''}" data-msg-id="${escapeHtml(m.id || '')}">
                         <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px; flex-wrap:wrap;">
                             <span class="chat-msg-author" style="margin-bottom:0;">${escapeHtml(m.nickname || 'Anonimo')}</span>
                             <span class="chat-rank-tag" data-uid="${m.uid || ''}" style="${rankTagStyle}">${rankTagInnerHtml}</span>
@@ -34564,7 +34893,7 @@ function getCalisthenicsExpertResponse(query) {
                                     <span style="background:var(--danger); color:#fff; border-radius:999px; padding:1px 7px; font-size:0.7rem;">${pendingChatInvites.length}</span>
                                 </div>
                                 ${pendingChatInvites.map(inv => `
-                                    <div class="chat-invite-item">
+                                    <div class="chat-invite-item" data-chat-invite-id="${escapeHtml(inv.id || '')}">
                                         <div style="font-weight:700; color:var(--text);">${inv.type === 'group' ? '👥 Gruppo: ' + escapeHtml(inv.groupName || 'Gruppo') : '👤 ' + escapeHtml(inv.fromNickname || 'Un utente')}</div>
                                         <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">${inv.type === 'group' ? `Invitato da <strong>${escapeHtml(inv.fromNickname || 'Anonimo')}</strong>` : `Ti ha invitato a una chat privata`}</div>
                                         <div class="chat-invite-actions">
@@ -36120,7 +36449,7 @@ function getCalisthenicsExpertResponse(query) {
                 const maybeExpired = isEventMaybeExpired(ev);
 
                 html += `
-                    <div class="event-card">
+                    <div class="event-card" data-event-id="${escapeHtml(ev.id || '')}">
                         <div class="event-card-header">
                             <span class="event-card-title">🤸 Allenamento</span>
                             <div class="event-header-actions">
@@ -36828,7 +37157,7 @@ function getCalisthenicsExpertResponse(query) {
                     <span style="background:var(--danger); color:#fff; border-radius:999px; padding:1px 7px; font-size:0.7rem;">${pendingChatInvites.length}</span>
                 </div>
                 ${pendingChatInvites.map(inv => `
-                    <div class="chat-invite-item">
+                    <div class="chat-invite-item" data-chat-invite-id="${escapeHtml(inv.id || '')}">
                         <div style="font-weight:700; color:var(--text);">${inv.type === 'group' ? '👥 Gruppo: ' + escapeHtml(inv.groupName || 'Gruppo') : '👤 ' + escapeHtml(inv.fromNickname || 'Un utente')}</div>
                         <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">${inv.type === 'group' ? `Invitato da <strong>${escapeHtml(inv.fromNickname || 'Anonimo')}</strong>` : `Ti ha invitato a una chat privata`}</div>
                         <div class="chat-invite-actions">
@@ -37179,25 +37508,25 @@ function getCalisthenicsExpertResponse(query) {
                                     showAppNotification(
                                         `Nuovo Duello · ${fromName}`,
                                         `${fromName} ti ha sfidato in un Duello 1vs1 (${inv.exercise || '3 Round'}). Tocca per accettare!`,
-                                        { type: 'challengeInvite', id: invId, challengeMode: 'duel', category: 'duel', subtitle: 'Duello 1vs1', icon: '⚔️' }
+                                        { type: 'challengeInvite', id: invId, challengeId: inv.challengeId || '', challengeMode: 'duel', category: 'duel', subtitle: 'Duello 1vs1', icon: '⚔️' }
                                     );
                                 } else if (invMode === 'ladder') {
                                     showAppNotification(
                                         `Scala Infinita · ${fromName}`,
                                         `${fromName} ti ha invitato alla sopravvivenza "${inv.challengeTitle || inv.exercise || 'Scala Infinita'}". Tocca per partecipare!`,
-                                        { type: 'challengeInvite', id: invId, challengeMode: 'ladder', category: 'challenge', subtitle: 'Scala Infinita', icon: '🔥' }
+                                        { type: 'challengeInvite', id: invId, challengeId: inv.challengeId || '', challengeMode: 'ladder', category: 'challenge', subtitle: 'Scala Infinita', icon: '🔥' }
                                     );
                                 } else if (invMode === 'raid') {
                                     showAppNotification(
                                         `Raid di Squadra · ${fromName}`,
                                         `${fromName} ti chiama nel Raid "${inv.challengeTitle || 'Boss Co-op'}"! Unite le forze!`,
-                                        { type: 'challengeInvite', id: invId, challengeMode: 'raid', category: 'challenge', subtitle: 'Raid Co-op', icon: '🤝' }
+                                        { type: 'challengeInvite', id: invId, challengeId: inv.challengeId || '', challengeMode: 'raid', category: 'challenge', subtitle: 'Raid Co-op', icon: '🤝' }
                                     );
                                 } else {
                                     showAppNotification(
                                         `Nuova sfida · ${fromName}`,
                                         `${fromName} ti ha invitato a "${inv.challengeTitle || 'Corsa agli XP'}". Tocca per rispondere!`,
-                                        { type: 'challengeInvite', id: invId, challengeMode: invMode, category: 'challenge', subtitle: 'Invito Sfida', icon: '🏆' }
+                                        { type: 'challengeInvite', id: invId, challengeId: inv.challengeId || '', challengeMode: invMode, category: 'challenge', subtitle: 'Invito Sfida', icon: '🏆' }
                                     );
                                 }
                             }
@@ -37707,7 +38036,7 @@ function getCalisthenicsExpertResponse(query) {
                                         : `Obiettivo: <strong style="color:var(--unlocked);">${inv.targetXp} XP</strong><br>Lanciata da <strong>${escapeHtml(inv.fromNickname || 'Anonimo')}</strong>`));
                             const acceptLabel = isDuel ? '⚔️ Accetta Duello' : (isLadder ? '🔥 Entra nella Scala' : (isRaid ? '🤝 Unisciti al Raid' : '✅ Accetta Sfida'));
                             return `
-                            <div class="chat-invite-item" style="border-left: 3px solid ${accentColor}; padding-left: 8px;">
+                            <div class="chat-invite-item" data-challenge-invite-id="${escapeHtml(inv.id || '')}" data-challenge-id="${escapeHtml(inv.challengeId || '')}" style="border-left: 3px solid ${accentColor}; padding-left: 8px;">
                                 <div style="font-weight:700; color:${accentColor}; font-size:0.9rem;">
                                     ${inviteTitle}
                                 </div>
@@ -37863,7 +38192,7 @@ function getCalisthenicsExpertResponse(query) {
                     }
 
                     html += `
-                        <div class="challenge-card ${isCompleted ? 'challenge-completed' : ''}">
+                        <div class="challenge-card ${isCompleted ? 'challenge-completed' : ''}" data-challenge-id="${escapeHtml(c.id || '')}">
                             <div class="challenge-header" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                                 <div style="display:flex; align-items:center; gap:6px;">
                                     <span style="background:rgba(16, 185, 129, 0.15); color:${diff.color}; border:1px solid ${diff.color}; padding:2px 8px; border-radius:999px; font-size:0.75rem; font-weight:700;">🎯 (Solitaria) - ${escapeHtml(diff.label)}</span>
@@ -38093,7 +38422,7 @@ function getCalisthenicsExpertResponse(query) {
                     }
 
                     html += `
-                        <div class="challenge-card ${isCompleted ? 'challenge-completed' : ''}">
+                        <div class="challenge-card ${isCompleted ? 'challenge-completed' : ''}" data-challenge-id="${escapeHtml(c.id || '')}">
                             <div class="challenge-header" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                                 <div style="display:flex; align-items:center; gap:6px;">
                                     <span style="background:rgba(245, 158, 11, 0.15); color:#f59e0b; border:1px solid #f59e0b; padding:2px 8px; border-radius:999px; font-size:0.75rem; font-weight:700;">⚔️ (Duello) Reps Battle</span>
@@ -38204,7 +38533,7 @@ function getCalisthenicsExpertResponse(query) {
                 }
 
                 html += `
-                    <div class="challenge-card ${isCompleted ? 'challenge-completed' : ''}">
+                    <div class="challenge-card ${isCompleted ? 'challenge-completed' : ''}" data-challenge-id="${escapeHtml(c.id || '')}">
                         <div class="challenge-header" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                             <span class="challenge-title" style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🏹 ${escapeHtml(c.title || 'Sfida')}</span>
                             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -40793,7 +41122,7 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             return `
-                <div class="challenge-card ${isCompleted ? 'challenge-completed' : ''}" style="border-color:rgba(249,115,22,0.42);">
+                <div class="challenge-card ${isCompleted ? 'challenge-completed' : ''}" data-challenge-id="${escapeHtml(c.id || '')}" style="border-color:rgba(249,115,22,0.42);">
                     <div class="challenge-header" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                         <span class="challenge-title" style="color:#fb923c;">🔥 ${escapeHtml(c.title || ('Scala ' + (c.exercise || '')))}</span>
                         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -41361,7 +41690,7 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             return `
-                <div class="challenge-card ${isDefeated ? 'challenge-completed' : ''}" style="border-color:rgba(168,85,247,0.45);">
+                <div class="challenge-card ${isDefeated ? 'challenge-completed' : ''}" data-challenge-id="${escapeHtml(c.id || '')}" style="border-color:rgba(168,85,247,0.45);">
                     <div class="challenge-header" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                         <span class="challenge-title" style="color:#d8b4fe;">${escapeHtml(c.bossIcon || '👹')} ${escapeHtml(c.bossName || c.title || 'Boss Raid')}</span>
                         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -43802,6 +44131,9 @@ function getCalisthenicsExpertResponse(query) {
         }
 
 
+        if (typeof capturePendingNotificationDeepLinkFromUrl === 'function') {
+            capturePendingNotificationDeepLinkFromUrl();
+        }
         initCategorySelect();
         applyTheme(currentTheme);
         renderProfileSettings();
