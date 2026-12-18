@@ -14230,7 +14230,7 @@
                                                     const fgPrefKey = getNotifPrefKeyFromData(d);
                                                     if (fgPrefKey && !isNotifCategoryEnabled(fgPrefKey)) return;
                                                 }
-                                                if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(d, n.title || '')) {
+                                                if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(d, n.title || '', n.body || '')) {
                                                     return;
                                                 }
 
@@ -14241,7 +14241,7 @@
                                                 const toastOpts = Object.assign({ fromOneSignal: true }, d);
                                                 const showFallbackIfNeeded = () => {
                                                     if (document.hidden || typeof showInAppToast !== 'function') return;
-                                                    if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(toastOpts, n.title || '')) {
+                                                    if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(toastOpts, n.title || '', n.body || '')) {
                                                         return;
                                                     }
                                                     if (typeof hasRecentInAppToastMatch === 'function' && hasRecentInAppToastMatch(toastOpts, n.body || '')) {
@@ -14613,26 +14613,65 @@
 
         // Estrae al massimo 1 UUID attivo per piattaforma fisica (ios / android / desktop) dal profilo Firestore:
         // garantisce matematicamente 1 SOLA push per telefono anche se OneSignal contiene vecchie sottoscrizioni fantasma!
-        function extractSinglePerDeviceSubIds(ud) {
+        function extractSinglePerDeviceSubIds(ud, excludedPlatforms = null) {
             if (!ud || typeof ud !== 'object') return [];
             if (ud.pushEnabled === false) return [];
+            const exSet = excludedPlatforms instanceof Set
+                ? excludedPlatforms
+                : (Array.isArray(excludedPlatforms) ? new Set(excludedPlatforms) : null);
+            if (exSet && exSet.has('*')) return [];
             const validId = (s) => (typeof s === 'string' && s !== 'active' && s.trim().length > 10 ? s.trim() : null);
             const found = [];
             if (ud.pushDevices && typeof ud.pushDevices === 'object') {
                 ['ios', 'android', 'desktop'].forEach((plat) => {
+                    if (exSet && exSet.has(plat)) return;
                     const slot = ud.pushDevices[plat];
                     const id = slot && validId(slot.subId);
                     if (id && !found.includes(id)) found.push(id);
                 });
-                if (found.length > 0) return found;
+                if (found.length > 0 || (exSet && exSet.size > 0)) return found;
             }
+            if (exSet && exSet.size > 0) return [];
             const singleMain = validId(ud.oneSignalPlayerId);
             if (singleMain) return [singleMain];
             return [];
         }
 
-        // Funzione per inviare notifiche push in background tramite il Relay Cloudflare (anti-doppioni 1x + filtri per sezione)
-        async function dispatchBackgroundPush({ targetUids = [], sendToAll = false, excludeUids = [], title, body, data = {}, sendAfterSeconds = 0, directSubIds = [] }) {
+        function extractActiveChatExcludedPlatforms(presenceMap, nowMs = Date.now(), ttlMs = 65000) {
+            const excludedByUid = {};
+            if (!presenceMap || typeof presenceMap !== 'object') return excludedByUid;
+            const toMs = (v) => {
+                if (!v) return 0;
+                if (typeof v === 'number') return v;
+                if (typeof v.toMillis === 'function') { try { return v.toMillis(); } catch (_) { return 0; } }
+                if (typeof v.seconds === 'number') return v.seconds * 1000;
+                return 0;
+            };
+            Object.keys(presenceMap).forEach((uid) => {
+                const entry = presenceMap[uid];
+                if (!entry) return;
+                if (typeof entry === 'number' || typeof entry.toMillis === 'function' || typeof entry.seconds === 'number') {
+                    const ts = toMs(entry);
+                    if (ts > 0 && Math.abs(nowMs - ts) <= ttlMs) {
+                        excludedByUid[uid] = new Set(['*']);
+                    }
+                } else if (typeof entry === 'object') {
+                    const plats = new Set();
+                    ['ios', 'android', 'desktop'].forEach((plat) => {
+                        const ts = toMs(entry[plat]);
+                        if (ts > 0 && Math.abs(nowMs - ts) <= ttlMs) {
+                            plats.add(plat);
+                        }
+                    });
+                    if (plats.size > 0) excludedByUid[uid] = plats;
+                }
+            });
+            return excludedByUid;
+        }
+        window.extractActiveChatExcludedPlatforms = extractActiveChatExcludedPlatforms;
+
+        // Funzione per inviare notifiche push in background tramite il Relay Cloudflare (anti-doppioni 1x + filtri per sezione + presenza chat)
+        async function dispatchBackgroundPush({ targetUids = [], sendToAll = false, excludeUids = [], excludePlatformsByUid = null, title, body, data = {}, sendAfterSeconds = 0, directSubIds = [] }) {
             if (!PUSH_RELAY_URL || !ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR-ONESIGNAL-APP-ID") {
                 return { ok: false, reason: 'unconfigured' };
             }
@@ -14727,13 +14766,15 @@
                 if (finalTargetUids.length > 0) {
                     finalTargetUids.forEach((uid) => {
                         const ud = userDocsCache[uid];
-                        const exactSubs = extractSinglePerDeviceSubIds(ud);
+                        const exPlats = (excludePlatformsByUid && excludePlatformsByUid[uid]) ? excludePlatformsByUid[uid] : null;
+                        const hasPlatformExclusion = !!(exPlats && ((exPlats instanceof Set && exPlats.size > 0) || (Array.isArray(exPlats) && exPlats.length > 0)));
+                        const exactSubs = extractSinglePerDeviceSubIds(ud, exPlats);
                         if (exactSubs.length > 0) {
                             exactSubs.forEach((sid) => {
                                 resolvedSubIds.add(sid);
                                 subIdOwnerMap[sid] = uid;
                             });
-                        } else if (!ud || ud.pushEnabled !== false) {
+                        } else if (!hasPlatformExclusion && (!ud || ud.pushEnabled !== false)) {
                             aliasTargetUids.push(uid);
                         }
                     });
@@ -18220,21 +18261,24 @@ let currentUser = null;
             }
         }
 
-        // Gestione presenza in tempo reale nella chat per evitare push a chi sta già leggendo
+        // Gestione presenza in tempo reale per-dispositivo nella chat (evita push APNs/OS su chi sta già leggendo!)
         function updateActiveChatPresence(convId, isActive) {
             if (!currentUser || !convId) return;
             try {
-                const nowVal = isActive ? Date.now() : 0;
-                // Aggiorna la presenza SOLO se la conversazione esiste. Se non esiste o l'utente sta uscendo (isActive === false),
-                // NON effettuare MAI una .set() che creerebbe un documento zombie orfano!
+                const plat = (typeof getCurrentPushPlatformKey === 'function') ? getCurrentPushPlatformKey() : 'desktop';
+                const val = isActive ? firebase.firestore.FieldValue.serverTimestamp() : null;
+                if (isActive) {
+                    window._lastViewedChatTarget = { view: 'private-thread', convId: String(convId), at: Date.now() };
+                }
+                // Aggiorna la presenza SOLO se la conversazione esiste (mai .set() su doc inesistente o uscita)
                 db.collection("conversations").doc(convId).update({
-                    [`activeViewers.${currentUser.uid}`]: nowVal
+                    [`activeViewers.${currentUser.uid}.${plat}`]: val
                 }).catch(() => {
                     if (isActive) {
                         db.collection("conversations").doc(convId).get().then(snap => {
                             if (snap.exists) {
                                 db.collection("conversations").doc(convId).set({
-                                    activeViewers: { [currentUser.uid]: nowVal }
+                                    activeViewers: { [currentUser.uid]: { [plat]: val } }
                                 }, { merge: true }).catch(() => {});
                             }
                         }).catch(() => {});
@@ -18277,8 +18321,13 @@ let currentUser = null;
         function updateGeneralChatPresence(isActive) {
             if (!currentUser) return;
             try {
+                const plat = (typeof getCurrentPushPlatformKey === 'function') ? getCurrentPushPlatformKey() : 'desktop';
+                const val = isActive ? firebase.firestore.FieldValue.serverTimestamp() : null;
+                if (isActive) {
+                    window._lastViewedChatTarget = { view: 'general', convId: '', at: Date.now() };
+                }
                 db.collection("system").doc("generalChatPresence").set({
-                    [currentUser.uid]: isActive ? Date.now() : 0
+                    [currentUser.uid]: { [plat]: val }
                 }, { merge: true }).catch(() => {});
             } catch(e) {}
         }
@@ -18298,7 +18347,7 @@ let currentUser = null;
             // 1. FOREGROUND (utente DENTRO l'app): mostra sempre il banner in-app fluido e personalizzato
             // (con scorrimento verso l'alto per chiudere e tap diretto sulla sezione interessata)
             if (!document.hidden) {
-                if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(opts, title)) {
+                if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(opts, title, body)) {
                     if (typeof markInAppToastSuppressedKeys === 'function') markInAppToastSuppressedKeys(opts, body);
                     return;
                 }
@@ -18605,8 +18654,18 @@ let currentUser = null;
                         const targetUids = convData.participants.filter(uid => uid && uid !== currentUser.uid);
                         const chatTitle = convData.type === 'group' ? (convData.name || 'Gruppo') : senderName;
                         if (targetUids.length > 0 && typeof dispatchBackgroundPush === 'function') {
+                            let excludePlatformsByUid = (typeof extractActiveChatExcludedPlatforms === 'function')
+                                ? extractActiveChatExcludedPlatforms(convData.activeViewers)
+                                : {};
+                            if (!convData.activeViewers) {
+                                const presConvSnap = await convRef.get().catch(() => null);
+                                if (presConvSnap && presConvSnap.exists && typeof extractActiveChatExcludedPlatforms === 'function') {
+                                    excludePlatformsByUid = extractActiveChatExcludedPlatforms((presConvSnap.data() || {}).activeViewers);
+                                }
+                            }
                             dispatchBackgroundPush({
                                 targetUids,
+                                excludePlatformsByUid,
                                 title: `💬 ${chatTitle}`,
                                 body: `${senderName}: ${cleanText}`,
                                 data: { type: 'chat', id: convId, msgId }
@@ -18623,9 +18682,17 @@ let currentUser = null;
                         try { markGeneralChatAsRead(); } catch (_) {}
                     }
                     if (typeof dispatchBackgroundPush === 'function') {
+                        let generalExcludePlatformsByUid = {};
+                        try {
+                            const presSnap = await db.collection("system").doc("generalChatPresence").get().catch(() => null);
+                            if (presSnap && presSnap.exists && typeof extractActiveChatExcludedPlatforms === 'function') {
+                                generalExcludePlatformsByUid = extractActiveChatExcludedPlatforms(presSnap.data());
+                            }
+                        } catch (_) {}
                         dispatchBackgroundPush({
                             sendToAll: true,
                             excludeUids: [currentUser.uid],
+                            excludePlatformsByUid: generalExcludePlatformsByUid,
                             title: `🌐 Chat Generale - ${senderName}`,
                             body: cleanText,
                             data: { type: 'general', msgId }
@@ -18710,19 +18777,30 @@ let currentUser = null;
         window.extractOneSignalNotificationData = extractOneSignalNotificationData;
 
         // Restituisce true se l'utente sta GIA' guardando la stessa chat (Generale o thread privato/gruppo)
-        function isCurrentlyViewingChatTarget(options, titleText) {
+        function isCurrentlyViewingChatTarget(options, titleText, bodyText) {
             try {
                 if (typeof document !== 'undefined' && document.hidden) return false;
-                const chatTabEl = (typeof document !== 'undefined') ? document.getElementById('tab-view-chat') : null;
-                const onChatTab = (typeof currentMainTab !== 'undefined' && currentMainTab === 'chat') ||
-                    !!(chatTabEl && chatTabEl.classList && chatTabEl.classList.contains('active'));
-                if (!onChatTab) return false;
-
                 const opts = (options && typeof options === 'object') ? options : {};
                 const t = String(opts.type || '');
+                const cleanTitle = String(titleText || '').trim();
+                const targetConvId = String(opts.id || opts.convId || opts.chatId || '');
+
+                // Finestra di grazia 3s per push OneSignal in ritardo relative alla chat appena letta/chiusa
+                if (opts.fromOneSignal && window._lastViewedChatTarget && (Date.now() - (window._lastViewedChatTarget.at || 0)) < 3000) {
+                    const lv = window._lastViewedChatTarget;
+                    if (lv.view === 'general' && (t === 'general' || (!t && /chat\s+generale/i.test(cleanTitle)))) return true;
+                    if (lv.view === 'private-thread' && lv.convId && (t === 'chat' || t === 'pollVote' || t === 'event') && targetConvId === lv.convId) return true;
+                }
+
+                const chatTabEl = (typeof document !== 'undefined') ? document.getElementById('tab-view-chat') : null;
+                const chatPanelEl = (typeof document !== 'undefined') ? document.getElementById('chat-panel') : null;
+                const onChatTab = (typeof currentMainTab !== 'undefined' && currentMainTab === 'chat') ||
+                    !!(chatTabEl && chatTabEl.classList && chatTabEl.classList.contains('active')) ||
+                    !!(chatPanelEl && chatPanelEl.classList && chatPanelEl.classList.contains('active'));
+                if (!onChatTab) return false;
+
                 const view = (typeof activeChatView !== 'undefined') ? activeChatView : '';
                 const openConvId = (typeof activeConversationId !== 'undefined' && activeConversationId) ? String(activeConversationId) : '';
-                const cleanTitle = String(titleText || '').trim();
 
                 if (view === 'general') {
                     if (t === 'general') return true;
@@ -18730,22 +18808,30 @@ let currentUser = null;
                 }
 
                 if (view === 'private-thread' && openConvId) {
-                    const targetConvId = String(opts.id || opts.convId || '');
                     if ((t === 'chat' || t === 'pollVote' || t === 'event') && targetConvId && targetConvId === openConvId) {
                         return true;
                     }
                     // Fallback di sicurezza se un payload OneSignal arriva privo di additionalData/launchURL
-                    if ((!t || !targetConvId) && cleanTitle && typeof document !== 'undefined') {
+                    if ((!t || !targetConvId) && (cleanTitle || bodyText) && typeof document !== 'undefined') {
                         const norm = (s) => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase();
                         const incomingName = norm(cleanTitle);
-                        if (incomingName) {
-                            const hdrEl = document.getElementById('chat-thread-title');
-                            const hdrName = hdrEl ? norm(hdrEl.textContent || hdrEl.innerText || '') : '';
-                            const dataName = (typeof activeConversationData !== 'undefined' && activeConversationData && activeConversationData.name)
-                                ? norm(activeConversationData.name) : '';
-                            if ((hdrName && incomingName === hdrName) || (dataName && incomingName === dataName)) {
-                                return true;
-                            }
+                        const hdrEl = document.getElementById('chat-thread-title');
+                        const hdrName = hdrEl ? norm(hdrEl.textContent || hdrEl.innerText || '') : '';
+                        const dataName = (typeof activeConversationData !== 'undefined' && activeConversationData && activeConversationData.name)
+                            ? norm(activeConversationData.name) : '';
+                        const candidateNames = new Set();
+                        if (hdrName) candidateNames.add(hdrName);
+                        if (dataName) candidateNames.add(dataName);
+                        if (typeof activeConversationData !== 'undefined' && activeConversationData && activeConversationData.participantNames && typeof activeConversationData.participantNames === 'object') {
+                            Object.keys(activeConversationData.participantNames).forEach((uid) => {
+                                if (!currentUser || uid !== currentUser.uid) {
+                                    const pn = norm(activeConversationData.participantNames[uid]);
+                                    if (pn) candidateNames.add(pn);
+                                }
+                            });
+                        }
+                        if (incomingName && candidateNames.has(incomingName)) {
+                            return true;
                         }
                     }
                 }
@@ -18796,8 +18882,8 @@ let currentUser = null;
             }
 
             // Guardia centrale: se l'utente è GIA' dentro la stessa chat, non mostrare MAI la notifica in-app!
-            if (actualOptions && typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(actualOptions, actualTitle)) {
-                markInAppToastSuppressedKeys(actualOptions, actualBody);
+            if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(actualOptions || {}, actualTitle, actualBody)) {
+                if (actualOptions) markInAppToastSuppressedKeys(actualOptions, actualBody);
                 return null;
             }
 
@@ -32053,6 +32139,14 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         function switchChatTab(tab) {
+            const prevConvId = (typeof activeConversationId !== 'undefined') ? activeConversationId : null;
+            const prevView = (typeof activeChatView !== 'undefined') ? activeChatView : '';
+            if (prevConvId && typeof updateActiveChatPresence === 'function') {
+                updateActiveChatPresence(prevConvId, false);
+            }
+            if (prevView === 'general' && tab !== 'general' && typeof updateGeneralChatPresence === 'function') {
+                updateGeneralChatPresence(false);
+            }
             setChatThreadFocusMode(false);
             stopConversationsListener();
             stopConversationMessagesListener();
@@ -32117,7 +32211,10 @@ function getCalisthenicsExpertResponse(query) {
             }
             renderChatInputState();
             resumeActiveChatListener();
-            if (tab === 'general') markGeneralChatAsRead();
+            if (tab === 'general') {
+                markGeneralChatAsRead();
+                if (typeof updateGeneralChatPresence === 'function') updateGeneralChatPresence(true);
+            }
             cancelVoiceRecording();
             removePendingChatMedia();
         }
@@ -34841,17 +34938,25 @@ function getCalisthenicsExpertResponse(query) {
                 }).catch((error) => console.error("Errore aggiornamento anteprima chat:", error));
 
                 if (activeConversationData && activeConversationData.participants) {
-                    // Invia push a tutti gli altri partecipanti (nessun blocco per clock skew o login multi-dispositivo).
-                    // Se il destinatario è in primo piano sull'app, OneSignal foregroundWillDisplay evita il popup OS
-                    // e il listener Firestore mostra il banner in-app solo se non sta già leggendo questa chat!
+                    // Esclude il dispositivo esatto dei partecipanti che stanno GIA' leggendo questa chat (evita push APNs su iPhone!)
                     const targetUids = activeConversationData.participants.filter(uid => uid && uid !== currentUser.uid);
                     const senderName = userNickname || (currentUser.displayName || 'Un atleta');
                     const chatTitle = activeConversationData.type === 'group'
                         ? (activeConversationData.name || 'Gruppo')
                         : senderName;
                     if (targetUids.length > 0) {
+                        let excludePlatformsByUid = (typeof extractActiveChatExcludedPlatforms === 'function')
+                            ? extractActiveChatExcludedPlatforms(activeConversationData.activeViewers)
+                            : {};
+                        try {
+                            const freshConvSnap = await db.collection("conversations").doc(activeConversationId).get().catch(() => null);
+                            if (freshConvSnap && freshConvSnap.exists && typeof extractActiveChatExcludedPlatforms === 'function') {
+                                excludePlatformsByUid = extractActiveChatExcludedPlatforms((freshConvSnap.data() || {}).activeViewers);
+                            }
+                        } catch (_) {}
                         dispatchBackgroundPush({
                             targetUids: targetUids,
+                            excludePlatformsByUid: excludePlatformsByUid,
                             title: `💬 ${chatTitle}`,
                             body: `${senderName}: ${previewText}`,
                             data: { type: 'chat', id: activeConversationId, msgId: addedMsgId }
@@ -34862,9 +34967,17 @@ function getCalisthenicsExpertResponse(query) {
                 markGeneralChatAsRead();
 
                 const senderName = userNickname || (currentUser.displayName || 'Un atleta');
+                let generalExcludePlatformsByUid = {};
+                try {
+                    const presSnap = await db.collection("system").doc("generalChatPresence").get().catch(() => null);
+                    if (presSnap && presSnap.exists && typeof extractActiveChatExcludedPlatforms === 'function') {
+                        generalExcludePlatformsByUid = extractActiveChatExcludedPlatforms(presSnap.data());
+                    }
+                } catch (_) {}
                 dispatchBackgroundPush({
                     sendToAll: true,
                     excludeUids: [currentUser.uid],
+                    excludePlatformsByUid: generalExcludePlatformsByUid,
                     title: `🌐 Chat Generale - ${senderName}`,
                     body: previewText,
                     data: { type: 'general', msgId: addedMsgId }
@@ -35765,7 +35878,8 @@ function getCalisthenicsExpertResponse(query) {
 
                 const modal = document.getElementById('custom-modal');
                 if (modal) modal.classList.remove('active');
-                if (!chatPanelOpen) toggleChatPanel();
+                if (typeof switchMainTab === 'function') switchMainTab('chat');
+                else if (!chatPanelOpen) toggleChatPanel();
                 switchChatTab('private');
                 openConversation(docRef.id);
 
@@ -37412,7 +37526,8 @@ function getCalisthenicsExpertResponse(query) {
 
                     pendingChatInvites = pendingChatInvites.filter(i => i.id !== invId);
                     renderChatBadge();
-                    if (!chatPanelOpen) toggleChatPanel();
+                    if (typeof switchMainTab === 'function') switchMainTab('chat');
+                    else if (!chatPanelOpen) toggleChatPanel();
                     switchChatTab('private');
                     openConversation(convId);
                 } else if (inv.type === 'group' && inv.convId) {
@@ -37446,7 +37561,8 @@ function getCalisthenicsExpertResponse(query) {
                     pendingChatInvites = pendingChatInvites.filter(i => i.id !== invId);
                     renderChatBadge();
                     showAppToast("Sei entrato nel gruppo!", "success");
-                    if (!chatPanelOpen) toggleChatPanel();
+                    if (typeof switchMainTab === 'function') switchMainTab('chat');
+                    else if (!chatPanelOpen) toggleChatPanel();
                     switchChatTab('private');
                     openConversation(inv.convId);
                 }
@@ -42675,6 +42791,7 @@ function getCalisthenicsExpertResponse(query) {
                     initConversationMessagesListener(activeConversationId);
                     renderChatInputState();
                     if (typeof markConversationAsRead === 'function') markConversationAsRead(activeConversationId);
+                    if (typeof updateActiveChatPresence === 'function') updateActiveChatPresence(activeConversationId, true);
                 } else if (activeChatView === 'private-list') {
                     if (tabGeneral) tabGeneral.classList.remove('active');
                     if (tabPrivate) tabPrivate.classList.add('active');
@@ -44374,12 +44491,15 @@ function getCalisthenicsExpertResponse(query) {
         }
       }, 20000);
 
-      window.addEventListener('beforeunload', () => {
+      const clearAllChatPresencesOnExit = () => {
+        if (typeof activeConversationId !== 'undefined' && activeConversationId && typeof updateActiveChatPresence === 'function') {
+          updateActiveChatPresence(activeConversationId, false);
+        }
+        if (typeof updateGeneralChatPresence === 'function') updateGeneralChatPresence(false);
         if (typeof updateAppPresence === 'function') updateAppPresence(false);
-      });
-      window.addEventListener('pagehide', () => {
-        if (typeof updateAppPresence === 'function') updateAppPresence(false);
-      });
+      };
+      window.addEventListener('beforeunload', clearAllChatPresencesOnExit);
+      window.addEventListener('pagehide', clearAllChatPresencesOnExit);
 
       // Gestione cambio visibilità scheda (quando minimizzi o chiudi l'app)
       document.addEventListener('visibilitychange', () => {
@@ -44415,11 +44535,14 @@ function getCalisthenicsExpertResponse(query) {
             }
           }
           if (typeof dismissAppNotification === 'function') {
-            if (typeof activeConversationId !== 'undefined' && activeConversationId && typeof chatPanelOpen !== 'undefined' && chatPanelOpen) {
+            if (typeof activeConversationId !== 'undefined' && activeConversationId && typeof chatPanelOpen !== 'undefined' && chatPanelOpen && (typeof currentMainTab === 'undefined' || currentMainTab === 'chat')) {
               dismissAppNotification(activeConversationId);
               updateActiveChatPresence(activeConversationId, true);
             } else {
               dismissAppNotification();
+              if (typeof activeChatView !== 'undefined' && activeChatView === 'general' && (typeof currentMainTab === 'undefined' || currentMainTab === 'chat') && typeof updateGeneralChatPresence === 'function') {
+                updateGeneralChatPresence(true);
+              }
             }
           }
         }
