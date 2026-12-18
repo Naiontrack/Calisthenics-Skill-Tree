@@ -12282,6 +12282,162 @@
             border: 1px solid rgba(255, 255, 255, 0.16);
             box-shadow: 0 16px 40px rgba(0, 0, 0, 0.92);
         }
+        /* WhatsApp-style Pull-Down Quick Reply sulle notifiche in-app */
+        .in-app-toast.toast-quick-reply-open {
+            border-color: rgba(16, 185, 129, 0.52);
+            cursor: default;
+            padding-bottom: 11px;
+        }
+        .in-app-toast.toast-quick-reply-open .in-app-toast-body {
+            -webkit-line-clamp: 5;
+            white-space: pre-wrap;
+        }
+        .in-app-toast-handle-wrap {
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .in-app-toast-pull-hint {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            color: rgba(250, 250, 250, 0.58);
+            background: transparent;
+            border: none;
+            padding: 1px 8px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+        }
+        .in-app-toast-pull-hint.is-armed {
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.14);
+            transform: scale(1.04);
+        }
+        .in-app-toast.toast-quick-reply-open .in-app-toast-pull-hint {
+            display: none;
+        }
+        .in-app-toast-reply-box {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            pointer-events: none;
+            transition: max-height 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.22s ease,
+                        margin-top 0.24s ease,
+                        padding-top 0.24s ease;
+        }
+        .in-app-toast.toast-quick-reply-open .in-app-toast-reply-box {
+            max-height: 110px;
+            opacity: 1;
+            pointer-events: auto;
+            margin-top: 9px;
+            padding-top: 9px;
+            border-top: 1px solid rgba(255, 255, 255, 0.10);
+        }
+        .in-app-toast-reply-form {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            width: 100%;
+        }
+        .in-app-toast-reply-input {
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 38px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fafafa;
+            font-size: 16px;
+            line-height: 1.2;
+            outline: none;
+            box-sizing: border-box;
+            -webkit-user-select: text;
+            user-select: text;
+            touch-action: manipulation;
+        }
+        .in-app-toast-reply-input::placeholder {
+            color: rgba(250, 250, 250, 0.45);
+            font-size: 0.82rem;
+        }
+        .in-app-toast-reply-input:focus {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.10);
+        }
+        .in-app-toast-reply-send {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.35);
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+        .in-app-toast-reply-send:active {
+            transform: scale(0.92);
+        }
+        .in-app-toast-reply-send:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+        .in-app-toast-reply-close {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(250, 250, 250, 0.72);
+            font-size: 0.78rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .in-app-toast-reply-status {
+            display: none;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 6px 4px 2px 4px;
+            text-align: center;
+            color: #34d399;
+        }
+        body.theme-light .in-app-toast-pull-hint {
+            color: rgba(24, 24, 27, 0.56);
+        }
+        body.theme-light .in-app-toast-pull-hint.is-armed {
+            color: #059669;
+            background: rgba(16, 185, 129, 0.12);
+        }
+        body.theme-light .in-app-toast.toast-quick-reply-open .in-app-toast-reply-box {
+            border-top-color: rgba(0, 0, 0, 0.09);
+        }
+        body.theme-light .in-app-toast-reply-input {
+            background: #f4f4f5;
+            border-color: rgba(0, 0, 0, 0.14);
+            color: #111113;
+        }
+        body.theme-light .in-app-toast-reply-input::placeholder {
+            color: rgba(24, 24, 27, 0.46);
+        }
+        body.theme-light .in-app-toast-reply-close {
+            background: #f4f4f5;
+            border-color: rgba(0, 0, 0, 0.12);
+            color: #52525b;
+        }
 
     </style>
 <body>
@@ -13862,33 +14018,53 @@
             return `cst-${prefix}-${h}`.slice(0, 28);
         }
 
-        // Funzione per inviare notifiche push in background tramite il Relay Cloudflare
+        // Cache dedup 4s per dispatchBackgroundPush (previene doppi invii da doppio tap o fallback ridondanti)
+        const _recentPushDispatchMap = new Map();
+
+        // Funzione per inviare notifiche push in background tramite il Relay Cloudflare (anti-doppioni garantito)
         async function dispatchBackgroundPush({ targetUids = [], sendToAll = false, excludeUids = [], title, body, data = {}, sendAfterSeconds = 0, directSubIds = [] }) {
             if (!PUSH_RELAY_URL || !ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR-ONESIGNAL-APP-ID") {
                 return { ok: false, reason: 'unconfigured' };
             }
             try {
-                let finalTargetUids = (targetUids && targetUids.length > 0) ? [...targetUids] : [];
+                let finalTargetUids = Array.from(new Set((targetUids && targetUids.length > 0) ? targetUids.filter(Boolean) : []));
 
                 // Se invio a tutti con esclusione di determinati utenti (es. il creatore del sondaggio o il mittente)
                 if (sendToAll && excludeUids && excludeUids.length > 0) {
                     try {
                         const usersSnap = await db.collection("users").get();
-                        finalTargetUids = [];
+                        const setUids = new Set();
                         usersSnap.forEach(doc => {
                             if (!excludeUids.includes(doc.id)) {
-                                finalTargetUids.push(doc.id);
+                                setUids.add(doc.id);
                             }
                         });
+                        finalTargetUids = Array.from(setUids);
                     } catch(e) {
                         console.warn("[dispatchBackgroundPush excludeUids err]", e);
                     }
                 }
 
-                // Topic Web Push univoco e compatto <= 28 caratteri (RFC 8030 / Apple APNs: mai > 32 byte,
-                // e univoco per ogni messaggio così iOS/Android/Chrome suonano e mostrano SEMPRE il banner a schermo spento!)
-                const uniqueTopicSeed = `${data.type || 'msg'}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-                const uniqueWebPushTopic = buildShortPushTopic(uniqueTopicSeed);
+                // Guardia dedup 4s contro doppi click / doppi trigger sullo stesso identico evento
+                const nowMs = Date.now();
+                const sigTargets = finalTargetUids.length > 0 ? finalTargetUids.slice(0, 8).join(',') : (sendToAll ? 'ALL' : (directSubIds || []).join(','));
+                const pushSig = `${sigTargets}|${data.type || ''}|${data.msgId || data.id || ''}|${String(title || '').slice(0, 40)}|${String(body || '').slice(0, 60)}|${sendAfterSeconds || 0}`;
+                if (_recentPushDispatchMap.has(pushSig) && (nowMs - _recentPushDispatchMap.get(pushSig)) < 4000) {
+                    console.log("[Push Relay] Duplicato ravvicinato ignorato:", pushSig);
+                    return { ok: true, deduplicated: true };
+                }
+                _recentPushDispatchMap.set(pushSig, nowMs);
+                if (_recentPushDispatchMap.size > 60) {
+                    for (const [k, ts] of _recentPushDispatchMap.entries()) {
+                        if (nowMs - ts > 15000) _recentPushDispatchMap.delete(k);
+                    }
+                }
+
+                // Topic Web Push deterministico per SINGOLO evento/messaggio (<= 28 char, RFC 8030 & APNs):
+                // - Messaggi diversi -> topic diversi (suonano e compaiono sempre!)
+                // - Eventuale doppio recapito dello STESSO messaggio -> stesso topic -> OS/browser lo collassa in 1 sola notifica!
+                const eventBucket = data.msgId || data.eventId || `${data.type || 'msg'}_${data.id || ''}_${String(body || '').slice(0, 32)}_${Math.floor(nowMs / 5000)}`;
+                const uniqueWebPushTopic = buildShortPushTopic(eventBucket);
                 const payload = {
                     app_id: ONESIGNAL_APP_ID,
                     headings: { en: title, it: title },
@@ -13903,14 +14079,14 @@
                 };
 
                 if (Number(sendAfterSeconds) > 0) {
-                    payload.send_after = new Date(Date.now() + (Number(sendAfterSeconds) * 1000)).toUTCString();
+                    payload.send_after = new Date(nowMs + (Number(sendAfterSeconds) * 1000)).toUTCString();
                 }
 
                 if (finalTargetUids && finalTargetUids.length > 0) {
                     payload.include_aliases = { external_id: finalTargetUids };
                     payload.target_channel = "push";
                 } else if (Array.isArray(directSubIds) && directSubIds.length > 0) {
-                    payload.include_subscription_ids = directSubIds;
+                    payload.include_subscription_ids = Array.from(new Set(directSubIds.filter(Boolean)));
                     payload.target_channel = "push";
                 } else if (sendToAll && (!excludeUids || excludeUids.length === 0)) {
                     payload.included_segments = ["Total Subscriptions"];
@@ -13927,26 +14103,32 @@
                 const resJson = await res.json().catch(() => ({}));
                 console.log("[Push Relay] Risposta server:", res.status, resJson);
 
-                // Fallback chirurgico via include_subscription_ids (salvati su Firestore) SOLO per gli UID mancati da OneSignal
+                // Fallback chirurgico anti-doppioni:
+                // 1) Se primaryDelivered === true E nessun invalid_aliases -> STOP! Mai inviare una 2a push!
+                // 2) Se primaryDelivered === true E esistono invalid_aliases -> riprova SOLO quei singoli UID mancati (senza directSubIds!)
+                // 3) Solo se !primaryDelivered (0 destinatari) -> riprova via subscription_ids da Firestore + directSubIds
+                const primaryDelivered = !!(res.ok && resJson && typeof resJson.id === 'string' && resJson.id.trim().length > 0);
                 const invalidAliases = (resJson && resJson.errors && Array.isArray(resJson.errors.invalid_aliases?.external_id))
-                    ? resJson.errors.invalid_aliases.external_id
+                    ? resJson.errors.invalid_aliases.external_id.filter(Boolean)
                     : [];
-                const totalMissed = res.ok && finalTargetUids && finalTargetUids.length > 0 && (
-                    !resJson.id ||
-                    Array.isArray(resJson.errors) ||
-                    invalidAliases.length > 0
+                const shouldFallback = res.ok && finalTargetUids && finalTargetUids.length > 0 && (
+                    !primaryDelivered || invalidAliases.length > 0
                 );
 
-                if (totalMissed && typeof db !== 'undefined') {
+                if (shouldFallback && typeof db !== 'undefined') {
                     try {
-                        const uidsToRetry = invalidAliases.length > 0 ? invalidAliases : finalTargetUids;
-                        const subIds = new Set(Array.isArray(directSubIds) ? directSubIds.filter(s => s && s !== 'active' && s.length > 10) : []);
+                        const uidsToRetry = primaryDelivered ? invalidAliases : finalTargetUids;
+                        const subIds = new Set(
+                            (!primaryDelivered && Array.isArray(directSubIds))
+                                ? directSubIds.filter(s => s && s !== 'active' && s.length > 10)
+                                : []
+                        );
                         await Promise.all(uidsToRetry.slice(0, 25).map(async (uid) => {
                             const uDoc = await db.collection("users").doc(uid).get().catch(() => null);
                             if (uDoc && uDoc.exists) {
                                 const ud = uDoc.data() || {};
                                 if (Array.isArray(ud.oneSignalSubscriptionIds)) {
-                                    ud.oneSignalSubscriptionIds.forEach(s => { if (s && s !== 'active' && s.length > 10) subIds.add(s); });
+                                    ud.oneSignalSubscriptionIds.slice(-3).forEach(s => { if (s && s !== 'active' && s.length > 10) subIds.add(s); });
                                 }
                                 if (ud.oneSignalPlayerId && ud.oneSignalPlayerId !== 'active' && ud.oneSignalPlayerId.length > 10) {
                                     subIds.add(ud.oneSignalPlayerId);
@@ -17135,22 +17317,8 @@ let currentUser = null;
                 setPushNotificationsState(true);
                 setPushDiagMsg(typeof getPushDiagnosticInfo === 'function' ? getPushDiagnosticInfo() : '', 'var(--accent)');
 
-                // Notifica richiesta all'attivazione: esce solo "Le notifiche sono state attivate!"
-                if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                    if (swRegistration && typeof swRegistration.showNotification === 'function') {
-                        try {
-                            swRegistration.showNotification("🔥 Calisthenics Tree", {
-                                body: "Le notifiche sono state attivate!",
-                                icon: "https://naiontrack.github.io/Calisthenics-Skill-Tree/icon-512.png",
-                                badge: "https://naiontrack.github.io/Calisthenics-Skill-Tree/icon-512.png",
-                                tag: "calisthenics-activated",
-                                renotify: true,
-                                vibrate: [200, 100, 200]
-                            });
-                        } catch(e) {}
-                    }
-                }
-                showInAppToast("🔥 Calisthenics Tree", "Le notifiche sono state attivate!");
+                // Mostra solo il banner in-app + 1 singola push reale (evita il doppio invio locale!)
+                showInAppToast("🔥 Calisthenics Tree", "Le notifiche sono state attivate!", { playSound: true, category: 'success', subtitle: 'Notifiche' });
 
                 if (currentUser && currentUser.uid) {
                     const actPush = await dispatchBackgroundPush({
@@ -17158,7 +17326,7 @@ let currentUser = null;
                         directSubIds: res.subId ? [res.subId] : [],
                         title: "🔥 Calisthenics Tree",
                         body: "Le notifiche sono state attivate!",
-                        data: { type: 'activation' }
+                        data: { type: 'activation', eventId: 'act_' + currentUser.uid + '_' + Math.floor(Date.now() / 5000) }
                     });
                     if (actPush && !actPush.ok) {
                         setPushDiagMsg(`⚠️ Dispositivo registrato, ma il Relay Cloudflare ha risposto HTTP ${actPush.status || 'rete'}. Aggiorna il Worker curly-thunder-bdf1 con cloudinary-worker.js!`, '#ef4444');
@@ -17510,6 +17678,200 @@ let currentUser = null;
             return { category, tag, emoji };
         }
 
+        // =========================================================================
+        // SUONO & VIBRAZIONE NOTIFICHE IN-APP (RISPETTA LA MODALITÀ DEL DISPOSITIVO)
+        // =========================================================================
+        let _inAppNotifAudioCtx = null;
+        let _lastNotifFeedbackAt = 0;
+
+        function getInAppNotifAudioMode() {
+            try {
+                const m = localStorage.getItem('naiontrackNotifAudioMode');
+                if (m === 'auto' || m === 'vibrate' || m === 'silent') return m;
+            } catch (_) {}
+            return 'auto';
+        }
+        window.getInAppNotifAudioMode = getInAppNotifAudioMode;
+
+        function setInAppNotifAudioMode(mode) {
+            const norm = (mode === 'vibrate' || mode === 'silent') ? mode : 'auto';
+            try { localStorage.setItem('naiontrackNotifAudioMode', norm); } catch (_) {}
+            ['auto', 'vibrate', 'silent'].forEach(k => {
+                const btn = document.getElementById('notif-audio-mode-' + k);
+                if (!btn) return;
+                const active = k === norm;
+                btn.style.background = active ? 'rgba(16, 185, 129, 0.18)' : 'transparent';
+                btn.style.borderColor = active ? '#10b981' : 'var(--border)';
+                btn.style.color = active ? '#10b981' : 'var(--subtext)';
+            });
+            if (norm !== 'silent') {
+                playInAppNotificationFeedback('message', { forcePreview: true });
+            }
+        }
+        window.setInAppNotifAudioMode = setInAppNotifAudioMode;
+
+        function unlockInAppNotificationAudio() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!_inAppNotifAudioCtx) {
+                    _inAppNotifAudioCtx = new AudioCtx();
+                }
+                if (_inAppNotifAudioCtx.state === 'suspended') {
+                    _inAppNotifAudioCtx.resume().catch(() => {});
+                }
+            } catch (_) {}
+        }
+
+        if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+            ['touchstart', 'pointerdown', 'keydown'].forEach(evName => {
+                document.addEventListener(evName, unlockInAppNotificationAudio, { passive: true });
+            });
+        }
+
+        function playInAppNotificationFeedback(category = 'default', opts = {}) {
+            const mode = getInAppNotifAudioMode();
+            if (mode === 'silent') return false;
+            const now = Date.now();
+            if (!opts.forcePreview && (now - _lastNotifFeedbackAt) < 420) return false;
+            _lastNotifFeedbackAt = now;
+
+            // 1. Vibrazione aptica (Android/mobile: rispetta automaticamente Silenzioso/Non Disturbare di sistema)
+            try {
+                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                    let pattern = [35, 45, 50];
+                    if (category === 'message') pattern = [35, 50, 55];
+                    else if (category === 'duel' || category === 'challenge') pattern = [55, 45, 85];
+                    else if (category === 'deadline' || category === 'warning') pattern = [65, 55, 65];
+                    navigator.vibrate(pattern);
+                }
+            } catch (_) {}
+
+            if (mode === 'vibrate') return true;
+
+            // 2. Suono armonico di notifica via Web Audio API (rispetta volume OS e tasto Silenzioso su iOS)
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return true;
+                if (!_inAppNotifAudioCtx) _inAppNotifAudioCtx = new AudioCtx();
+                const ctx = _inAppNotifAudioCtx;
+                if (ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+                const t0 = ctx.currentTime + 0.01;
+                const notes = (category === 'duel' || category === 'challenge')
+                    ? [{ f: 659.25, d: 0.09, o: 0 }, { f: 880, d: 0.09, o: 0.085 }, { f: 1318.5, d: 0.16, o: 0.17 }]
+                    : (category === 'deadline' || category === 'warning')
+                        ? [{ f: 784, d: 0.09, o: 0 }, { f: 784, d: 0.13, o: 0.115 }]
+                        : (category === 'message')
+                            ? [{ f: 880, d: 0.095, o: 0 }, { f: 1174.66, d: 0.16, o: 0.085 }]
+                            : [{ f: 987.77, d: 0.09, o: 0 }, { f: 1318.5, d: 0.15, o: 0.085 }];
+
+                notes.forEach(n => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(n.f, t0 + n.o);
+                    gain.gain.setValueAtTime(0.0001, t0 + n.o);
+                    gain.gain.exponentialRampToValueAtTime(0.14, t0 + n.o + 0.014);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.o + n.d);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(t0 + n.o);
+                    osc.stop(t0 + n.o + n.d + 0.02);
+                });
+            } catch (_) {}
+            return true;
+        }
+        window.playInAppNotificationFeedback = playInAppNotificationFeedback;
+
+        // =========================================================================
+        // RISPOSTA VELOCE DAL BANNER NOTIFICA IN-APP (STILE WHATSAPP)
+        // =========================================================================
+        async function sendQuickReplyFromToast({ type, convId, text }) {
+            if (!currentUser || !text || !text.trim()) {
+                return { ok: false, error: 'Messaggio vuoto o utente non autenticato.' };
+            }
+            const cleanText = String(text).trim().slice(0, 500);
+            const senderName = userNickname || (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Atleta'));
+            const myRank = (typeof getCurrentRank === 'function' && typeof getTotalXp === 'function') ? getCurrentRank(getTotalXp()) : null;
+            const myRankName = myRank ? myRank.name : 'Bronzo (Novizio)';
+
+            const msgDoc = {
+                uid: currentUser.uid,
+                nickname: senderName,
+                rank: myRankName,
+                text: cleanText,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            try {
+                if (type === 'chat' && convId) {
+                    const convRef = db.collection("conversations").doc(convId);
+                    const addedRef = await convRef.collection("messages").add(msgDoc);
+                    const msgId = addedRef ? addedRef.id : '';
+
+                    convRef.update({
+                        lastMessageText: cleanText,
+                        lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        lastMessageSenderUid: currentUser.uid,
+                        [`lastRead.${currentUser.uid}`]: firebase.firestore.FieldValue.serverTimestamp()
+                    }).catch(() => {});
+
+                    if (typeof markConversationAsRead === 'function') {
+                        try { markConversationAsRead(convId); } catch (_) {}
+                    }
+
+                    // Trova destinatari da cache locale o Firestore per inviare la push
+                    let convData = null;
+                    if (typeof unreadConversationsCache !== 'undefined' && Array.isArray(unreadConversationsCache)) {
+                        convData = unreadConversationsCache.find(c => c && c.id === convId) || null;
+                    }
+                    if (!convData || !Array.isArray(convData.participants)) {
+                        const snap = await convRef.get().catch(() => null);
+                        if (snap && snap.exists) convData = snap.data();
+                    }
+                    if (convData && Array.isArray(convData.participants)) {
+                        const targetUids = convData.participants.filter(uid => uid && uid !== currentUser.uid);
+                        const chatTitle = convData.type === 'group' ? (convData.name || 'Gruppo') : senderName;
+                        if (targetUids.length > 0 && typeof dispatchBackgroundPush === 'function') {
+                            dispatchBackgroundPush({
+                                targetUids,
+                                title: `💬 ${chatTitle}`,
+                                body: `${senderName}: ${cleanText}`,
+                                data: { type: 'chat', id: convId, msgId }
+                            });
+                        }
+                    }
+                    return { ok: true, msgId };
+                }
+
+                if (type === 'general') {
+                    const addedRef = await db.collection("chatMessages").add(msgDoc);
+                    const msgId = addedRef ? addedRef.id : '';
+                    if (typeof markGeneralChatAsRead === 'function') {
+                        try { markGeneralChatAsRead(); } catch (_) {}
+                    }
+                    if (typeof dispatchBackgroundPush === 'function') {
+                        dispatchBackgroundPush({
+                            sendToAll: true,
+                            excludeUids: [currentUser.uid],
+                            title: `🌐 Chat Generale - ${senderName}`,
+                            body: cleanText,
+                            data: { type: 'general', msgId }
+                        });
+                    }
+                    return { ok: true, msgId };
+                }
+
+                return { ok: false, error: 'Tipo conversazione non supportato.' };
+            } catch (err) {
+                console.error("[QuickReply err]", err);
+                return { ok: false, error: err && err.message ? err.message : 'Errore invio' };
+            }
+        }
+        window.sendQuickReplyFromToast = sendQuickReplyFromToast;
+
         function showInAppToast(title, body, options) {
             let actualTitle = title || '🔥 Calisthenics Tree';
             let actualBody = body;
@@ -17551,8 +17913,8 @@ let currentUser = null;
                 document.body.appendChild(container);
             }
 
-            // Massimo 3 notifiche contemporanee: chiude fluidamente la più vecchia se supera il limite
-            const activeToasts = Array.from(container.querySelectorAll('.in-app-toast:not(.toast-exit)'));
+            // Massimo 3 notifiche contemporanee: chiude fluidamente la più vecchia (evitando di chiudere una in risposta rapida!)
+            const activeToasts = Array.from(container.querySelectorAll('.in-app-toast:not(.toast-exit):not(.toast-quick-reply-open)'));
             if (activeToasts.length >= 3) {
                 const oldest = activeToasts[activeToasts.length - 1];
                 if (oldest && typeof oldest._dismissToast === 'function') {
@@ -17563,6 +17925,22 @@ let currentUser = null;
             }
 
             const meta = resolveInAppToastMeta(actualTitle, actualOptions);
+
+            // Suono + Vibrazione in-app per tutte le notifiche reali in arrivo (rispettando modalità dispositivo/utente)
+            const isRealIncomingNotif = !!(actualOptions && (actualOptions.type || actualOptions.fromOneSignal || actualOptions.playSound === true));
+            if (isRealIncomingNotif && typeof playInAppNotificationFeedback === 'function') {
+                playInAppNotificationFeedback(meta.category, actualOptions);
+            }
+
+            // Risposta rapida (stile WhatsApp): attiva su tutti i messaggi di Chat Privata, Gruppi e Chat Generale!
+            const canQuickReply = !!(
+                actualOptions &&
+                ((actualOptions.type === 'chat' && actualOptions.id) || actualOptions.type === 'general')
+            );
+            if (canQuickReply && actualDuration < 5600) {
+                actualDuration = 5600;
+            }
+
             const toast = document.createElement('div');
             toast.className = `in-app-toast toast-cat-${meta.category}`;
             toast.setAttribute('role', 'status');
@@ -17571,6 +17949,19 @@ let currentUser = null;
             const iconHtml = meta.emoji
                 ? `<span aria-hidden="true">${meta.emoji}</span>`
                 : `<img src="./icon-512.png" alt="">`;
+
+            const replyBoxHtml = canQuickReply ? `
+                <div class="in-app-toast-reply-box">
+                    <form class="in-app-toast-reply-form" autocomplete="off">
+                        <input type="text" class="in-app-toast-reply-input" placeholder="Rispondi velocemente..." maxlength="500" enterkeyhint="send">
+                        <button type="submit" class="in-app-toast-reply-send" aria-label="Invia risposta" title="Invia">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        </button>
+                        <button type="button" class="in-app-toast-reply-close" aria-label="Chiudi" title="Chiudi">✕</button>
+                    </form>
+                    <div class="in-app-toast-reply-status"></div>
+                </div>
+            ` : '';
 
             toast.innerHTML = `
                 <div class="in-app-toast-main">
@@ -17583,17 +17974,31 @@ let currentUser = null;
                         ${actualBody ? `<div class="in-app-toast-body">${escapeHtml(actualBody)}</div>` : ''}
                     </div>
                 </div>
-                <div class="in-app-toast-handle-wrap" aria-hidden="true"><span class="in-app-toast-handle"></span></div>
+                ${replyBoxHtml}
+                <div class="in-app-toast-handle-wrap">
+                    ${canQuickReply ? `<button type="button" class="in-app-toast-pull-hint">⌄ Scorri giù per rispondere</button>` : ''}
+                    <span class="in-app-toast-handle" aria-hidden="true"></span>
+                </div>
             `;
 
             let dismissed = false;
             let autoTimer = null;
             let startedAt = Date.now();
             let remainingMs = actualDuration;
+            let isQuickReplyOpen = false;
+            let outsideClickHandler = null;
+
+            const cleanupOutsideClick = () => {
+                if (outsideClickHandler) {
+                    document.removeEventListener('pointerdown', outsideClickHandler, true);
+                    outsideClickHandler = null;
+                }
+            };
 
             const dismissToast = (viaSwipe = false) => {
                 if (dismissed) return;
                 dismissed = true;
+                cleanupOutsideClick();
                 if (autoTimer) {
                     clearTimeout(autoTimer);
                     autoTimer = null;
@@ -17617,26 +18022,123 @@ let currentUser = null;
             toast._dismissToast = dismissToast;
 
             const scheduleDismiss = (ms) => {
+                if (isQuickReplyOpen) return;
                 if (autoTimer) clearTimeout(autoTimer);
                 startedAt = Date.now();
                 remainingMs = Math.max(800, ms);
                 autoTimer = setTimeout(() => dismissToast(false), remainingMs);
             };
 
-            // Motore swipe-up fluido (touch su smartphone + pointer mouse su desktop)
+            const qSel = (sel) => (typeof toast.querySelector === 'function' ? toast.querySelector(sel) : null);
+            const pullHintBtn = qSel('.in-app-toast-pull-hint');
+            const replyForm = qSel('.in-app-toast-reply-form');
+            const replyInput = qSel('.in-app-toast-reply-input');
+            const replySendBtn = qSel('.in-app-toast-reply-send');
+            const replyCloseBtn = qSel('.in-app-toast-reply-close');
+            const replyStatusEl = qSel('.in-app-toast-reply-status');
+
+            const openQuickReply = () => {
+                if (!canQuickReply || dismissed || isQuickReplyOpen) return;
+                isQuickReplyOpen = true;
+                if (autoTimer) {
+                    clearTimeout(autoTimer);
+                    autoTimer = null;
+                }
+                toast.style.transform = '';
+                toast.style.opacity = '';
+                toast.classList.remove('toast-dragging');
+                toast.classList.add('toast-quick-reply-open');
+
+                if (replyInput) {
+                    setTimeout(() => {
+                        try { replyInput.focus(); } catch (_) {}
+                    }, 120);
+                }
+                outsideClickHandler = (ev) => {
+                    if (dismissed || !isQuickReplyOpen) return;
+                    if (!toast.contains(ev.target)) {
+                        const typed = replyInput ? replyInput.value.trim() : '';
+                        if (!typed) {
+                            dismissToast(false);
+                        }
+                    }
+                };
+                setTimeout(() => {
+                    if (!dismissed && isQuickReplyOpen && outsideClickHandler) {
+                        document.addEventListener('pointerdown', outsideClickHandler, true);
+                    }
+                }, 150);
+            };
+            toast._openQuickReply = openQuickReply;
+
+            if (pullHintBtn) {
+                pullHintBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openQuickReply();
+                });
+            }
+            if (replyCloseBtn) {
+                replyCloseBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    dismissToast(false);
+                });
+            }
+            if (replyForm && replyInput) {
+                replyForm.addEventListener('click', (e) => e.stopPropagation());
+                replyForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const replyTxt = replyInput.value.trim();
+                    if (!replyTxt) {
+                        replyInput.focus();
+                        return;
+                    }
+                    replyInput.disabled = true;
+                    if (replySendBtn) replySendBtn.disabled = true;
+                    const res = await sendQuickReplyFromToast({
+                        type: actualOptions.type,
+                        convId: actualOptions.id || null,
+                        text: replyTxt
+                    });
+                    if (res && res.ok) {
+                        replyForm.style.display = 'none';
+                        if (replyStatusEl) {
+                            replyStatusEl.style.color = '#34d399';
+                            replyStatusEl.textContent = '✓ Risposta inviata!';
+                            replyStatusEl.style.display = 'block';
+                        }
+                        setTimeout(() => dismissToast(true), 850);
+                    } else {
+                        replyInput.disabled = false;
+                        if (replySendBtn) replySendBtn.disabled = false;
+                        if (replyStatusEl) {
+                            replyStatusEl.style.color = '#f87171';
+                            replyStatusEl.textContent = '⚠️ Invio fallito, riprova.';
+                            replyStatusEl.style.display = 'block';
+                        }
+                        try { replyInput.focus(); } catch (_) {}
+                    }
+                });
+            }
+
+            // Motore swipe fluido: SU = chiudi notifica | GIÙ (su messaggi) = apri Risposta Veloce stile WhatsApp!
             let isDragging = false;
             let wasDragged = false;
             let dragStartY = 0;
             let dragStartTime = 0;
             let currentDy = 0;
+            let rawPullDy = 0;
 
-            const onDragStart = (clientY) => {
-                if (dismissed) return;
+            const isInteractiveTarget = (target) => !!(target && target.closest && target.closest('.in-app-toast-reply-box, input, button, textarea, a'));
+
+            const onDragStart = (clientY, target) => {
+                if (dismissed || isInteractiveTarget(target)) return;
                 isDragging = true;
                 wasDragged = false;
                 dragStartY = clientY;
                 dragStartTime = Date.now();
                 currentDy = 0;
+                rawPullDy = 0;
                 if (autoTimer) {
                     clearTimeout(autoTimer);
                     autoTimer = null;
@@ -17647,6 +18149,7 @@ let currentUser = null;
             const onDragMove = (clientY, evt) => {
                 if (!isDragging || dismissed) return;
                 const rawDy = clientY - dragStartY;
+                rawPullDy = rawDy;
                 if (Math.abs(rawDy) > 6) {
                     wasDragged = true;
                     toast.classList.add('toast-dragging');
@@ -17660,8 +18163,26 @@ let currentUser = null;
                     const scale = Math.max(0.93, 1 - progress * 0.06);
                     toast.style.transform = `translate3d(0, ${currentDy}px, 0) scale(${scale.toFixed(3)})`;
                     toast.style.opacity = String(Math.max(0.16, 1 - progress * 0.85));
+                    if (pullHintBtn) {
+                        pullHintBtn.classList.remove('is-armed');
+                        pullHintBtn.textContent = '⌄ Scorri giù per rispondere';
+                    }
+                } else if (canQuickReply && !isQuickReplyOpen) {
+                    // Trascinamento verso il basso stile WhatsApp: prepara apertura Risposta Veloce!
+                    currentDy = Math.min(72, rawDy * 0.56);
+                    toast.style.transform = `translate3d(0, ${currentDy}px, 0) scale(1.01)`;
+                    toast.style.opacity = '1';
+                    if (pullHintBtn) {
+                        if (rawDy >= 28) {
+                            pullHintBtn.classList.add('is-armed');
+                            pullHintBtn.textContent = '✍️ Rilascia per rispondere';
+                        } else {
+                            pullHintBtn.classList.remove('is-armed');
+                            pullHintBtn.textContent = '⌄ Scorri giù per rispondere';
+                        }
+                    }
                 } else {
-                    // Resistenza elastica leggera verso il basso (stile iOS)
+                    // Resistenza elastica leggera verso il basso per notifiche non-chat
                     currentDy = Math.min(24, rawDy * 0.26);
                     toast.style.transform = `translate3d(0, ${currentDy}px, 0) scale(1)`;
                     toast.style.opacity = '1';
@@ -17674,10 +18195,21 @@ let currentUser = null;
                 toast.classList.remove('toast-dragging');
 
                 const elapsed = Math.max(1, Date.now() - dragStartTime);
-                const velocity = currentDy / elapsed; // px/ms negativo verso l'alto
-                if (wasDragged && (currentDy <= -24 || (currentDy <= -14 && velocity <= -0.45))) {
+                const velocity = rawPullDy / elapsed;
+                if (wasDragged && (currentDy <= -24 || (currentDy <= -14 && (currentDy / elapsed) <= -0.45))) {
                     dismissToast(true);
                     return;
+                }
+
+                // Tira giù per aprire Risposta Veloce!
+                if (wasDragged && canQuickReply && !isQuickReplyOpen && (rawPullDy >= 28 || (rawPullDy >= 16 && velocity >= 0.30))) {
+                    openQuickReply();
+                    return;
+                }
+
+                if (pullHintBtn) {
+                    pullHintBtn.classList.remove('is-armed');
+                    pullHintBtn.textContent = '⌄ Scorri giù per rispondere';
                 }
 
                 // Ritorno elastico fluido nella posizione di riposo
@@ -17688,7 +18220,7 @@ let currentUser = null;
 
             toast.addEventListener('touchstart', (e) => {
                 if (e.touches && e.touches.length > 0) {
-                    onDragStart(e.touches[0].clientY);
+                    onDragStart(e.touches[0].clientY, e.target);
                 }
             }, { passive: true });
             toast.addEventListener('touchmove', (e) => {
@@ -17699,13 +18231,13 @@ let currentUser = null;
             toast.addEventListener('touchend', onDragEnd, { passive: true });
             toast.addEventListener('touchcancel', onDragEnd, { passive: true });
 
-            // Supporto trascinamento verso l'alto anche con mouse/trackpad
+            // Supporto trascinamento su/giù anche con mouse/trackpad
             toast.addEventListener('pointerdown', (e) => {
-                if (e.pointerType === 'touch') return;
+                if (e.pointerType === 'touch' || isInteractiveTarget(e.target)) return;
                 if (toast.setPointerCapture) {
                     try { toast.setPointerCapture(e.pointerId); } catch (_) {}
                 }
-                onDragStart(e.clientY);
+                onDragStart(e.clientY, e.target);
             });
             toast.addEventListener('pointermove', (e) => {
                 if (e.pointerType === 'touch') return;
@@ -17720,11 +18252,13 @@ let currentUser = null;
                 onDragEnd();
             });
 
-            toast.onclick = () => {
+            toast.onclick = (e) => {
+                if (isInteractiveTarget(e && e.target)) return;
                 if (wasDragged) {
                     wasDragged = false;
                     return;
                 }
+                if (isQuickReplyOpen) return;
                 dismissToast(false);
                 if (actualOptions) {
                     handleNotificationClick(actualOptions);
@@ -21654,6 +22188,22 @@ function updateUI() {
                     </p>
                     ` : `
                     <p style="font-size: 0.75rem; color: var(--subtext); margin-top: 4px; margin-bottom: 0;">Ricevi notifiche sul tuo telefono per chat privata, pubblica, sfide, sondaggi e inattività.</p>
+                    <div style="margin-top:9px;">
+                        <div style="font-size:0.72rem; font-weight:700; color:var(--subtext); margin-bottom:5px;">Suono & Vibrazione in-app (segue il dispositivo):</div>
+                        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">
+                            ${(() => {
+                                const curMode = (typeof getInAppNotifAudioMode === 'function') ? getInAppNotifAudioMode() : 'auto';
+                                return [
+                                    { id: 'auto', label: '🔊 Auto' },
+                                    { id: 'vibrate', label: '📳 Vibra' },
+                                    { id: 'silent', label: '🔇 Muto' }
+                                ].map(opt => {
+                                    const act = curMode === opt.id;
+                                    return `<button type="button" id="notif-audio-mode-${opt.id}" onclick="setInAppNotifAudioMode('${opt.id}')" style="padding:7px 6px; border-radius:9px; font-size:0.73rem; font-weight:700; cursor:pointer; border:1px solid ${act ? '#10b981' : 'var(--border)'}; background:${act ? 'rgba(16,185,129,0.18)' : 'transparent'}; color:${act ? '#10b981' : 'var(--subtext)'};">${opt.label}</button>`;
+                                }).join('');
+                            })()}
+                        </div>
+                    </div>
                     <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:9px;">
                         <button type="button" class="btn-auth-secondary" onclick="testPushNotification(event, 0)" style="flex:1; min-width:130px; padding:8px 10px; font-size:0.76rem; font-weight:700; border-radius:10px;">
                             🔔 Diagnostica Push
@@ -33039,7 +33589,8 @@ function getCalisthenicsExpertResponse(query) {
                 previewText = msgText ? `🎬 Video: ${msgText}` : '🎬 Video';
             }
 
-            await messagesRef.add(msgDoc);
+            const addedMsgRef = await messagesRef.add(msgDoc);
+            const addedMsgId = addedMsgRef ? addedMsgRef.id : '';
 
             if (isPrivateThread) {
                 db.collection("conversations").doc(activeConversationId).update({
@@ -33063,7 +33614,7 @@ function getCalisthenicsExpertResponse(query) {
                             targetUids: targetUids,
                             title: `💬 ${chatTitle}`,
                             body: `${senderName}: ${previewText}`,
-                            data: { type: 'chat', id: activeConversationId }
+                            data: { type: 'chat', id: activeConversationId, msgId: addedMsgId }
                         });
                     }
                 }
@@ -33076,7 +33627,7 @@ function getCalisthenicsExpertResponse(query) {
                     excludeUids: [currentUser.uid],
                     title: `🌐 Chat Generale - ${senderName}`,
                     body: previewText,
-                    data: { type: 'general' }
+                    data: { type: 'general', msgId: addedMsgId }
                 });
             }
         }
@@ -42321,11 +42872,28 @@ function getCalisthenicsExpertResponse(query) {
     </script>
     <script>
       // Aggancia il Service Worker gestito da OneSignal v16 SENZA chiamare register() manualmente
-      // (OneSignal Web SDK v16 gestisce internamente la registrazione di OneSignalSDKWorker.js evitando race/conflitti di scope)
+      // E rimuove eventuali vecchi Service Worker duplicati (es. OneSignalSDKUpdaterWorker.js / pwabuilder-sw.js)
+      // che causavano l'arrivo di 2 notifiche push identiche sullo stesso dispositivo!
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           const isGhPages = window.location.pathname.toLowerCase().includes('/calisthenics-skill-tree');
           const swScope = isGhPages ? '/Calisthenics-Skill-Tree/' : '/';
+          if (typeof navigator.serviceWorker.getRegistrations === 'function') {
+            navigator.serviceWorker.getRegistrations().then((regs) => {
+              regs.forEach((reg) => {
+                const scriptUrl = (reg.active && reg.active.scriptURL) || (reg.waiting && reg.waiting.scriptURL) || (reg.installing && reg.installing.scriptURL) || '';
+                const isStaleDup = scriptUrl && (
+                  scriptUrl.includes('OneSignalSDKUpdaterWorker.js') ||
+                  scriptUrl.includes('pwabuilder-sw.js') ||
+                  (!scriptUrl.includes('OneSignalSDKWorker.js'))
+                );
+                if (isStaleDup) {
+                  console.log('[SW Cleanup] Rimozione vecchio Service Worker duplicato:', scriptUrl);
+                  reg.unregister().catch(() => {});
+                }
+              });
+            }).catch(() => {});
+          }
           navigator.serviceWorker.getRegistration(swScope)
             .then((existing) => {
               if (existing) {
