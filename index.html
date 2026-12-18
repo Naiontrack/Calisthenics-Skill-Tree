@@ -13674,7 +13674,8 @@
                 window.OneSignalDeferred.push(async function(OneSignal) {
                     if (oneSignalInitialized) { resolve(true); return; }
                     try {
-                        const isGhPages = window.location.pathname.includes('/Calisthenics-Skill-Tree');
+                        const isGhPages = window.location.pathname.toLowerCase().includes('/calisthenics-skill-tree');
+                        const swScope = isGhPages ? "/Calisthenics-Skill-Tree/" : "/";
                         await OneSignal.init({
                             appId: ONESIGNAL_APP_ID,
                             allowLocalhostAsSecureOrigin: true,
@@ -13685,13 +13686,19 @@
                                 slidedown: { prompts: [] }
                             },
                             serviceWorkerPath: isGhPages ? "Calisthenics-Skill-Tree/OneSignalSDKWorker.js" : "OneSignalSDKWorker.js",
-                            serviceWorkerUpdaterPath: isGhPages ? "Calisthenics-Skill-Tree/OneSignalSDKUpdaterWorker.js" : "OneSignalSDKUpdaterWorker.js",
                             serviceWorkerParam: {
-                                scope: isGhPages ? "/Calisthenics-Skill-Tree/" : "/"
+                                scope: swScope
                             }
                         });
                         oneSignalInitialized = true;
-                        console.log("[OneSignal] Inizializzato con percorso service worker dedicato!");
+                        console.log("[OneSignal] Inizializzato v16 con percorso service worker dedicato:", swScope);
+
+                        // Aggancia la registrazione SW gestita da OneSignal senza crearne duplicati manuali
+                        if ('serviceWorker' in navigator) {
+                            navigator.serviceWorker.getRegistration(swScope).then(reg => {
+                                if (reg) swRegistration = reg;
+                            }).catch(() => {});
+                        }
 
                         // Sopprime il popup OS di OneSignal SOLO quando l'app è visibile in primo piano (!document.hidden),
                         // evitando di mostrare doppioni al rientro dall'esterno (rispetta _silentNotifUntil).
@@ -13799,19 +13806,30 @@
                 window.OneSignalDeferred = window.OneSignalDeferred || [];
                 window.OneSignalDeferred.push(async function(OneSignal) {
                     try {
+                        // Ordine ufficiale OneSignal v16: prima login(uid), poi optIn(), poi attesa UUID reale
                         await OneSignal.login(uid);
                         if (OneSignal.User && OneSignal.User.PushSubscription && !OneSignal.User.PushSubscription.optedIn) {
                             await OneSignal.User.PushSubscription.optIn();
                         }
-                        const subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
-                        if (subId && subId !== 'active' && typeof db !== 'undefined') {
-                            db.collection("users").doc(uid).set({
-                                oneSignalPlayerId: subId,
-                                oneSignalSubscriptionIds: firebase.firestore.FieldValue.arrayUnion(subId),
-                                pushEnabled: true
-                            }, { merge: true }).catch(() => {});
+                        let subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
+                        let tries = 0;
+                        while ((!subId || subId === 'active') && tries < 10) {
+                            await new Promise(r => setTimeout(r, 400));
+                            subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
+                            tries++;
                         }
-                        console.log("[OneSignal] User collegato con successo:", uid, subId || '');
+                        if (subId && subId !== 'active') {
+                            try { await OneSignal.login(uid); } catch(_) {}
+                            if (typeof db !== 'undefined') {
+                                db.collection("users").doc(uid).set({
+                                    oneSignalPlayerId: subId,
+                                    oneSignalSubscriptionIds: firebase.firestore.FieldValue.arrayUnion(subId),
+                                    pushEnabled: true,
+                                    pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                                }, { merge: true }).catch(() => {});
+                            }
+                        }
+                        console.log("[OneSignal] User collegato con successo:", uid, subId || '(in attesa UUID)');
                         setPushNotificationsState(true, false);
                     } catch(e) {
                         console.warn("[OneSignal autoRegisterDevice err]", e);
@@ -13845,7 +13863,7 @@
         }
 
         // Funzione per inviare notifiche push in background tramite il Relay Cloudflare
-        async function dispatchBackgroundPush({ targetUids = [], sendToAll = false, excludeUids = [], title, body, data = {} }) {
+        async function dispatchBackgroundPush({ targetUids = [], sendToAll = false, excludeUids = [], title, body, data = {}, sendAfterSeconds = 0, directSubIds = [] }) {
             if (!PUSH_RELAY_URL || !ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR-ONESIGNAL-APP-ID") {
                 return { ok: false, reason: 'unconfigured' };
             }
@@ -13867,26 +13885,32 @@
                     }
                 }
 
-                // Topic compatto <= 28 caratteri (RFC 8030 / Apple APNs respinge qualsiasi web_push_topic > 32 caratteri!)
-                // collapse_id unico per evitare che iOS sostituisca silenziosamente messaggi consecutivi senza suonare!
-                const shortTopic = buildShortPushTopic(data.id ? `${data.type || 'msg'}_${data.id}` : (data.type || 'tree'));
-                const uniqueCollapse = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.slice(0, 24);
+                // Topic Web Push univoco e compatto <= 28 caratteri (RFC 8030 / Apple APNs: mai > 32 byte,
+                // e univoco per ogni messaggio così iOS/Android/Chrome suonano e mostrano SEMPRE il banner a schermo spento!)
+                const uniqueTopicSeed = `${data.type || 'msg'}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+                const uniqueWebPushTopic = buildShortPushTopic(uniqueTopicSeed);
                 const payload = {
                     app_id: ONESIGNAL_APP_ID,
                     headings: { en: title, it: title },
                     contents: { en: body, it: body },
-                    collapse_id: uniqueCollapse,
-                    thread_id: shortTopic,
-                    web_push_topic: shortTopic,
+                    web_push_topic: uniqueWebPushTopic,
                     url: "https://naiontrack.github.io/Calisthenics-Skill-Tree/",
                     chrome_web_icon: "https://naiontrack.github.io/Calisthenics-Skill-Tree/icon-512.png",
                     chrome_web_badge: "https://naiontrack.github.io/Calisthenics-Skill-Tree/icon-512.png",
                     priority: 10,
+                    ttl: 86400,
                     data: data
                 };
 
+                if (Number(sendAfterSeconds) > 0) {
+                    payload.send_after = new Date(Date.now() + (Number(sendAfterSeconds) * 1000)).toUTCString();
+                }
+
                 if (finalTargetUids && finalTargetUids.length > 0) {
                     payload.include_aliases = { external_id: finalTargetUids };
+                    payload.target_channel = "push";
+                } else if (Array.isArray(directSubIds) && directSubIds.length > 0) {
+                    payload.include_subscription_ids = directSubIds;
                     payload.target_channel = "push";
                 } else if (sendToAll && (!excludeUids || excludeUids.length === 0)) {
                     payload.included_segments = ["Total Subscriptions"];
@@ -13903,15 +13927,21 @@
                 const resJson = await res.json().catch(() => ({}));
                 console.log("[Push Relay] Risposta server:", res.status, resJson);
 
-                // Fallback automatico via include_subscription_ids (salvati su Firestore) se OneSignal segnala alias non agganciati / 0 destinatari
-                const aliasMissed = res.ok && finalTargetUids && finalTargetUids.length > 0 && (
-                    (resJson && resJson.errors && Array.isArray(resJson.errors.invalid_aliases?.external_id)) ||
-                    (resJson && !resJson.id)
+                // Fallback chirurgico via include_subscription_ids (salvati su Firestore) SOLO per gli UID mancati da OneSignal
+                const invalidAliases = (resJson && resJson.errors && Array.isArray(resJson.errors.invalid_aliases?.external_id))
+                    ? resJson.errors.invalid_aliases.external_id
+                    : [];
+                const totalMissed = res.ok && finalTargetUids && finalTargetUids.length > 0 && (
+                    !resJson.id ||
+                    Array.isArray(resJson.errors) ||
+                    invalidAliases.length > 0
                 );
-                if (aliasMissed && typeof db !== 'undefined') {
+
+                if (totalMissed && typeof db !== 'undefined') {
                     try {
-                        const subIds = new Set();
-                        await Promise.all(finalTargetUids.slice(0, 20).map(async (uid) => {
+                        const uidsToRetry = invalidAliases.length > 0 ? invalidAliases : finalTargetUids;
+                        const subIds = new Set(Array.isArray(directSubIds) ? directSubIds.filter(s => s && s !== 'active' && s.length > 10) : []);
+                        await Promise.all(uidsToRetry.slice(0, 25).map(async (uid) => {
                             const uDoc = await db.collection("users").doc(uid).get().catch(() => null);
                             if (uDoc && uDoc.exists) {
                                 const ud = uDoc.data() || {};
@@ -13937,7 +13967,7 @@
                             });
                             const fbJson = await fbRes.json().catch(() => ({}));
                             console.log("[Push Relay] Fallback subscription_ids:", fbRes.status, fbJson);
-                            return { ok: fbRes.ok, status: fbRes.status, data: fbJson, usedFallback: true };
+                            return { ok: fbRes.ok, status: fbRes.status, data: fbJson, usedFallback: true, primaryData: resJson };
                         }
                     } catch (fbErr) {
                         console.warn("[Push Relay fallback err]", fbErr);
@@ -16947,10 +16977,20 @@ let currentUser = null;
                 };
             }
 
-            // 5. Richiesta permesso tramite OneSignal v16 (obbligatorio su iOS 16.4+ PWA) con fallback nativo
+            // 5. Inizializza OneSignal v16 (generoso timeout mobile) e associa login(uid) PRIMA del prompt (ordine ufficiale v16 iOS/Android)
             if (typeof ensureOneSignalInitialized === 'function') {
-                await Promise.race([ensureOneSignalInitialized(), new Promise(r => setTimeout(r, 2500))]);
+                await Promise.race([ensureOneSignalInitialized(), new Promise(r => setTimeout(r, 7000))]);
             }
+            if (oneSignalInitialized) {
+                await new Promise((resolve) => {
+                    window.OneSignalDeferred = window.OneSignalDeferred || [];
+                    window.OneSignalDeferred.push(async function(OneSignal) {
+                        try { await OneSignal.login(currentUser.uid); } catch (_) {}
+                        resolve();
+                    });
+                });
+            }
+
             if (Notification.permission !== 'granted') {
                 try {
                     let granted = false;
@@ -16985,8 +17025,9 @@ let currentUser = null;
 
             setPushNotificationsState(true, false);
 
-            // 6. Opt-in e login OneSignal v16 + raccolta subId per fallback garantito
+            // 6. Opt-in OneSignal v16, attesa fino a 10s per UUID reale PushSubscription.id e conferma login(uid)
             let subId = null;
+            let optedInNow = false;
             await Promise.race([
                 (async () => {
                     if (typeof ensureOneSignalInitialized === 'function') {
@@ -16997,22 +17038,23 @@ let currentUser = null;
                             window.OneSignalDeferred = window.OneSignalDeferred || [];
                             window.OneSignalDeferred.push(async function(OneSignal) {
                                 try {
+                                    await OneSignal.login(currentUser.uid);
                                     if (OneSignal.User && OneSignal.User.PushSubscription) {
                                         await OneSignal.User.PushSubscription.optIn();
                                     }
-                                    await OneSignal.login(currentUser.uid);
-                                    console.log("[OneSignal] Login & optIn completati per UID:", currentUser.uid);
-
                                     subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
+                                    optedInNow = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
                                     let attempts = 0;
-                                    while (!subId && attempts < 6) {
+                                    while ((!subId || subId === 'active' || !optedInNow) && attempts < 22) {
                                         await new Promise(r => setTimeout(r, 400));
                                         subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
+                                        optedInNow = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
                                         attempts++;
                                     }
-                                    if (subId) {
+                                    if (subId && subId !== 'active') {
                                         await OneSignal.login(currentUser.uid);
                                     }
+                                    console.log("[OneSignal] Subscribe completato:", currentUser.uid, "subId:", subId, "optedIn:", optedInNow);
                                 } catch(osErr) {
                                     console.warn("[OneSignal osErr]", osErr);
                                 } finally {
@@ -17024,13 +17066,13 @@ let currentUser = null;
                         }
                     });
                 })(),
-                new Promise(resolve => setTimeout(resolve, 4500))
+                new Promise(resolve => setTimeout(resolve, 10500))
             ]);
 
             // 7. Salva stato push + subscription ID reale su Firestore (supporta più dispositivi: Telefono + PC)
             try {
                 const pushUpdate = {
-                    oneSignalPlayerId: subId || "active",
+                    oneSignalPlayerId: (subId && subId !== 'active') ? subId : "active",
                     pushEnabled: true,
                     pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
                 };
@@ -17042,7 +17084,8 @@ let currentUser = null;
 
             return {
                 success: true,
-                subId: subId,
+                subId: (subId && subId !== 'active') ? subId : null,
+                optedIn: optedInNow,
                 message: "Dispositivo registrato con successo!"
             };
         }
@@ -17110,12 +17153,18 @@ let currentUser = null;
                 showInAppToast("🔥 Calisthenics Tree", "Le notifiche sono state attivate!");
 
                 if (currentUser && currentUser.uid) {
-                    dispatchBackgroundPush({
+                    const actPush = await dispatchBackgroundPush({
                         targetUids: [currentUser.uid],
+                        directSubIds: res.subId ? [res.subId] : [],
                         title: "🔥 Calisthenics Tree",
                         body: "Le notifiche sono state attivate!",
                         data: { type: 'activation' }
                     });
+                    if (actPush && !actPush.ok) {
+                        setPushDiagMsg(`⚠️ Dispositivo registrato, ma il Relay Cloudflare ha risposto HTTP ${actPush.status || 'rete'}. Aggiorna il Worker curly-thunder-bdf1 con cloudinary-worker.js!`, '#ef4444');
+                    } else if (res.subId) {
+                        setPushDiagMsg(`✅ Notifiche esterne attive! ID dispositivo collegato (${res.subId.slice(0, 8)}…).`, '#10b981');
+                    }
                 }
             } else {
                 setPushNotificationsState(false);
@@ -17142,50 +17191,46 @@ let currentUser = null;
             }
         }
 
-        // Test push con gestione immediata iOS e timeout protetto
-        async function testPushNotification(evt) {
-            const btn = (evt && evt.target) ? evt.target : document.querySelector("button[onclick*='testPushNotification']");
+        // Test push reale end-to-end (con supporto ritardo 8s per test a schermo spento / app chiusa!)
+        async function testPushNotification(evt, delaySeconds = 0) {
+            const btn = (evt && evt.currentTarget) ? evt.currentTarget : ((evt && evt.target) ? evt.target : document.querySelector("button[onclick*='testPushNotification']"));
+            const origLabel = btn ? btn.innerText : 'Test 📲';
             const errEl = document.getElementById('profile-settings-error');
             const diagEl = document.getElementById('push-diagnostic-info');
+
+            const setDiagHtml = (html, color = 'var(--accent)') => {
+                if (diagEl) {
+                    diagEl.style.color = color;
+                    diagEl.innerHTML = html;
+                }
+                if (errEl) errEl.innerText = '';
+            };
 
             if (btn) {
                 btn.innerText = "Verifica... ⏳";
                 btn.disabled = true;
             }
 
-            const resetButton = (msg = "Inviato! ✅", delay = 3500) => {
-                if (btn) {
-                    btn.innerText = msg;
-                    btn.disabled = false;
-                    setTimeout(() => { 
-                        btn.innerText = "Test 📲"; 
-                        if (diagEl && typeof getPushDiagnosticInfo === 'function') diagEl.innerText = getPushDiagnosticInfo();
-                    }, delay);
-                }
+            const restoreBtn = (label, delayMs = 3000) => {
+                if (!btn) return;
+                btn.innerText = label;
+                btn.disabled = false;
+                setTimeout(() => { btn.innerText = origLabel; }, delayMs);
             };
 
-            const safetyTimer = setTimeout(() => {
-                resetButton("Inviato! ✅", 3000);
-            }, 5000);
-
             try {
-                // Controllo immediato iOS
+                // 1. Controllo versione iOS
                 const ios = getIOSInfo();
                 if (ios.isIOS && !ios.isSupported) {
-                    clearTimeout(safetyTimer);
-                    resetButton("iOS 16.4+ ⚠️", 3500);
-                    if (diagEl) {
-                        diagEl.style.color = '#ef4444';
-                        diagEl.innerText = `⚠️ Il tuo iPhone ha iOS ${ios.raw}. Apple ha introdotto le notifiche push solo da iOS 16.4 in poi.`;
-                    }
-                    if (errEl) errEl.innerText = '';
+                    restoreBtn("iOS 16.4+ ⚠️", 3500);
+                    setDiagHtml(`⚠️ Il tuo iPhone ha iOS ${escapeHtml(ios.raw)}. Apple supporta le notifiche push web solo da iOS 16.4+.`, '#ef4444');
                     return;
                 }
 
-                // Registra il dispositivo ed esegui le verifiche
+                // 2. Registra/verifica sottoscrizione OneSignal v16 sul dispositivo
+                setDiagHtml("⏳ Controllo permesso, Service Worker e OneSignal ID...", 'var(--subtext)');
                 const subRes = await subscribeUserToPush();
                 if (!subRes.success) {
-                    clearTimeout(safetyTimer);
                     let btnMsg = "Errore ⚠️";
                     if (subRes.reason === 'login_required') btnMsg = "Accedi prima! ⚠️";
                     else if (subRes.reason === 'ios_version_unsupported') btnMsg = "iOS 16.4+ ⚠️";
@@ -17193,74 +17238,82 @@ let currentUser = null;
                     else if (subRes.reason === 'unsupported') btnMsg = "Non supportato ⚠️";
                     else if (subRes.reason === 'permission_denied') btnMsg = "Permesso negato ❌";
 
-                    resetButton(btnMsg, 3500);
-                    if (diagEl) { 
-                        diagEl.style.color = '#ef4444'; 
-                        diagEl.innerText = subRes.message; 
-                    }
-                    if (errEl) errEl.innerText = '';
+                    restoreBtn(btnMsg, 3500);
+                    setDiagHtml(escapeHtml(subRes.message), '#ef4444');
                     return;
                 }
 
-                if (btn) btn.innerText = "Invio push... ⏳";
+                // 3. Controlla lo stato REALE del Cloudflare Worker Relay (GET /)
+                if (btn) btn.innerText = "Check Server... ⏳";
+                let workerHealth = null;
+                try {
+                    const hRes = await fetch(PUSH_RELAY_URL, { method: 'GET', cache: 'no-store' });
+                    const hJson = await hRes.json().catch(() => ({}));
+                    workerHealth = { ok: hRes.ok, status: hRes.status, data: hJson };
+                } catch (hErr) {
+                    workerHealth = { ok: false, status: 0, data: { error: hErr && hErr.message ? hErr.message : 'Rete non raggiungibile' } };
+                }
 
-                // Invia la notifica push reale via Cloudflare Relay e mostra lo stato reale
+                if (!workerHealth.ok || (workerHealth.data && workerHealth.data.push_relay_ready === false)) {
+                    const detail = (workerHealth.data && workerHealth.data.error)
+                        ? workerHealth.data.error
+                        : (workerHealth.data && workerHealth.data.push_relay_ready === false
+                            ? 'Manca il secret ONESIGNAL_REST_API_KEY su Cloudflare Worker.'
+                            : `HTTP ${workerHealth.status || 'rete'}`);
+                    restoreBtn("Server Errore ❌", 4000);
+                    setDiagHtml(
+                        `❌ <strong>Server Relay Cloudflare NON pronto (HTTP ${workerHealth.status || 'rete'})</strong><br>` +
+                        `• Dispositivo OneSignal: ${subRes.subId ? `✅ <code>${escapeHtml(subRes.subId.slice(0, 8))}…</code>` : '⚠️ ID in attesa'}<br>` +
+                        `• Dettaglio server: ${escapeHtml(detail)}<br>` +
+                        `👉 <strong>Incolla il nuovo <code>cloudinary-worker.js</code> nel Worker Cloudflare <code>curly-thunder-bdf1</code> e clicca Deploy!</strong>`,
+                        '#ef4444'
+                    );
+                    return;
+                }
+
+                // 4. Invio Push REALE tramite OneSignal (immediato o programmato +8s per app chiusa)
+                if (btn) btn.innerText = delaySeconds > 0 ? `Programmo (${delaySeconds}s)...` : "Invio Push... ⏳";
                 let pushRes = null;
                 if (currentUser && currentUser.uid) {
                     pushRes = await dispatchBackgroundPush({
                         targetUids: [currentUser.uid],
-                        title: "🔥 Calisthenics Tree Notifiche",
-                        body: "Test riuscito! Il tuo telefono è collegato correttamente.",
+                        directSubIds: subRes.subId ? [subRes.subId] : [],
+                        sendAfterSeconds: delaySeconds,
+                        title: delaySeconds > 0 ? "🌙 Push a Schermo Spento OK!" : "🔥 Calisthenics Tree Push",
+                        body: delaySeconds > 0
+                            ? "Perfetto! Le notifiche funzionano anche con l'app completamente chiusa!"
+                            : "Test push esterno riuscito! Il dispositivo riceve le notifiche da OneSignal.",
                         data: { type: 'test' }
                     });
                 }
 
-                // Mostra anche il banner in-app fluido (così puoi testare subito anche lo swipe verso l'alto su telefono)
-                if (typeof showInAppToast === 'function') {
-                    showInAppToast(
-                        "Test Notifiche OK",
-                        pushRes && pushRes.ok
-                            ? "Push inviato al server + banner in-app attivo (scorri verso l'alto per chiudere)."
-                            : "Banner in-app attivo! Verifica il toggle se il push esterno non arriva.",
-                        { category: 'success', subtitle: 'Test', icon: '🔔' }
+                const osErrMsg = pushRes && pushRes.data && pushRes.data.errors
+                    ? (Array.isArray(pushRes.data.errors) ? pushRes.data.errors.join(', ') : JSON.stringify(pushRes.data.errors))
+                    : (pushRes && pushRes.data && pushRes.data.error ? String(pushRes.data.error) : '');
+                const pushAccepted = !!(pushRes && pushRes.ok && pushRes.data && pushRes.data.id);
+
+                if (pushAccepted) {
+                    const msgHtml = delaySeconds > 0
+                        ? `✅ <strong>Push programmata tra ${delaySeconds} secondi!</strong><br>👉 <strong>CHIUDI SUBITO L'APP e blocca il telefono</strong>: tra ${delaySeconds}s deve arrivarti la notifica push di sistema!<br><span style="opacity:0.85;">ID OneSignal: <code>${escapeHtml(subRes.subId ? subRes.subId.slice(0, 8) + '…' : 'alias')}</code> · Push ID: <code>${escapeHtml(String(pushRes.data.id).slice(0, 8))}…</code></span>`
+                        : `✅ <strong>Push esterna consegnata a OneSignal!</strong><br>• Permesso: ✅ · Relay Cloudflare: ✅ · Dispositivo: ${subRes.subId ? `✅ <code>${escapeHtml(subRes.subId.slice(0, 8))}…</code>` : '✅ alias'}<br>• Per verificare a schermo spento premi <strong>⏱️ Test App Chiusa (8s)</strong> e chiudi subito l'app!`;
+                    setDiagHtml(msgHtml, '#10b981');
+                    if (delaySeconds === 0 && typeof showInAppToast === 'function') {
+                        showInAppToast("Push Reale Inviata!", "OneSignal ha accettato la notifica. Premi 'Test App Chiusa (8s)' per provarla a schermo spento!", { category: 'success', subtitle: 'OneSignal OK', icon: '🔔' });
+                    }
+                    restoreBtn(delaySeconds > 0 ? `Chiudi app! (${delaySeconds}s)` : "Push OK! ✅", 5000);
+                } else {
+                    setDiagHtml(
+                        `⚠️ <strong>OneSignal non ha trovato dispositivi iscritti o ha restituito un errore:</strong><br>` +
+                        `• Dispositivo locale: ${subRes.subId ? `<code>${escapeHtml(subRes.subId.slice(0, 8))}…</code> (optedIn: ${subRes.optedIn ? 'sì' : 'no'})` : '❌ nessun ID (disattiva e riattiva il toggle sopra)'}<br>` +
+                        `• Risposta OneSignal (HTTP ${pushRes ? pushRes.status : '?'}): ${escapeHtml(osErrMsg || 'nessun destinatario attivo')}`,
+                        '#f59e0b'
                     );
+                    restoreBtn("Verifica ⚠️", 4000);
                 }
-
-                if (diagEl && pushRes) {
-                    const hasPushErrors = pushRes.data && (pushRes.data.errors || pushRes.data.warnings);
-                    if (!pushRes.ok) {
-                        diagEl.style.color = '#ef4444';
-                        diagEl.innerText = `⚠️ Relay push errore HTTP ${pushRes.status || 'rete'}. Disattiva e riattiva il toggle Notifiche.`;
-                    } else if (hasPushErrors) {
-                        diagEl.style.color = '#f59e0b';
-                        diagEl.innerText = `ℹ️ Push inviato (${subRes.subId ? 'ID dispositivo collegato' : 'riattiva il toggle su questo dispositivo per collegarlo'}).`;
-                    } else {
-                        diagEl.style.color = 'var(--accent)';
-                        diagEl.innerText = `✅ Push esterno consegnato a OneSignal${subRes.subId ? ' · Dispositivo agganciato' : ''}!`;
-                    }
-                }
-
-                // Mostra la notifica visiva locale di sistema
-                if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                    if (swRegistration && typeof swRegistration.showNotification === 'function') {
-                        try {
-                            swRegistration.showNotification("🔥 Calisthenics Tree", {
-                                body: "Test riuscito! Notifiche attive.",
-                                icon: "https://naiontrack.github.io/Calisthenics-Skill-Tree/icon-512.png",
-                                badge: "https://naiontrack.github.io/Calisthenics-Skill-Tree/icon-512.png",
-                                tag: "calisthenics-test",
-                                renotify: true
-                            });
-                        } catch(e) {}
-                    }
-                }
-
-                clearTimeout(safetyTimer);
-                resetButton("Inviato! ✅", 3500);
             } catch(err) {
                 console.warn("[testPushNotification err]", err);
-                clearTimeout(safetyTimer);
-                resetButton("Errore invio ⚠️", 3000);
+                setDiagHtml("⚠️ Errore durante il test push: " + escapeHtml(err && err.message ? err.message : 'riprova'), '#ef4444');
+                restoreBtn("Errore ⚠️", 3000);
             }
         }
 
@@ -21601,8 +21654,16 @@ function updateUI() {
                     </p>
                     ` : `
                     <p style="font-size: 0.75rem; color: var(--subtext); margin-top: 4px; margin-bottom: 0;">Ricevi notifiche sul tuo telefono per chat privata, pubblica, sfide, sondaggi e inattività.</p>
+                    <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:9px;">
+                        <button type="button" class="btn-auth-secondary" onclick="testPushNotification(event, 0)" style="flex:1; min-width:130px; padding:8px 10px; font-size:0.76rem; font-weight:700; border-radius:10px;">
+                            🔔 Diagnostica Push
+                        </button>
+                        <button type="button" class="btn-auth-secondary" onclick="testPushNotification(event, 8)" style="flex:1; min-width:140px; padding:8px 10px; font-size:0.76rem; font-weight:700; border-radius:10px; border-color:rgba(16,185,129,0.45); color:#10b981;">
+                            ⏱️ Test App Chiusa (8s)
+                        </button>
+                    </div>
                     `}
-                    <p id="push-diagnostic-info" style="font-size: 0.76rem; color: var(--accent); margin-top: 6px; margin-bottom: 0; font-weight: 600;">${isUnsupportedIOS ? '' : getPushDiagnosticInfo()}</p>
+                    <p id="push-diagnostic-info" style="font-size: 0.76rem; color: var(--accent); margin-top: 8px; margin-bottom: 0; font-weight: 600; line-height: 1.45;">${isUnsupportedIOS ? '' : getPushDiagnosticInfo()}</p>
                 </div>
 
                 <div id="profile-save-controls-wrap">
@@ -42259,21 +42320,22 @@ function getCalisthenicsExpertResponse(query) {
         initGalaxyBackground();
     </script>
     <script>
-      // Registrazione Service Worker per Notifiche Push e PWA Standalone (senza conflitti con OneSignal)
+      // Aggancia il Service Worker gestito da OneSignal v16 SENZA chiamare register() manualmente
+      // (OneSignal Web SDK v16 gestisce internamente la registrazione di OneSignalSDKWorker.js evitando race/conflitti di scope)
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          const isGhPages = window.location.pathname.includes('/Calisthenics-Skill-Tree');
-          const swFile = isGhPages ? '/Calisthenics-Skill-Tree/OneSignalSDKWorker.js' : './OneSignalSDKWorker.js';
-          const swScope = isGhPages ? '/Calisthenics-Skill-Tree/' : './';
+          const isGhPages = window.location.pathname.toLowerCase().includes('/calisthenics-skill-tree');
+          const swScope = isGhPages ? '/Calisthenics-Skill-Tree/' : '/';
           navigator.serviceWorker.getRegistration(swScope)
-            .then((existing) => existing || navigator.serviceWorker.register(swFile, { scope: swScope }))
-            .then((registration) => {
-              console.log('OneSignal Service Worker attivo:', registration.scope);
-              swRegistration = registration;
+            .then((existing) => {
+              if (existing) {
+                console.log('OneSignal Service Worker già attivo:', existing.scope);
+                swRegistration = existing;
+              }
               initPushNotificationsAuto();
             })
-            .catch((err) => {
-              console.warn('Registrazione Service Worker fallita:', err);
+            .catch(() => {
+              initPushNotificationsAuto();
             });
         });
       }
