@@ -7783,23 +7783,30 @@
         .app-tour-tap-hint {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             margin: 0 0 10px 0;
-            padding: 5px 10px;
+            padding: 6px 12px;
             border-radius: 999px;
             background: var(--accent-subtle);
-            border: 1px solid rgba(16, 185, 129, 0.34);
+            border: 1.5px solid rgba(16, 185, 129, 0.55);
             color: var(--accent);
-            font-size: 0.74rem;
-            font-weight: 700;
+            font-size: 0.76rem;
+            font-weight: 800;
             line-height: 1.25;
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.22);
+            animation: tourTapHintPulse 1.8s ease-in-out infinite;
+        }
+        @keyframes tourTapHintPulse {
+            0%, 100% { transform: scale(1); border-color: rgba(16, 185, 129, 0.45); }
+            50% { transform: scale(1.025); border-color: rgba(16, 185, 129, 0.9); }
         }
         .app-tour-tap-dot {
-            width: 7px;
-            height: 7px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             background: var(--accent);
             flex-shrink: 0;
+            box-shadow: 0 0 8px var(--accent);
         }
         .app-tour-actions {
             display: flex;
@@ -7829,6 +7836,18 @@
             font-weight: 700 !important;
             min-height: 36px !important;
             margin-left: auto;
+        }
+        .app-tour-btn-next.is-locked,
+        .app-tour-btn-next:disabled {
+            background: var(--surface-2) !important;
+            border: 1px dashed var(--line-color-light) !important;
+            color: var(--subtext) !important;
+            opacity: 0.65 !important;
+            cursor: not-allowed !important;
+            pointer-events: none !important;
+            font-size: 0.76rem !important;
+            font-weight: 700 !important;
+            padding: 8px 12px !important;
         }
         .app-tour-btn-finish {
             background: var(--accent) !important;
@@ -7898,6 +7917,21 @@
                 min-height: 38px !important;
                 font-size: 0.82rem !important;
             }
+        }
+        .arena-card-red-dot {
+            display: none;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #ef4444;
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+            flex-shrink: 0;
+            animation: arenaDotPulse 1.6s ease-in-out infinite;
+        }
+        @keyframes arenaDotPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 6px rgba(239, 68, 68, 0.75); }
+            50% { transform: scale(1.22); box-shadow: 0 0 12px rgba(239, 68, 68, 1); }
         }
         /* FIX RAID BOSS PRESET SELECTION (zero alone bianco su focus/primo elemento!) */
         .raid-preset-btn {
@@ -13160,6 +13194,7 @@
                         <span class="arena-hero-badges-right">
                             <span class="arena-hero-reward reward-duel">+5.000 XP · 3 Round</span>
                             <span class="arena-hero-live-badge" id="arena-hub-badge-duel" style="display:none;"></span>
+                            <span class="arena-card-red-dot" id="arena-dot-duel" style="display:none;"></span>
                             <span class="challenges-badge-dot" id="challenges-badge-dot" style="display:none; position:static; width:8px; height:8px;"></span>
                         </span>
                     </span>
@@ -13181,6 +13216,7 @@
                         <span class="arena-hero-badges-right">
                             <span class="arena-hero-reward reward-solo">1.000 – 10k XP · 7gg</span>
                             <span class="arena-hero-live-badge" id="arena-hub-badge-solo" style="display:none;"></span>
+                            <span class="arena-card-red-dot" id="arena-dot-solo" style="display:none;"></span>
                         </span>
                     </span>
                     <span class="arena-hero-overlay-bottom">
@@ -13201,6 +13237,7 @@
                         <span class="arena-hero-badges-right">
                             <span class="arena-hero-reward reward-standard">500 – 25k XP · Ruota</span>
                             <span class="arena-hero-live-badge" id="arena-hub-badge-standard" style="display:none;"></span>
+                            <span class="arena-card-red-dot" id="arena-dot-standard" style="display:none;"></span>
                         </span>
                     </span>
                     <span class="arena-hero-overlay-bottom">
@@ -13221,6 +13258,7 @@
                         <span class="arena-hero-badges-right">
                             <span class="arena-hero-reward reward-king">+3.000 XP · 👑</span>
                             <span class="arena-hero-live-badge" id="arena-hub-badge-king" style="display:none;"></span>
+                            <span class="arena-card-red-dot" id="arena-dot-king" style="display:none;"></span>
                         </span>
                     </span>
                     <span class="arena-hero-overlay-bottom">
@@ -13241,6 +13279,7 @@
                         <span class="arena-hero-badges-right">
                             <span class="arena-hero-reward reward-ladder">Round Crescenti</span>
                             <span class="arena-hero-live-badge" id="arena-hub-badge-ladder" style="display:none;"></span>
+                            <span class="arena-card-red-dot" id="arena-dot-ladder" style="display:none;"></span>
                         </span>
                     </span>
                     <span class="arena-hero-overlay-bottom">
@@ -13261,6 +13300,7 @@
                         <span class="arena-hero-badges-right">
                             <span class="arena-hero-reward reward-raid">Boss · +MVP XP</span>
                             <span class="arena-hero-live-badge" id="arena-hub-badge-raid" style="display:none;"></span>
+                            <span class="arena-card-red-dot" id="arena-dot-raid" style="display:none;"></span>
                         </span>
                     </span>
                     <span class="arena-hero-overlay-bottom">
@@ -13672,6 +13712,7 @@
                 </svg>
             </span>
             <span class="bottom-nav-label">Arena</span>
+            <span class="bottom-nav-badge" id="bottom-nav-arena-badge" style="display:none;">0</span>
         </button>
         <button type="button" class="bottom-nav-item" data-tab="chat" onclick="switchMainTab('chat')">
             <span class="bottom-nav-icon">
@@ -13945,7 +13986,8 @@
         const notifiedOvercome = new Set();
         const notifiedEvents = new Set();
         let lastChallengeScoresCache = {};
-        let _silentNotifUntil = Date.now() + 4500;
+        let _appBootOrResumeAt = Date.now();
+        let _silentNotifUntil = Date.now() + 1500;
         let _seenNotifStateUid = null;
         let _seenNotifState = { convTs: {}, convText: {}, genIds: [], invIds: [], evIds: [] };
 
@@ -13988,14 +14030,28 @@
             } catch (e) {}
         }
 
-        function markSilentNotifWindow(ms = 4500) {
-            _silentNotifUntil = Math.max(_silentNotifUntil || 0, Date.now() + ms);
+        function markSilentNotifWindow(ms = 1500) {
+            const now = Date.now();
+            _appBootOrResumeAt = now;
+            _silentNotifUntil = Math.max(_silentNotifUntil || 0, now + Math.min(ms, 2000));
         }
 
-        function canFireLiveInAppNotification(snapshot) {
+        function extractDocTimestampMs(tsVal) {
+            if (!tsVal) return 0;
+            if (typeof tsVal === 'number') return tsVal;
+            if (typeof tsVal.toMillis === 'function') return tsVal.toMillis();
+            if (typeof tsVal.seconds === 'number') return tsVal.seconds * 1000;
+            return 0;
+        }
+
+        function canFireLiveInAppNotification(snapshot, eventTimestampMs = 0) {
             if (typeof document !== 'undefined' && document.hidden) return false;
+            // Se l'evento ha un timestamp server creato DOPO l'apertura/rientro in app, mostralo subito senza attendere!
+            if (eventTimestampMs > 0 && eventTimestampMs >= (_appBootOrResumeAt - 2500)) {
+                return true;
+            }
             if (Date.now() < (_silentNotifUntil || 0)) return false;
-            if (snapshot && snapshot.metadata && snapshot.metadata.fromCache) return false;
+            if (snapshot && snapshot.metadata && snapshot.metadata.fromCache && !eventTimestampMs) return false;
             return true;
         }
 
@@ -14036,6 +14092,58 @@
 
         let oneSignalInitPromise = null;
         let oneSignalInitialized = false;
+        let _autoRegInFlightPromise = null;
+        let _lastSyncedPushUid = null;
+        let _lastSyncedPushSubId = null;
+
+        function getCurrentPushPlatformKey() {
+            try {
+                if (typeof getIOSInfo === 'function' && getIOSInfo().isIOS) return 'ios';
+                const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+                if (/android/i.test(ua)) return 'android';
+            } catch (_) {}
+            return 'desktop';
+        }
+        window.getCurrentPushPlatformKey = getCurrentPushPlatformKey;
+
+        function saveUserPushDeviceToFirestore(uid, subId) {
+            if (!uid || !subId || subId === 'active' || String(subId).length <= 10) return Promise.resolve(false);
+            const platformKey = getCurrentPushPlatformKey();
+            try { localStorage.setItem('cal_last_push_sub_id', String(subId)); } catch (_) {}
+            if (typeof db === 'undefined') return Promise.resolve(false);
+            return db.collection("users").doc(uid).set({
+                oneSignalPlayerId: subId,
+                pushDevices: {
+                    [platformKey]: {
+                        subId: subId,
+                        updatedAt: Date.now()
+                    }
+                },
+                pushEnabled: true,
+                pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).then(() => true).catch(() => false);
+        }
+        window.saveUserPushDeviceToFirestore = saveUserPushDeviceToFirestore;
+
+        async function cleanupStaleDuplicateServiceWorkers() {
+            try {
+                if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || typeof navigator.serviceWorker.getRegistrations !== 'function') return;
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((reg) => {
+                    const scriptUrl = (reg.active && reg.active.scriptURL) || (reg.waiting && reg.waiting.scriptURL) || (reg.installing && reg.installing.scriptURL) || '';
+                    const isStaleDup = scriptUrl && (
+                        scriptUrl.includes('OneSignalSDKUpdaterWorker.js') ||
+                        scriptUrl.includes('pwabuilder-sw.js') ||
+                        (!scriptUrl.includes('OneSignalSDKWorker.js'))
+                    );
+                    if (isStaleDup) {
+                        console.log('[SW Cleanup] Rimozione vecchio Service Worker duplicato:', scriptUrl);
+                        return reg.unregister().catch(() => {});
+                    }
+                    return Promise.resolve();
+                }));
+            } catch (_) {}
+        }
 
         function ensureOneSignalInitialized() {
             if (oneSignalInitialized) return Promise.resolve(true);
@@ -14043,125 +14151,122 @@
             if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR-ONESIGNAL-APP-ID") {
                 return Promise.resolve(false);
             }
-            oneSignalInitPromise = new Promise((resolve) => {
-                window.OneSignalDeferred = window.OneSignalDeferred || [];
-                window.OneSignalDeferred.push(async function(OneSignal) {
-                    if (oneSignalInitialized) { resolve(true); return; }
-                    try {
-                        const isGhPages = window.location.pathname.toLowerCase().includes('/calisthenics-skill-tree');
-                        const swScope = isGhPages ? "/Calisthenics-Skill-Tree/" : "/";
-                        await OneSignal.init({
-                            appId: ONESIGNAL_APP_ID,
-                            allowLocalhostAsSecureOrigin: true,
-                            autoRegister: false,
-                            autoResubscribe: true,
-                            notifyButton: { enable: false },
-                            promptOptions: {
-                                slidedown: { prompts: [] }
-                            },
-                            serviceWorkerPath: isGhPages ? "Calisthenics-Skill-Tree/OneSignalSDKWorker.js" : "OneSignalSDKWorker.js",
-                            serviceWorkerParam: {
-                                scope: swScope
+            oneSignalInitPromise = (async () => {
+                // Pulisci eventuali vecchi SW duplicati PRIMA di avviare OneSignal v16
+                await cleanupStaleDuplicateServiceWorkers();
+                return await new Promise((resolve) => {
+                    window.OneSignalDeferred = window.OneSignalDeferred || [];
+                    window.OneSignalDeferred.push(async function(OneSignal) {
+                        if (oneSignalInitialized) { resolve(true); return; }
+                        try {
+                            const isGhPages = window.location.pathname.toLowerCase().includes('/calisthenics-skill-tree');
+                            const swScope = isGhPages ? "/Calisthenics-Skill-Tree/" : "/";
+                            await OneSignal.init({
+                                appId: ONESIGNAL_APP_ID,
+                                allowLocalhostAsSecureOrigin: true,
+                                autoRegister: false,
+                                autoResubscribe: true,
+                                notifyButton: { enable: false },
+                                promptOptions: {
+                                    slidedown: { prompts: [] }
+                                },
+                                serviceWorkerPath: isGhPages ? "Calisthenics-Skill-Tree/OneSignalSDKWorker.js" : "OneSignalSDKWorker.js",
+                                serviceWorkerParam: {
+                                    scope: swScope
+                                }
+                            });
+                            oneSignalInitialized = true;
+                            console.log("[OneSignal] Inizializzato v16 con percorso service worker dedicato:", swScope);
+
+                            if ('serviceWorker' in navigator) {
+                                navigator.serviceWorker.getRegistration(swScope).then(reg => {
+                                    if (reg) swRegistration = reg;
+                                }).catch(() => {});
                             }
-                        });
-                        oneSignalInitialized = true;
-                        console.log("[OneSignal] Inizializzato v16 con percorso service worker dedicato:", swScope);
 
-                        // Aggancia la registrazione SW gestita da OneSignal senza crearne duplicati manuali
-                        if ('serviceWorker' in navigator) {
-                            navigator.serviceWorker.getRegistration(swScope).then(reg => {
-                                if (reg) swRegistration = reg;
-                            }).catch(() => {});
-                        }
-
-                        // Sopprime il popup OS di OneSignal SOLO quando l'app è visibile in primo piano (!document.hidden),
-                        // evitando di mostrare doppioni al rientro dall'esterno (rispetta _silentNotifUntil).
-                        if (OneSignal.Notifications && typeof OneSignal.Notifications.addEventListener === 'function') {
-                            OneSignal.Notifications.addEventListener('foregroundWillDisplay', function(event) {
-                                if (!document.hidden) {
-                                    if (event && typeof event.preventDefault === 'function') {
-                                        event.preventDefault();
+                            // Sopprime il popup OS di OneSignal SOLO quando l'app è visibile in primo piano (!document.hidden),
+                            // mostrando il banner in-app deduplicato se il listener Firestore non l'ha già mostrato.
+                            if (OneSignal.Notifications && typeof OneSignal.Notifications.addEventListener === 'function') {
+                                OneSignal.Notifications.addEventListener('foregroundWillDisplay', function(event) {
+                                    if (!document.hidden) {
+                                        if (event && typeof event.preventDefault === 'function') {
+                                            event.preventDefault();
+                                        }
+                                        try {
+                                            if (Date.now() < (_silentNotifUntil || 0)) return;
+                                            const n = event && event.notification;
+                                            if (n && (n.title || n.body)) {
+                                                const d = (n.additionalData && typeof n.additionalData === 'object') ? n.additionalData : {};
+                                                if (typeof getNotifPrefKeyFromData === 'function' && typeof isNotifCategoryEnabled === 'function') {
+                                                    const fgPrefKey = getNotifPrefKeyFromData(d);
+                                                    if (fgPrefKey && !isNotifCategoryEnabled(fgPrefKey)) return;
+                                                }
+                                                const isViewingSameChat =
+                                                    (d.type === 'chat' && d.id && typeof currentMainTab !== 'undefined' && currentMainTab === 'chat' && chatPanelOpen && activeChatView === 'private-thread' && activeConversationId === d.id) ||
+                                                    (d.type === 'general' && typeof currentMainTab !== 'undefined' && currentMainTab === 'chat' && chatPanelOpen && activeChatView === 'general');
+                                                if (!isViewingSameChat && typeof showInAppToast === 'function') {
+                                                    showInAppToast(
+                                                        n.title || 'Calisthenics Tree',
+                                                        n.body || '',
+                                                        Object.assign({ fromOneSignal: true }, d)
+                                                    );
+                                                }
+                                            }
+                                        } catch (fgErr) {}
                                     }
-                                    try {
-                                        if (Date.now() < (_silentNotifUntil || 0)) return;
-                                        const n = event && event.notification;
-                                        if (n && (n.title || n.body)) {
-                                            const d = (n.additionalData && typeof n.additionalData === 'object') ? n.additionalData : {};
-                                            if (typeof getNotifPrefKeyFromData === 'function' && typeof isNotifCategoryEnabled === 'function') {
-                                                const fgPrefKey = getNotifPrefKeyFromData(d);
-                                                if (fgPrefKey && !isNotifCategoryEnabled(fgPrefKey)) return;
-                                            }
-                                            const isViewingSameChat =
-                                                (d.type === 'chat' && d.id && typeof currentMainTab !== 'undefined' && currentMainTab === 'chat' && chatPanelOpen && activeChatView === 'private-thread' && activeConversationId === d.id) ||
-                                                (d.type === 'general' && typeof currentMainTab !== 'undefined' && currentMainTab === 'chat' && chatPanelOpen && activeChatView === 'general');
-                                            if (!isViewingSameChat && typeof showInAppToast === 'function') {
-                                                showInAppToast(
-                                                    n.title || 'Calisthenics Tree',
-                                                    n.body || '',
-                                                    Object.assign({ fromOneSignal: true }, d)
-                                                );
-                                            }
-                                        }
-                                    } catch (fgErr) {}
-                                }
-                            });
-                        }
-
-                        // Su iOS: se aperto da Safari normale nel browser, NON registrare push
-                        if (typeof isIOSBrowserTab === 'function' && isIOSBrowserTab()) {
-                            if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn) {
-                                try { await OneSignal.User.PushSubscription.optOut(); } catch(e) {}
+                                });
                             }
-                            resolve(true);
-                            return;
-                        }
 
-                        // Ascolta cambi di stato iscrizione push per associare automaticamente l'utente e salvare subId su Firestore
-                        if (OneSignal.User && OneSignal.User.PushSubscription) {
-                            OneSignal.User.PushSubscription.addEventListener('change', async function(change) {
-                                if (change && change.current && change.current.optedIn && currentUser && currentUser.uid) {
-                                    try {
-                                        await OneSignal.login(currentUser.uid);
-                                        const changedSubId = change.current.id || OneSignal.User.PushSubscription.id || null;
-                                        if (changedSubId && typeof db !== 'undefined') {
-                                            db.collection("users").doc(currentUser.uid).set({
-                                                oneSignalPlayerId: changedSubId,
-                                                oneSignalSubscriptionIds: firebase.firestore.FieldValue.arrayUnion(changedSubId),
-                                                pushEnabled: true,
-                                                pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                                            }, { merge: true }).catch(() => {});
-                                        }
-                                        console.log("[OneSignal] Push token agganciato automaticamente a UID:", currentUser.uid);
-                                        setPushNotificationsState(true, false);
-                                    } catch(e) {}
+                            // Su iOS: se aperto da Safari normale nel browser, NON registrare push
+                            if (typeof isIOSBrowserTab === 'function' && isIOSBrowserTab()) {
+                                if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn) {
+                                    try { await OneSignal.User.PushSubscription.optOut(); } catch(e) {}
                                 }
-                            });
-                        }
+                                resolve(true);
+                                return;
+                            }
 
-                        if (currentUser && currentUser.uid) {
-                            await OneSignal.login(currentUser.uid);
+                            // Salva subito su Firestore lo slot singolo per piattaforma appena OneSignal assegna o aggiorna il token!
+                            if (OneSignal.User && OneSignal.User.PushSubscription) {
+                                OneSignal.User.PushSubscription.addEventListener('change', async function(change) {
+                                    if (change && change.current && change.current.optedIn && currentUser && currentUser.uid) {
+                                        try {
+                                            const changedSubId = change.current.id || OneSignal.User.PushSubscription.id || null;
+                                            if (changedSubId && changedSubId !== 'active') {
+                                                await saveUserPushDeviceToFirestore(currentUser.uid, changedSubId);
+                                                _lastSyncedPushUid = currentUser.uid;
+                                                _lastSyncedPushSubId = changedSubId;
+                                                if (typeof dedupMyOneSignalSubscriptions === 'function') {
+                                                    dedupMyOneSignalSubscriptions(currentUser.uid, changedSubId, false).catch(() => {});
+                                                }
+                                            }
+                                            console.log("[OneSignal] Push token agganciato automaticamente a UID:", currentUser.uid, changedSubId);
+                                            setPushNotificationsState(true, false);
+                                        } catch(e) {}
+                                    }
+                                });
+                            }
+
+                            resolve(true);
+                        } catch (e) {
+                            console.warn("[OneSignal] Errore init:", e);
+                            oneSignalInitPromise = null;
+                            resolve(false);
                         }
-                        resolve(true);
-                    } catch (e) {
-                        console.warn("[OneSignal] Errore init:", e);
-                        oneSignalInitPromise = null;
-                        resolve(false);
-                    }
+                    });
                 });
-            });
+            })();
             return oneSignalInitPromise;
         }
         window.ensureOneSignalInitialized = ensureOneSignalInitialized;
 
-        // Associa in background il dispositivo all'UID dell'utente SOLO se il permesso notifiche è già concesso!
-        // Così non si apre MAI la finestra automatica di OneSignal appena entri nel sito.
-        function autoRegisterDevice(uid) {
-            if (!uid) return;
+        // Associa in modo SERIALIZZATO (zero race condition!) questo singolo dispositivo all'UID su OneSignal + Firestore.
+        // Elimina il bug per cui servivano più riavvii dell'app prima di ricevere le push!
+        function autoRegisterDevice(uid, forceRefresh = false) {
+            if (!uid) return Promise.resolve(null);
             if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
-                return;
+                return Promise.resolve(null);
             }
-            // SU iOS: le notifiche push Web Push funzionano e devono essere registrate
-            // ESCLUSIVAMENTE quando l'app è aperta come PWA dalla Schermata Home (standalone).
             if (typeof isIOSBrowserTab === 'function' && isIOSBrowserTab()) {
                 if (oneSignalInitialized) {
                     window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -14173,55 +14278,68 @@
                         } catch(e) {}
                     });
                 }
-                return;
+                return Promise.resolve(null);
             }
-
             if (localStorage.getItem('naiontrackNotificationsEnabled') === 'false') {
-                return;
+                return Promise.resolve(null);
+            }
+            if (!forceRefresh && _lastSyncedPushUid === uid && _lastSyncedPushSubId && _lastSyncedPushSubId.length > 10) {
+                return Promise.resolve(_lastSyncedPushSubId);
+            }
+            if (_autoRegInFlightPromise) {
+                return _autoRegInFlightPromise;
             }
 
-            ensureOneSignalInitialized().then(() => {
-                window.OneSignalDeferred = window.OneSignalDeferred || [];
-                window.OneSignalDeferred.push(async function(OneSignal) {
-                    try {
-                        // Ordine ufficiale OneSignal v16: prima login(uid), poi optIn(), poi attesa UUID reale
-                        await OneSignal.login(uid);
-                        if (OneSignal.User && OneSignal.User.PushSubscription && !OneSignal.User.PushSubscription.optedIn) {
-                            await OneSignal.User.PushSubscription.optIn();
-                        }
-                        let subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
-                        let tries = 0;
-                        while ((!subId || subId === 'active') && tries < 10) {
-                            await new Promise(r => setTimeout(r, 400));
-                            subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
-                            tries++;
-                        }
-                        if (subId && subId !== 'active') {
-                            try { await OneSignal.login(uid); } catch(_) {}
-                            if (typeof db !== 'undefined') {
-                                db.collection("users").doc(uid).set({
-                                    oneSignalPlayerId: subId,
-                                    oneSignalSubscriptionIds: firebase.firestore.FieldValue.arrayUnion(subId),
-                                    pushEnabled: true,
-                                    pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                                }, { merge: true }).catch(() => {});
+            _autoRegInFlightPromise = (async () => {
+                try {
+                    const ok = await ensureOneSignalInitialized();
+                    if (!ok) return null;
+                    return await new Promise((resolve) => {
+                        window.OneSignalDeferred = window.OneSignalDeferred || [];
+                        window.OneSignalDeferred.push(async function(OneSignal) {
+                            try {
+                                if (OneSignal.User && OneSignal.User.PushSubscription && !OneSignal.User.PushSubscription.optedIn) {
+                                    await OneSignal.User.PushSubscription.optIn();
+                                }
+                                await OneSignal.login(uid);
+                                let subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
+                                let tries = 0;
+                                while ((!subId || subId === 'active') && tries < 20) {
+                                    await new Promise(r => setTimeout(r, 400));
+                                    subId = (OneSignal.User && OneSignal.User.PushSubscription) ? OneSignal.User.PushSubscription.id : null;
+                                    tries++;
+                                }
+                                if (subId && subId !== 'active' && subId.length > 10) {
+                                    _lastSyncedPushUid = uid;
+                                    _lastSyncedPushSubId = subId;
+                                    await saveUserPushDeviceToFirestore(uid, subId);
+                                    if (typeof dedupMyOneSignalSubscriptions === 'function') {
+                                        dedupMyOneSignalSubscriptions(uid, subId, false).catch(() => {});
+                                    }
+                                    console.log("[OneSignal] Dispositivo collegato al 1° avvio:", uid, subId);
+                                    setPushNotificationsState(true, false);
+                                    resolve(subId);
+                                    return;
+                                }
+                                console.log("[OneSignal] Login completato, in attesa UUID via listener change:", uid);
+                                setPushNotificationsState(true, false);
+                                resolve(null);
+                            } catch(e) {
+                                console.warn("[OneSignal autoRegisterDevice err]", e);
+                                resolve(null);
                             }
-                            if (typeof dedupMyOneSignalSubscriptions === 'function') {
-                                dedupMyOneSignalSubscriptions(uid, subId, false).catch(() => {});
-                            }
-                        }
-                        console.log("[OneSignal] User collegato con successo:", uid, subId || '(in attesa UUID)');
-                        setPushNotificationsState(true, false);
-                    } catch(e) {
-                        console.warn("[OneSignal autoRegisterDevice err]", e);
-                    }
-                });
-            });
+                        });
+                    });
+                } finally {
+                    _autoRegInFlightPromise = null;
+                }
+            })();
+            return _autoRegInFlightPromise;
         }
         const autoRegisterOneSignalPush = autoRegisterDevice;
 
         function syncOneSignalUser(uid) {
-            autoRegisterDevice(uid);
+            return autoRegisterDevice(uid, false);
         }
 
         // All'apertura del sito: inizializza OneSignal SOLO se l'utente ha già concesso le notifiche in precedenza.
@@ -14412,7 +14530,27 @@
         // Cache dedup 4s per dispatchBackgroundPush (previene doppi invii da doppio tap o fallback ridondanti)
         const _recentPushDispatchMap = new Map();
 
-        // Funzione per inviare notifiche push in background tramite il Relay Cloudflare (anti-doppioni + filtri per sezione)
+        // Estrae al massimo 1 UUID attivo per piattaforma fisica (ios / android / desktop) dal profilo Firestore:
+        // garantisce matematicamente 1 SOLA push per telefono anche se OneSignal contiene vecchie sottoscrizioni fantasma!
+        function extractSinglePerDeviceSubIds(ud) {
+            if (!ud || typeof ud !== 'object') return [];
+            if (ud.pushEnabled === false) return [];
+            const validId = (s) => (typeof s === 'string' && s !== 'active' && s.trim().length > 10 ? s.trim() : null);
+            const found = [];
+            if (ud.pushDevices && typeof ud.pushDevices === 'object') {
+                ['ios', 'android', 'desktop'].forEach((plat) => {
+                    const slot = ud.pushDevices[plat];
+                    const id = slot && validId(slot.subId);
+                    if (id && !found.includes(id)) found.push(id);
+                });
+                if (found.length > 0) return found;
+            }
+            const singleMain = validId(ud.oneSignalPlayerId);
+            if (singleMain) return [singleMain];
+            return [];
+        }
+
+        // Funzione per inviare notifiche push in background tramite il Relay Cloudflare (anti-doppioni 1x + filtri per sezione)
         async function dispatchBackgroundPush({ targetUids = [], sendToAll = false, excludeUids = [], title, body, data = {}, sendAfterSeconds = 0, directSubIds = [] }) {
             if (!PUSH_RELAY_URL || !ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR-ONESIGNAL-APP-ID") {
                 return { ok: false, reason: 'unconfigured' };
@@ -14422,8 +14560,7 @@
                 const prefKey = (typeof getNotifPrefKeyFromData === 'function') ? getNotifPrefKeyFromData(data) : null;
                 const userDocsCache = {};
 
-                // Se invio a tutti con esclusione di determinati utenti (es. Chat Generale / Sondaggi globali):
-                // filtra subito anche chi ha disattivato quella specifica sezione nelle preferenze notifiche!
+                // Legge preferenze notifiche e slot pushDevices (1 UUID/dispositivo) in un'unica passata
                 if (sendToAll && typeof db !== 'undefined') {
                     try {
                         const usersSnap = await db.collection("users").get();
@@ -14432,6 +14569,7 @@
                             const ud = doc.data() || {};
                             userDocsCache[doc.id] = ud;
                             if (excludeUids && excludeUids.includes(doc.id)) return;
+                            if (ud.pushEnabled === false) return;
                             if (prefKey && ud.notifPrefs && ud.notifPrefs[prefKey] === false) return;
                             setUids.add(doc.id);
                         });
@@ -14442,8 +14580,7 @@
                     } catch(e) {
                         console.warn("[dispatchBackgroundPush excludeUids err]", e);
                     }
-                } else if (prefKey && finalTargetUids.length > 0 && typeof db !== 'undefined') {
-                    // Filtra i destinatari mirati che hanno silenziato questa sezione (es. Duelli, Chat Private, Raid...)
+                } else if (finalTargetUids.length > 0 && typeof db !== 'undefined') {
                     try {
                         const allowedUids = [];
                         await Promise.all(finalTargetUids.slice(0, 30).map(async (uid) => {
@@ -14451,7 +14588,7 @@
                             if (uDoc && uDoc.exists) {
                                 const ud = uDoc.data() || {};
                                 userDocsCache[uid] = ud;
-                                if (ud.notifPrefs && ud.notifPrefs[prefKey] === false) return;
+                                if (prefKey && ud.notifPrefs && ud.notifPrefs[prefKey] === false) return;
                             }
                             allowedUids.push(uid);
                         }));
@@ -14479,12 +14616,10 @@
                     }
                 }
 
-                // Topic Web Push deterministico per SINGOLO evento/messaggio (<= 28 char, RFC 8030 & APNs):
-                // - Messaggi diversi -> topic diversi (suonano e compaiono sempre!)
-                // - Eventuale doppio recapito dello STESSO messaggio -> stesso topic -> OS/browser lo collassa in 1 sola notifica!
+                // Topic Web Push deterministico per SINGOLO evento/messaggio (<= 28 char, RFC 8030 & APNs)
                 const eventBucket = data.msgId || data.eventId || `${data.type || 'msg'}_${data.id || ''}_${String(body || '').slice(0, 32)}_${Math.floor(nowMs / 5000)}`;
                 const uniqueWebPushTopic = buildShortPushTopic(eventBucket);
-                const payload = {
+                const basePayload = {
                     app_id: ONESIGNAL_APP_ID,
                     headings: { en: title, it: title },
                     contents: { en: body, it: body },
@@ -14498,84 +14633,134 @@
                 };
 
                 if (Number(sendAfterSeconds) > 0) {
-                    payload.send_after = new Date(nowMs + (Number(sendAfterSeconds) * 1000)).toUTCString();
+                    basePayload.send_after = new Date(nowMs + (Number(sendAfterSeconds) * 1000)).toUTCString();
                 }
 
-                if (finalTargetUids && finalTargetUids.length > 0) {
-                    payload.include_aliases = { external_id: finalTargetUids };
-                    payload.target_channel = "push";
-                } else if (Array.isArray(directSubIds) && directSubIds.length > 0) {
-                    payload.include_subscription_ids = Array.from(new Set(directSubIds.filter(Boolean)));
-                    payload.target_channel = "push";
-                } else if (sendToAll && (!excludeUids || excludeUids.length === 0)) {
-                    payload.included_segments = ["Total Subscriptions"];
-                } else {
-                    return { ok: false, reason: 'no_targets' };
-                }
+                // Risoluzione anti-duplicato 1x per dispositivo:
+                // - Utenti con pushDevices / oneSignalPlayerId valido -> include_subscription_ids (1 UUID per piattaforma fisica!)
+                // - Utenti legacy senza UUID salvato -> include_aliases: { external_id } (insiemi 100% disgiunti!)
+                const resolvedSubIds = new Set();
+                const subIdOwnerMap = {};
+                const aliasTargetUids = [];
 
-                const res = await fetch(PUSH_RELAY_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    keepalive: true,
-                    body: JSON.stringify(payload)
-                });
-                const resJson = await res.json().catch(() => ({}));
-                console.log("[Push Relay] Risposta server:", res.status, resJson);
-
-                // Fallback chirurgico anti-doppioni:
-                // 1) Se primaryDelivered === true E nessun invalid_aliases -> STOP! Mai inviare una 2a push!
-                // 2) Se primaryDelivered === true E esistono invalid_aliases -> riprova SOLO quei singoli UID mancati (senza directSubIds!)
-                // 3) Solo se !primaryDelivered (0 destinatari) -> riprova via subscription_ids da Firestore + directSubIds
-                const primaryDelivered = !!(res.ok && resJson && typeof resJson.id === 'string' && resJson.id.trim().length > 0);
-                const invalidAliases = (resJson && resJson.errors && Array.isArray(resJson.errors.invalid_aliases?.external_id))
-                    ? resJson.errors.invalid_aliases.external_id.filter(Boolean)
-                    : [];
-                const shouldFallback = res.ok && finalTargetUids && finalTargetUids.length > 0 && (
-                    !primaryDelivered || invalidAliases.length > 0
-                );
-
-                if (shouldFallback && typeof db !== 'undefined') {
-                    try {
-                        const uidsToRetry = primaryDelivered ? invalidAliases : finalTargetUids;
-                        const subIds = new Set(
-                            (!primaryDelivered && Array.isArray(directSubIds))
-                                ? directSubIds.filter(s => s && s !== 'active' && s.length > 10)
-                                : []
-                        );
-                        await Promise.all(uidsToRetry.slice(0, 25).map(async (uid) => {
-                            const uDoc = await db.collection("users").doc(uid).get().catch(() => null);
-                            if (uDoc && uDoc.exists) {
-                                const ud = uDoc.data() || {};
-                                if (Array.isArray(ud.oneSignalSubscriptionIds)) {
-                                    ud.oneSignalSubscriptionIds.slice(-3).forEach(s => { if (s && s !== 'active' && s.length > 10) subIds.add(s); });
-                                }
-                                if (ud.oneSignalPlayerId && ud.oneSignalPlayerId !== 'active' && ud.oneSignalPlayerId.length > 10) {
-                                    subIds.add(ud.oneSignalPlayerId);
-                                }
-                            }
-                        }));
-                        if (subIds.size > 0) {
-                            const fallbackPayload = Object.assign({}, payload);
-                            delete fallbackPayload.include_aliases;
-                            delete fallbackPayload.included_segments;
-                            fallbackPayload.include_subscription_ids = Array.from(subIds);
-                            fallbackPayload.target_channel = "push";
-                            const fbRes = await fetch(PUSH_RELAY_URL, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                keepalive: true,
-                                body: JSON.stringify(fallbackPayload)
+                if (finalTargetUids.length > 0) {
+                    finalTargetUids.forEach((uid) => {
+                        const ud = userDocsCache[uid];
+                        const exactSubs = extractSinglePerDeviceSubIds(ud);
+                        if (exactSubs.length > 0) {
+                            exactSubs.forEach((sid) => {
+                                resolvedSubIds.add(sid);
+                                subIdOwnerMap[sid] = uid;
                             });
-                            const fbJson = await fbRes.json().catch(() => ({}));
-                            console.log("[Push Relay] Fallback subscription_ids:", fbRes.status, fbJson);
-                            return { ok: fbRes.ok, status: fbRes.status, data: fbJson, usedFallback: true, primaryData: resJson };
+                        } else if (!ud || ud.pushEnabled !== false) {
+                            aliasTargetUids.push(uid);
                         }
-                    } catch (fbErr) {
-                        console.warn("[Push Relay fallback err]", fbErr);
+                    });
+                } else if (Array.isArray(directSubIds) && directSubIds.length > 0) {
+                    directSubIds.forEach((sid) => {
+                        if (typeof sid === 'string' && sid !== 'active' && sid.trim().length > 10) {
+                            resolvedSubIds.add(sid.trim());
+                        }
+                    });
+                }
+
+                const sendRelay = async (payloadObj) => {
+                    const r = await fetch(PUSH_RELAY_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        keepalive: true,
+                        body: JSON.stringify(payloadObj)
+                    });
+                    const j = await r.json().catch(() => ({}));
+                    console.log("[Push Relay] Risposta server:", r.status, j);
+                    return { ok: r.ok, status: r.status, data: j };
+                };
+
+                let lastResult = null;
+
+                // 1) Invio esatto 1x per dispositivo tramite include_subscription_ids (ZERO notifiche doppie su iPhone!)
+                if (resolvedSubIds.size > 0) {
+                    const subArr = Array.from(resolvedSubIds);
+                    const subPayload = Object.assign({}, basePayload, {
+                        include_subscription_ids: subArr,
+                        target_channel: "push"
+                    });
+                    lastResult = await sendRelay(subPayload);
+                    const subDelivered = !!(lastResult.ok && lastResult.data && typeof lastResult.data.id === 'string' && lastResult.data.id.trim().length > 0);
+                    const invalidPlayerIds = (lastResult.data && lastResult.data.errors && Array.isArray(lastResult.data.errors.invalid_player_ids))
+                        ? lastResult.data.errors.invalid_player_ids
+                        : [];
+                    if (!subDelivered) {
+                        // Se il token salvato fosse scaduto/revocato, ripiega 1 volta sugli external_id di quegli utenti
+                        const fallbackOwners = Array.from(new Set(subArr.map(s => subIdOwnerMap[s]).filter(Boolean)));
+                        fallbackOwners.forEach(u => { if (!aliasTargetUids.includes(u)) aliasTargetUids.push(u); });
+                    } else if (invalidPlayerIds.length > 0) {
+                        invalidPlayerIds.forEach((badId) => {
+                            const ownerUid = subIdOwnerMap[badId];
+                            if (ownerUid && !aliasTargetUids.includes(ownerUid)) aliasTargetUids.push(ownerUid);
+                        });
                     }
                 }
 
-                return { ok: res.ok, status: res.status, data: resJson };
+                // 2) Invio via external_id SOLO per eventuali destinatari disgiunti senza slot dispositivo valido
+                if (aliasTargetUids.length > 0) {
+                    const aliasPayload = Object.assign({}, basePayload, {
+                        include_aliases: { external_id: aliasTargetUids },
+                        target_channel: "push"
+                    });
+                    const aliasRes = await sendRelay(aliasPayload);
+                    const primaryDelivered = !!(aliasRes.ok && aliasRes.data && typeof aliasRes.data.id === 'string' && aliasRes.data.id.trim().length > 0);
+                    const invalidAliases = (aliasRes.data && aliasRes.data.errors && Array.isArray(aliasRes.data.errors.invalid_aliases?.external_id))
+                        ? aliasRes.data.errors.invalid_aliases.external_id.filter(Boolean)
+                        : [];
+                    const shouldFallback = aliasRes.ok && (!primaryDelivered || invalidAliases.length > 0);
+                    if (shouldFallback && typeof db !== 'undefined') {
+                        try {
+                            const uidsToRetry = primaryDelivered ? invalidAliases : aliasTargetUids;
+                            const retrySubs = new Set(
+                                (!primaryDelivered && Array.isArray(directSubIds))
+                                    ? directSubIds.filter(s => s && s !== 'active' && s.length > 10)
+                                    : []
+                            );
+                            await Promise.all(uidsToRetry.slice(0, 25).map(async (uid) => {
+                                let ud = userDocsCache[uid];
+                                if (!ud) {
+                                    const uDoc = await db.collection("users").doc(uid).get().catch(() => null);
+                                    if (uDoc && uDoc.exists) ud = uDoc.data() || {};
+                                }
+                                if (ud) {
+                                    const exact = extractSinglePerDeviceSubIds(ud);
+                                    if (exact.length > 0) {
+                                        exact.forEach(s => retrySubs.add(s));
+                                    } else if (Array.isArray(ud.oneSignalSubscriptionIds) && ud.oneSignalSubscriptionIds.length > 0) {
+                                        const latest = ud.oneSignalSubscriptionIds[ud.oneSignalSubscriptionIds.length - 1];
+                                        if (latest && latest !== 'active' && latest.length > 10) retrySubs.add(latest);
+                                    }
+                                }
+                            }));
+                            if (retrySubs.size > 0) {
+                                const fbPayload = Object.assign({}, basePayload, {
+                                    include_subscription_ids: Array.from(retrySubs),
+                                    target_channel: "push"
+                                });
+                                const fbRes = await sendRelay(fbPayload);
+                                lastResult = Object.assign({}, fbRes, { usedFallback: true, primaryData: aliasRes.data });
+                            } else {
+                                lastResult = aliasRes;
+                            }
+                        } catch (fbErr) {
+                            console.warn("[Push Relay fallback err]", fbErr);
+                            lastResult = aliasRes;
+                        }
+                    } else {
+                        lastResult = aliasRes;
+                    }
+                } else if (!lastResult && sendToAll && (!excludeUids || excludeUids.length === 0)) {
+                    const segPayload = Object.assign({}, basePayload, { included_segments: ["Total Subscriptions"] });
+                    lastResult = await sendRelay(segPayload);
+                }
+
+                return lastResult || { ok: false, reason: 'no_targets' };
             } catch (e) {
                 console.warn("[Push Relay] Errore:", e);
                 return { ok: false, error: e };
@@ -17670,21 +17855,23 @@ let currentUser = null;
                 new Promise(resolve => setTimeout(resolve, 10500))
             ]);
 
-            // 7. Salva stato push + subscription ID reale su Firestore e rimuovi eventuali dispositivi fantasma duplicati su OneSignal
-            if (subId && subId !== 'active' && typeof dedupMyOneSignalSubscriptions === 'function') {
-                dedupMyOneSignalSubscriptions(currentUser.uid, subId, true).catch(() => {});
-            }
-            try {
-                const pushUpdate = {
-                    oneSignalPlayerId: (subId && subId !== 'active') ? subId : "active",
-                    pushEnabled: true,
-                    pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                };
-                if (subId && subId !== 'active') {
-                    pushUpdate.oneSignalSubscriptionIds = firebase.firestore.FieldValue.arrayUnion(subId);
+            // 7. Salva stato push + slot singolo per piattaforma su Firestore e rimuovi eventuali dispositivi duplicati su OneSignal
+            if (subId && subId !== 'active' && subId.length > 10) {
+                _lastSyncedPushUid = currentUser.uid;
+                _lastSyncedPushSubId = subId;
+                await saveUserPushDeviceToFirestore(currentUser.uid, subId);
+                if (typeof dedupMyOneSignalSubscriptions === 'function') {
+                    dedupMyOneSignalSubscriptions(currentUser.uid, subId, true).catch(() => {});
                 }
-                await db.collection("users").doc(currentUser.uid).set(pushUpdate, { merge: true });
-            } catch(fsErr) {}
+            } else {
+                try {
+                    await db.collection("users").doc(currentUser.uid).set({
+                        oneSignalPlayerId: "active",
+                        pushEnabled: true,
+                        pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+                } catch(fsErr) {}
+            }
 
             return {
                 success: true,
@@ -17758,6 +17945,15 @@ let currentUser = null;
                 }
             } else {
                 setPushNotificationsState(false);
+                if (currentUser && currentUser.uid && typeof db !== 'undefined') {
+                    const plat = (typeof getCurrentPushPlatformKey === 'function') ? getCurrentPushPlatformKey() : 'desktop';
+                    db.collection("users").doc(currentUser.uid).set({
+                        pushEnabled: false,
+                        [`pushDevices.${plat}`]: firebase.firestore.FieldValue.delete()
+                    }, { merge: true }).catch(() => {});
+                }
+                _lastSyncedPushUid = null;
+                _lastSyncedPushSubId = null;
                 // Opt-out pulito su OneSignal senza bloccare il permesso browser così l'utente può riattivarle sempre in futuro!
                 if (oneSignalInitialized) {
                     try {
@@ -17884,11 +18080,11 @@ let currentUser = null;
 
                 if (pushAccepted) {
                     const msgHtml = delaySeconds > 0
-                        ? `✅ <strong>Push programmata tra ${delaySeconds} secondi!</strong><br>👉 <strong>CHIUDI SUBITO L'APP e blocca il telefono</strong>: tra ${delaySeconds}s deve arrivarti la notifica push di sistema!<br><span style="opacity:0.85;">ID OneSignal: <code>${escapeHtml(subRes.subId ? subRes.subId.slice(0, 8) + '…' : 'alias')}</code> · Push ID: <code>${escapeHtml(String(pushRes.data.id).slice(0, 8))}…</code></span>`
-                        : `✅ <strong>Push esterna consegnata a OneSignal!</strong><br>• Permesso: ✅ · Relay Cloudflare: ✅ · Dispositivo: ${subRes.subId ? `✅ <code>${escapeHtml(subRes.subId.slice(0, 8))}…</code>` : '✅ alias'}<br>• Per verificare a schermo spento premi <strong>⏱️ Test App Chiusa (8s)</strong> e chiudi subito l'app!`;
+                        ? `✅ <strong>Push programmata tra ${delaySeconds} secondi!</strong><br>Chiudi subito l'app: tra ${delaySeconds}s arriverà la notifica push.`
+                        : `✅ <strong>Notifiche push attive e funzionanti!</strong><br>• Permesso: ✅ · Server Relay: ✅ · Dispositivo: ${subRes.subId ? `✅ <code>${escapeHtml(subRes.subId.slice(0, 8))}…</code>` : '✅ attivo'}`;
                     setDiagHtml(msgHtml, '#10b981');
                     if (delaySeconds === 0 && typeof showInAppToast === 'function') {
-                        showInAppToast("Push Reale Inviata!", "OneSignal ha accettato la notifica. Premi 'Test App Chiusa (8s)' per provarla a schermo spento!", { category: 'success', subtitle: 'OneSignal OK', icon: '🔔' });
+                        showInAppToast("Notifica di Test Inviata!", "Il dispositivo è collegato correttamente e riceverà le notifiche anche ad app chiusa.", { category: 'success', subtitle: 'Notifiche OK', icon: '🔔' });
                     }
                     restoreBtn(delaySeconds > 0 ? `Chiudi app! (${delaySeconds}s)` : "Push OK! ✅", 5000);
                 } else {
@@ -18973,7 +19169,8 @@ let currentUser = null;
 
                 renderProfileSettings();
                 loadSeenNotificationState(user.uid);
-                markSilentNotifWindow(4500);
+                if (typeof loadUserNotifPrefs === 'function') loadUserNotifPrefs(user.uid, null);
+                markSilentNotifWindow(1500);
                 startUnreadListeners();
                 startEventsBadgeListener();
                 startChallengesBadgeListener();
@@ -19062,7 +19259,6 @@ let currentUser = null;
                     renderProfileSettings();
                     try { initRealtimeLeaderboard(); } catch(e) { console.warn("Leaderboard init err:", e); }
                     try { initWorkoutsSection(); } catch(e) { console.warn("Workouts init err:", e); }
-                    try { if (typeof setupFCMToken === 'function') setupFCMToken(); } catch(e) {}
                     try { checkInactivityReminder(); } catch(e) { console.warn("Inactivity reminder err:", e); }
                     if (user) {
                         try { syncOneSignalUser(user.uid); } catch(e) { console.warn("OneSignal sync err:", e); }
@@ -19077,18 +19273,34 @@ let currentUser = null;
                         try { updateAppPresence(true); } catch(e) {}
 
                         // Listener Realtime per aggiornamenti XP e bonus in tempo reale
+                        // Guard anti-falsi-positivi: NON mostra mai "Ricevuti +X XP bonus!" alla riapertura dell'app!
                         if (userProfileListenerUnsubscribe) {
                             userProfileListenerUnsubscribe();
                             userProfileListenerUnsubscribe = null;
                         }
+                        const wxpKey = 'cal_last_known_wxp_' + user.uid;
+                        let lastKnownServerWxp = Math.max(Number(userWorkoutXp) || 0, Number(localStorage.getItem(wxpKey)) || 0);
+                        try { localStorage.setItem(wxpKey, String(lastKnownServerWxp)); } catch (_) {}
+                        let isInitialProfileLiveSnap = true;
                         userProfileListenerUnsubscribe = db.collection("users").doc(user.uid).onSnapshot(liveDoc => {
                             if (liveDoc && liveDoc.exists) {
                                 const liveData = liveDoc.data() || {};
-                                const liveWorkoutXp = liveData.workoutXp || 0;
-                                const xpIncreased = liveWorkoutXp > (userWorkoutXp || 0);
-                                if (xpIncreased) {
-                                    const diff = liveWorkoutXp - (userWorkoutXp || 0);
+                                const liveWorkoutXp = Number(liveData.workoutXp) || 0;
+                                const wasInitialSnap = isInitialProfileLiveSnap;
+                                const isFromCache = !!(liveDoc.metadata && liveDoc.metadata.fromCache);
+                                const isLocalWrite = !!(liveDoc.metadata && liveDoc.metadata.hasPendingWrites);
+                                if (!isFromCache) {
+                                    isInitialProfileLiveSnap = false;
+                                }
+                                const isGenuineRemoteBonus = !wasInitialSnap && !isFromCache && !isLocalWrite && (liveWorkoutXp > lastKnownServerWxp) && (Date.now() >= (_silentNotifUntil || 0));
+                                const xpIncreased = isGenuineRemoteBonus;
+                                if (isGenuineRemoteBonus) {
+                                    const diff = liveWorkoutXp - lastKnownServerWxp;
                                     showAppToast("🎉 Ricevuti +" + diff.toLocaleString() + " XP bonus!", "success");
+                                }
+                                if (liveWorkoutXp > lastKnownServerWxp || !isFromCache) {
+                                    lastKnownServerWxp = Math.max(lastKnownServerWxp, liveWorkoutXp);
+                                    try { localStorage.setItem(wxpKey, String(lastKnownServerWxp)); } catch (_) {}
                                 }
                                 userWorkoutXp = liveWorkoutXp;
                                 try { localStorage.setItem(getWorkoutXpStorageKey(), String(userWorkoutXp)); } catch(e) {}
@@ -19293,6 +19505,15 @@ let currentUser = null;
         }
 
         function logoutUser() {
+            const prevUid = currentUser ? currentUser.uid : null;
+            if (prevUid && typeof db !== 'undefined' && typeof getCurrentPushPlatformKey === 'function') {
+                const plat = getCurrentPushPlatformKey();
+                db.collection("users").doc(prevUid).update({
+                    [`pushDevices.${plat}`]: firebase.firestore.FieldValue.delete()
+                }).catch(() => {});
+            }
+            _lastSyncedPushUid = null;
+            _lastSyncedPushSubId = null;
             auth.signOut().then(() => {
                 currentUser = null;
                 if (typeof lastAuthSignupStatus !== 'undefined') lastAuthSignupStatus = null;
@@ -19925,7 +20146,7 @@ function updateUI() {
                     <div class="wizard-step-bar ${currentWizardStep > 2 ? 'filled' : ''}"></div>
                     <div class="wizard-step ${currentWizardStep === 3 ? 'active' : (currentWizardStep > 3 ? 'completed' : '')}" onclick="wizardGoToStep(3)">
                         <div class="wizard-step-circle">${currentWizardStep > 3 ? '✓' : '3'}</div>
-                        <div class="wizard-step-text">Tema & Galaxy</div>
+                        <div class="wizard-step-text">Tema</div>
                     </div>
                     <div class="wizard-step-bar ${currentWizardStep > 3 ? 'filled' : ''}"></div>
                     <div class="wizard-step ${currentWizardStep === 4 ? 'active' : ''}" onclick="wizardGoToStep(4)">
@@ -20066,9 +20287,9 @@ function updateUI() {
             } else if (currentWizardStep === 3) {
                 bodyContent.innerHTML = `
                     ${stepperHtml}
-                    <span class="wizard-badge">FASE 3 DI 4 • GRAFICA & ATMOSFERA</span>
-                    <h3 class="wizard-title">🎨 Tema & Sfondo Galaxy</h3>
-                    <p class="wizard-desc">Scegli la combinazione visiva ideale: l'interfaccia si aggiornerà istantaneamente in anteprima!</p>
+                    <span class="wizard-badge">FASE 3 DI 4 • TEMA VISIVO</span>
+                    <h3 class="wizard-title">🎨 Scegli il tuo Tema</h3>
+                    <p class="wizard-desc">Scegli lo stile visivo che preferisci: l'interfaccia si aggiornerà istantaneamente in anteprima!</p>
                     <label style="font-size:0.82rem; font-weight:700; color:var(--text); margin-bottom:6px; display:block;">Seleziona Tema</label>
                     <div class="wizard-theme-selector">
                         <div class="wizard-theme-card ${wizardState.theme === 'system' ? 'active' : ''}" id="wiz-theme-system" onclick="selectWizardTheme('system')">
@@ -20086,20 +20307,6 @@ function updateUI() {
                             <div class="wizard-theme-name">Chiaro</div>
                             <div class="wizard-theme-sub">Bianco satinato</div>
                         </div>
-                    </div>
-                    <div class="wizard-galaxy-row" style="margin-top:14px; padding:12px 14px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
-                        <div>
-                            <div style="font-weight:700; font-size:0.88rem; color:var(--text); display:flex; align-items:center; gap:6px;">
-                                ✨ Sfondo Galaxy Animato
-                            </div>
-                            <div style="font-size:0.74rem; color:var(--subtext); margin-top:2px;">
-                                Compatibile con tutti e 3 i temi. Aggiunge particelle stellari fluide e nebulosa.
-                            </div>
-                        </div>
-                        <label class="galaxy-switch" title="Attiva/disattiva lo sfondo galattico animato" style="margin:0; flex-shrink:0;">
-                            <input type="checkbox" id="wizard-galaxy-toggle" ${wizardState.galaxyBg ? 'checked' : ''} onchange="toggleWizardGalaxy(this.checked)">
-                            <span class="galaxy-slider"></span>
-                        </label>
                     </div>
                     <div class="auth-error" id="wizard-step3-error" style="color:var(--danger); font-size:0.82rem; margin-top:10px; min-height:16px;"></div>
                 `;
@@ -20413,7 +20620,7 @@ function updateUI() {
                 else localStorage.removeItem('naiontrackWeight');
                 localStorage.setItem('naiontrackUserProfileData', JSON.stringify(userProfileData));
                 localStorage.setItem('naiontrackTheme', wizardState.theme);
-                localStorage.setItem('naiontrackGalaxyBg', wizardState.galaxyBg ? 'true' : 'false');
+                localStorage.setItem('naiontrackGalaxyBg', 'false');
                 localStorage.setItem('naiontrackProfileConfigured', 'true');
             } catch(e) {
                 console.warn("Salvataggio localStorage profilo fallito:", e);
@@ -20428,7 +20635,7 @@ function updateUI() {
                     gender: finalGender,
                     isPublic: wizardState.isPublic !== false,
                     theme: wizardState.theme,
-                    galaxyBg: wizardState.galaxyBg,
+                    galaxyBg: false,
                     profileConfigured: true,
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true }).catch(err => {
@@ -20633,7 +20840,7 @@ function updateUI() {
                 targetSelectors: [`.tree-node[data-skill-id="${TOUR_DEMO_SKILL_ID}"]`, '.tree-node.available', '.tree-node.unlocked', '.tree-node'],
                 interactivePrompt: true,
                 advanceDelayMs: 140,
-                tapHint: 'Tocca il nodo evidenziato qui sopra',
+                tapHint: '👆 Tocca il nodo evidenziato qui sopra',
                 body: 'Muovi e pizzica la mappa per esplorare le progressioni. Tocca una skill per aprire la sua scheda dettagliata.',
                 navigate: () => {
                     closeAllTourModals();
@@ -20671,7 +20878,7 @@ function updateUI() {
                 targetSelectors: ['button.bottom-nav-item[data-tab="workouts"]'],
                 interactivePrompt: true,
                 advanceDelayMs: 180,
-                tapHint: 'Tocca "Allenamenti" in basso',
+                tapHint: '👆 Tocca "Allenamenti" nella barra in basso',
                 body: 'Qui trovi <strong>Sessioni Live</strong> con timer, il <strong>Diario</strong> dei tuoi allenamenti e i <strong>Sondaggi</strong> per allenarti al parco.',
                 navigate: () => {
                     closeAllTourModals();
@@ -20701,7 +20908,7 @@ function updateUI() {
                 targetSelectors: ['button.bottom-nav-item[data-tab="arena"]'],
                 interactivePrompt: true,
                 advanceDelayMs: 180,
-                tapHint: 'Tocca "Arena" in basso',
+                tapHint: '👆 Tocca "Arena" nella barra in basso',
                 body: 'Competi nella <strong>Classifica Globale</strong> e scegli tra <strong>6 modalità di sfida</strong> in solo, 1vs1 o in squadra.',
                 navigate: () => {
                     closeAllTourModals();
@@ -20709,17 +20916,33 @@ function updateUI() {
                 }
             },
             {
-                id: 'arena_hub',
+                id: 'tap_leaderboard',
                 icon: 'trophy',
-                title: 'Classifica & 6 Modalità Arena',
+                title: 'Apri la Classifica Globale',
                 dock: 'bottom',
                 targetSelectors: ['#btn-subtab-leaderboard'],
-                interactivePrompt: false,
-                body: 'In cima apri la <strong>Classifica Globale</strong>. Sotto scegli la tua sfida:<ul class="app-tour-bullets"><li><strong>Duello 1vs1</strong>, <strong>Sfida Solitaria</strong> e <strong>Corsa agli XP</strong> (con Ruota bonus).</li><li><strong>👑 Re della Sbarra</strong> (trono settimanale), <strong>🔥 Scala Infinita</strong> e <strong>🤝 Raid di Squadra</strong> Co-op!</li></ul>',
+                interactivePrompt: true,
+                advanceDelayMs: 200,
+                tapHint: '👆 Tocca "Classifica Globale" qui sopra per aprirla',
+                body: 'Nell’Arena trovi la <strong>Classifica Globale</strong> in cima e <strong>6 modalità di sfida</strong> sotto (Duello 1vs1, Solitaria, Corsa XP, Re della Sbarra, Scala Infinita e Raid Co-op). Tocca ora la Classifica!',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
                     if (typeof backToArenaHub === 'function') backToArenaHub();
+                }
+            },
+            {
+                id: 'arena_hub',
+                icon: 'trophy',
+                title: 'Classifica Live & 6 Modalità Arena',
+                dock: 'bottom',
+                targetSelectors: ['#arena-subtab-leaderboard .arena-detail-nav-bar', '#arena-subtab-leaderboard'],
+                interactivePrompt: false,
+                body: 'Qui confronti i tuoi <strong>XP</strong> in tempo reale e apri le schede degli altri atleti.<ul class="app-tour-bullets"><li>Torna in <strong>← Arena</strong> per lanciare <strong>Duello 1vs1</strong>, <strong>Sfida Solitaria</strong> o <strong>Corsa XP</strong>.</li><li>Sfida tutti in <strong>👑 Re della Sbarra</strong>, <strong>🔥 Scala Infinita</strong> e <strong>🤝 Raid di Squadra</strong>!</li></ul>',
+                navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('arena');
+                    if (typeof switchArenaSubTab === 'function') switchArenaSubTab('leaderboard');
                 }
             },
             {
@@ -20730,7 +20953,7 @@ function updateUI() {
                 targetSelectors: ['button.bottom-nav-item[data-tab="chat"]'],
                 interactivePrompt: true,
                 advanceDelayMs: 180,
-                tapHint: 'Tocca "Chat" in basso',
+                tapHint: '👆 Tocca "Chat" nella barra in basso',
                 body: 'Scrivi alla community, crea gruppi con amici e chiedi consigli tecnici al <strong>Coach AI</strong>.',
                 navigate: () => {
                     closeAllTourModals();
@@ -20745,7 +20968,7 @@ function updateUI() {
                 dock: 'bottom',
                 targetSelectors: ['#chat-tabs'],
                 interactivePrompt: false,
-                body: 'Passa fra <strong>Generale</strong>, <strong>Private & Gruppi</strong> e <strong>Coach AI</strong>.<ul class="app-tour-bullets"><li><strong>Trucco rapido:</strong> quando ricevi un messaggio mentre sei in app, <strong>tira giù il banner</strong> per rispondere subito stile WhatsApp!</li><li><strong>Scorri verso l’alto</strong> sul banner per chiuderlo al volo.</li></ul>',
+                body: 'Passa fra <strong>Generale</strong>, <strong>Private & Gruppi</strong> e <strong>Coach AI</strong>.<ul class="app-tour-bullets"><li><strong>Trucco rapido:</strong> quando ricevi un messaggio mentre sei in app, <strong>tira giù il banner</strong> per rispondere subito con tastiera automatica!</li><li><strong>Scorri verso l’alto</strong> sul banner per chiuderlo al volo.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('chat');
@@ -20773,7 +20996,7 @@ function updateUI() {
                 dock: 'bottom',
                 targetSelectors: ['#profile-subpanel-privacy', '#profile-push-toggle'],
                 interactivePrompt: false,
-                body: 'Rimani aggiornato anche ad <strong>app chiusa</strong> senza mai farti disturbare:<ul class="app-tour-bullets"><li>Attiva <strong>Notifiche Telefono</strong> e scegli <strong>suono/vibrazione</strong> in-app.</li><li>Seleziona singolarmente quali sezioni ricevere (Chat, Sondaggi, Duelli, Raid, Scala...).</li><li>Usa <strong>Test App Chiusa (8s)</strong> per verificare subito che arrivino a schermo spento!</li></ul>',
+                body: 'Rimani aggiornato anche ad <strong>app chiusa</strong> senza mai farti disturbare:<ul class="app-tour-bullets"><li>Attiva <strong>Notifiche Telefono</strong> e scegli <strong>suono/vibrazione</strong> in-app.</li><li>Seleziona singolarmente quali sezioni ricevere (Chat, Sondaggi, Duelli, Raid, Scala...).</li><li>Ricevi subito avvisi live e pallini rossi su ogni invito in Arena e Chat!</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
@@ -21093,7 +21316,9 @@ function updateUI() {
                     }
                     ${isLast
                         ? `<button type="button" class="app-tour-btn-finish" id="app-tour-finish-btn" onclick="finishAppOnboardingTour(false)">Inizia ad allenarti</button>`
-                        : `<button type="button" class="app-tour-btn-next" id="app-tour-next-btn" onclick="nextAppTourStep()">Avanti</button>`
+                        : (step.interactivePrompt
+                            ? `<span style="margin-left:auto; display:inline-flex;" onclick="nudgeTourSpotlight()"><button type="button" class="app-tour-btn-next is-locked" id="app-tour-next-btn" disabled aria-disabled="true">🔒 Tocca l’elemento</button></span>`
+                            : `<button type="button" class="app-tour-btn-next" id="app-tour-next-btn" onclick="nextAppTourStep()">Avanti</button>`)
                     }
                 </div>
             `;
@@ -22738,13 +22963,7 @@ function updateUI() {
                     </div>
                     <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:9px;">
                         <button type="button" class="btn-auth-secondary" onclick="testPushNotification(event, 0)" style="flex:1; min-width:125px; padding:8px 9px; font-size:0.75rem; font-weight:700; border-radius:10px;">
-                            🔔 Diagnostica Push
-                        </button>
-                        <button type="button" class="btn-auth-secondary" onclick="testPushNotification(event, 8)" style="flex:1; min-width:135px; padding:8px 9px; font-size:0.75rem; font-weight:700; border-radius:10px; border-color:rgba(16,185,129,0.45); color:#10b981;">
-                            ⏱️ Test App Chiusa (8s)
-                        </button>
-                        <button type="button" class="btn-auth-secondary" onclick="cleanDuplicatePushDevices(event)" style="flex:1 1 100%; padding:8px 10px; font-size:0.75rem; font-weight:700; border-radius:10px; border-color:rgba(245,158,11,0.42); color:#fbbf24;">
-                            🧹 Rimuovi Dispositivi Duplicati (Fix Notifiche 2×)
+                            🔔 Testa Notifiche
                         </button>
                     </div>
                     <div class="notif-prefs-card" id="notif-section-prefs-card">
@@ -22998,48 +23217,6 @@ function updateUI() {
             updateBmiPreview();
         }
         window.selectProfileGender = selectProfileGender;
-
-        async function cleanDuplicatePushDevices(evt) {
-            const btn = evt && (evt.currentTarget || evt.target);
-            const diagEl = document.getElementById('push-diagnostic-info');
-            if (!currentUser || !currentUser.uid) {
-                showAppToast("Accedi prima al tuo account.", "warning");
-                return;
-            }
-            if (btn) {
-                btn.disabled = true;
-                btn.innerText = "Pulizia dispositivi in corso... ⏳";
-            }
-            try {
-                const subRes = await subscribeUserToPush();
-                if (!subRes.success || !subRes.subId) {
-                    if (diagEl) {
-                        diagEl.style.color = '#f59e0b';
-                        diagEl.innerHTML = '⚠️ Attiva prima il toggle Notifiche Telefono per ottenere l\'ID di questo dispositivo.';
-                    }
-                    return;
-                }
-                const res = await dedupMyOneSignalSubscriptions(currentUser.uid, subRes.subId, true);
-                if (res && res.ok) {
-                    const msg = res.deleted_count > 0
-                        ? `✅ Rimossi <strong>${res.deleted_count}</strong> dispositivi fantasma duplicati su OneSignal! Ora questo dispositivo riceverà ogni notifica <strong>1 sola volta</strong> (dispositivi attivi rimasti: ${res.remaining_count}).`
-                        : `✅ Tutto già pulito su OneSignal! Questo dispositivo risulta collegato 1 sola volta (totale dispositivi account: ${res.remaining_count || res.total_before || 1}).`;
-                    if (diagEl) { diagEl.style.color = '#10b981'; diagEl.innerHTML = msg; }
-                    showAppToast(res.deleted_count > 0 ? `Rimossi ${res.deleted_count} duplicati push!` : 'Nessun duplicato trovato su OneSignal!', 'success');
-                } else {
-                    if (diagEl) {
-                        diagEl.style.color = '#ef4444';
-                        diagEl.innerHTML = `⚠️ Aggiorna prima il Worker Cloudflare <code>curly-thunder-bdf1</code> con il nuovo <code>cloudinary-worker.js</code> (v2.2) per abilitare la pulizia automatica duplicati!`;
-                    }
-                }
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerText = "🧹 Rimuovi Dispositivi Duplicati (Fix Notifiche 2×)";
-                }
-            }
-        }
-        window.cleanDuplicatePushDevices = cleanDuplicatePushDevices;
 
         function saveProfileSettings() {
             const errEl = document.getElementById('profile-settings-error');
@@ -33305,8 +33482,9 @@ function getCalisthenicsExpertResponse(query) {
                     }
                     recomputeGeneralUnread();
 
-                    // TRIGGER 2: Messaggio in chat pubblica generale (seed persistente + finestra silenziosa avvio/rientro)
+                    // TRIGGER 2: Messaggio in chat pubblica generale (seed persistente + zero blocco fromCache)
                     if (isInitialGeneralSnapshot) {
+                        isInitialGeneralSnapshot = false;
                         let changed = false;
                         snapshot.forEach(doc => {
                             seenGeneralMsgIds.add(doc.id);
@@ -33316,12 +33494,8 @@ function getCalisthenicsExpertResponse(query) {
                             }
                         });
                         if (changed) saveSeenNotificationState();
-                        if (!snapshot.metadata || !snapshot.metadata.fromCache) {
-                            isInitialGeneralSnapshot = false;
-                        }
                         return;
                     }
-                    const allowLiveGenNotif = canFireLiveInAppNotification(snapshot);
                     let genStateChanged = false;
                     snapshot.docChanges().forEach(change => {
                         if (change.type === 'removed') {
@@ -33338,6 +33512,8 @@ function getCalisthenicsExpertResponse(query) {
                             }
                             if (alreadySeen) return;
                             const data = change.doc.data() || {};
+                            const msgTsMs = extractDocTimestampMs(data.createdAt);
+                            const allowLiveGenNotif = canFireLiveInAppNotification(snapshot, msgTsMs);
                             const isViewingGeneral = (typeof currentMainTab === 'undefined' || currentMainTab === 'chat') && chatPanelOpen && activeChatView === 'general';
                             const notifKey = 'gen_' + docId;
                             if (allowLiveGenNotif && data.uid && data.uid !== currentUser.uid && !isViewingGeneral && !notifiedMessageIds.has(notifKey)) {
@@ -33383,8 +33559,9 @@ function getCalisthenicsExpertResponse(query) {
                         return 0;
                     };
 
-                    // TRIGGER 1: Messaggio in chat privata o gruppo (persistente + finestra silenziosa su avvio/rientro!)
+                    // TRIGGER 1: Messaggio in chat privata o gruppo (seed persistente + zero blocco fromCache!)
                     if (isInitialPrivateSnapshot) {
+                        isInitialPrivateSnapshot = false;
                         let changed = false;
                         snapshot.forEach(doc => {
                             const c = doc.data() || {};
@@ -33404,12 +33581,8 @@ function getCalisthenicsExpertResponse(query) {
                             }
                         });
                         if (changed) saveSeenNotificationState();
-                        if (!snapshot.metadata || !snapshot.metadata.fromCache) {
-                            isInitialPrivateSnapshot = false;
-                        }
                         return;
                     }
-                    const allowLivePrivNotif = canFireLiveInAppNotification(snapshot);
                     let convStateChanged = false;
                     snapshot.docChanges().forEach(change => {
                         if (change.type === 'modified' || change.type === 'added') {
@@ -33443,6 +33616,7 @@ function getCalisthenicsExpertResponse(query) {
                                 }
                             }
 
+                            const allowLivePrivNotif = canFireLiveInAppNotification(snapshot, msgTs);
                             if (allowLivePrivNotif && isActuallyNewMsg && msgSender && msgSender !== currentUser.uid) {
                                 const isViewingThisThread = (typeof currentMainTab === 'undefined' || currentMainTab === 'chat') && chatPanelOpen && activeChatView === 'private-thread' && activeConversationId === convId;
                                 const notifKey = `conv_msg_${convId}_${msgTs || nextTs}_${msgText.slice(0, 24)}`;
@@ -33542,9 +33716,7 @@ function getCalisthenicsExpertResponse(query) {
                     });
 
                     const wasInitial = isInitialEventsSnapshot;
-                    if (!snapshot.metadata || !snapshot.metadata.fromCache) {
-                        isInitialEventsSnapshot = false;
-                    }
+                    isInitialEventsSnapshot = false;
                     const allowLiveEvNotif = !wasInitial && canFireLiveInAppNotification(snapshot);
                     let evStateChanged = false;
 
@@ -36594,10 +36766,7 @@ function getCalisthenicsExpertResponse(query) {
                     }
 
                     const wasInitial = isInitialChatInvitesSnapshot;
-                    if (!snapshot.metadata || !snapshot.metadata.fromCache) {
-                        isInitialChatInvitesSnapshot = false;
-                    }
-                    const allowLiveChatInv = !wasInitial && canFireLiveInAppNotification(snapshot);
+                    isInitialChatInvitesSnapshot = false;
                     let chatInvChanged = false;
 
                     // TRIGGER 3a: Nuovo invito a chattare in privato o in un gruppo
@@ -36605,6 +36774,8 @@ function getCalisthenicsExpertResponse(query) {
                         if (change.type === 'added') {
                             const inv = change.doc.data();
                             const invId = change.doc.id;
+                            const invTsMs = extractDocTimestampMs(inv && inv.createdAt);
+                            const allowLiveChatInv = !wasInitial && canFireLiveInAppNotification(snapshot, invTsMs);
                             const notifKey = 'chat_inv_' + invId;
                             const alreadySeen = notifiedInvites.has(notifKey) || _seenNotifState.invIds.includes(notifKey);
                             notifiedInvites.add(notifKey);
@@ -36893,30 +37064,71 @@ function getCalisthenicsExpertResponse(query) {
             updateChallengesBadgeDot();
         }
 
+        function hasUnclaimedKingPrevReward() {
+            if (!currentUser || typeof prevKingWeekDoc === 'undefined' || !prevKingWeekDoc) return false;
+            const prevRanked = (typeof getSortedKingEntries === 'function') ? getSortedKingEntries(prevKingWeekDoc) : [];
+            const prevIdx = prevRanked.findIndex(r => r.uid === currentUser.uid);
+            const prevClaimed = Array.isArray(prevKingWeekDoc.claimedUids) && prevKingWeekDoc.claimedUids.includes(currentUser.uid);
+            return prevIdx >= 0 && prevIdx < 3 && !prevClaimed;
+        }
+
+        function isChallengeClaimableForMe(c) {
+            if (!c || !currentUser) return false;
+            const uid = currentUser.uid;
+            const claimedArr = Array.isArray(c.claimedUids) ? c.claimedUids : [];
+            const m = getNormalizedChallengeMode(c);
+            if (m === 'solo') return (c.completedCount >= 5) && !c.bonusClaimed;
+            if (m === 'raid') return (c.status === 'completed' || (Number(c.remainingHp) || 0) <= 0) && !claimedArr.includes(uid);
+            if (m === 'ladder') return c.status === 'completed' && !claimedArr.includes(uid) && (c.winnerUid === uid || (Array.isArray(c.winnerUids) && c.winnerUids.includes(uid)));
+            if (m === 'duel') {
+                const isTie = c.winnerUid === 'tie';
+                if (isTie) return !(claimedArr.includes(uid) || (c.claimedBy && c.claimedBy[uid]));
+                return c.winnerUid === uid && !c.bonusClaimed && !claimedArr.includes(uid);
+            }
+            return c.winnerUid === uid && !c.bonusClaimed;
+        }
+
         function updateChallengesBadgeDot() {
             const dot = document.getElementById('challenges-badge-dot');
-            if (!dot) return;
+            const navBadge = document.getElementById('bottom-nav-arena-badge');
             if (!currentUser) {
-                dot.style.display = 'none';
+                if (dot) dot.style.display = 'none';
+                if (navBadge) navBadge.style.display = 'none';
+                if (typeof updateArenaHubLiveBadges === 'function') updateArenaHubLiveBadges();
                 return;
             }
-            const hasPendingInvites = pendingChallengeInvites.length > 0;
-            const hasUnclaimedBonus = activeChallengesList.some(c => c.winnerUid === currentUser.uid && !c.bonusClaimed);
-            const hasNewChallenges = activeChallengesList.some(c => {
-                const ts = (c.createdAt && c.createdAt.toMillis) ? c.createdAt.toMillis() : 0;
-                return ts > lastSeenChallengesAtMillis;
+            const pendingCount = (pendingChallengeInvites || []).length;
+            const claimableCount = (activeChallengesList || []).filter(c => isChallengeClaimableForMe(c)).length + (hasUnclaimedKingPrevReward() ? 1 : 0);
+            const hasNewChallenges = (activeChallengesList || []).some(c => {
+                const ts = (c && c.createdAt && c.createdAt.toMillis) ? c.createdAt.toMillis() : (Number(c && c.createdAtMs) || 0);
+                return ts > lastSeenChallengesAtMillis && c.creatorUid !== currentUser.uid;
             });
+            const totalUrgent = pendingCount + claimableCount;
 
-            if (hasPendingInvites || hasUnclaimedBonus || hasNewChallenges) {
-                dot.style.display = 'block';
-            } else {
-                dot.style.display = 'none';
+            if (dot) {
+                dot.style.display = 'none'; // sostituito dai pallini rossi dedicati #arena-dot-MODE su ciascuna card
+            }
+            if (navBadge) {
+                if (totalUrgent > 0) {
+                    navBadge.textContent = totalUrgent > 99 ? '99+' : String(totalUrgent);
+                    navBadge.style.display = 'inline-flex';
+                } else if (hasNewChallenges) {
+                    navBadge.textContent = '•';
+                    navBadge.style.display = 'inline-flex';
+                } else {
+                    navBadge.style.display = 'none';
+                }
+            }
+            if (typeof updateArenaHubLiveBadges === 'function') {
+                updateArenaHubLiveBadges();
             }
         }
 
         let isInitialChallengeInvitesSnapshot = true;
         let isInitialChallengesSnapshot = true;
         let lastChallengeDuelStateCache = {};
+        let lastChallengeRaidStateCache = {};
+        let lastChallengeLadderStateCache = {};
 
         function startChallengesBadgeListener() {
             stopChallengesBadgeListener();
@@ -36925,6 +37137,8 @@ function getCalisthenicsExpertResponse(query) {
             isInitialChallengeInvitesSnapshot = true;
             isInitialChallengesSnapshot = true;
             lastChallengeDuelStateCache = {};
+            lastChallengeRaidStateCache = {};
+            lastChallengeLadderStateCache = {};
 
             challengeInvitesBadgeUnsubscribe = db.collection("challengeInvitations")
                 .where("toUid", "==", currentUser.uid)
@@ -36940,13 +37154,10 @@ function getCalisthenicsExpertResponse(query) {
                     }
 
                     const wasInitial = isInitialChallengeInvitesSnapshot;
-                    if (!snapshot.metadata || !snapshot.metadata.fromCache) {
-                        isInitialChallengeInvitesSnapshot = false;
-                    }
-                    const allowLiveChalInv = !wasInitial && canFireLiveInAppNotification(snapshot);
+                    isInitialChallengeInvitesSnapshot = false;
                     let chalInvChanged = false;
 
-                    // TRIGGER 3b: Nuovo invito a fare una sfida, duello, scala infinita o raid di squadra
+                    // TRIGGER 3b: Nuovo invito a QUALSIASI sfida (Duello, Corsa agli XP, Scala Infinita, Raid di Squadra)
                     snapshot.docChanges().forEach(change => {
                         if (change.type === 'added') {
                             const inv = change.doc.data();
@@ -36958,6 +37169,8 @@ function getCalisthenicsExpertResponse(query) {
                                 _seenNotifState.invIds.push(notifKey);
                                 chalInvChanged = true;
                             }
+                            const invTsMs = extractDocTimestampMs(inv && inv.createdAt);
+                            const allowLiveChalInv = !wasInitial && canFireLiveInAppNotification(snapshot, invTsMs);
                             if (!allowLiveChalInv || alreadySeen) return;
                             if (inv.toUid === currentUser.uid) {
                                 const fromName = inv.fromNickname || 'Un atleta';
@@ -37006,12 +37219,10 @@ function getCalisthenicsExpertResponse(query) {
                     }
 
                     const wasInitial = isInitialChallengesSnapshot;
-                    if (!snapshot.metadata || !snapshot.metadata.fromCache) {
-                        isInitialChallengesSnapshot = false;
-                    }
+                    isInitialChallengesSnapshot = false;
                     const allowLiveChalUpdate = !wasInitial && canFireLiveInAppNotification(snapshot);
 
-                    // TRIGGER 4 & DUELLI LIVE: Superamento in sfida, turno Duello e fine Duello
+                    // TRIGGER 4 & LIVE ARENA: Superamento, Duelli, Scala Infinita & Raid di Squadra
                     snapshot.docChanges().forEach(change => {
                         const ch = change.doc.data();
                         const chId = change.doc.id;
@@ -37080,6 +37291,76 @@ function getCalisthenicsExpertResponse(query) {
                             lastChallengeDuelStateCache[chId] = {
                                 status: ch.status || 'active',
                                 oppRounds: currOppRounds
+                            };
+                        }
+
+                        // Notifica live per colpi e vittoria Raid di Squadra
+                        if (ch.mode === 'raid') {
+                            const prevRaid = lastChallengeRaidStateCache[chId];
+                            const curHp = Math.max(0, Number(ch.remainingHp ?? ch.totalHp ?? 0));
+                            const curPlayersCount = Array.isArray(ch.participants) ? ch.participants.length : 1;
+                            const lastLog = Array.isArray(ch.attackLog) && ch.attackLog.length > 0 ? ch.attackLog[0] : null;
+                            if (allowLiveChalUpdate && prevRaid && change.type === 'modified') {
+                                if (ch.status === 'completed' && prevRaid.status !== 'completed' && (!lastLog || lastLog.uid !== currentUser.uid)) {
+                                    showAppNotification(
+                                        `💥 Boss Sconfitto! ${ch.bossName || 'Raid'}`,
+                                        `La squadra ha abbattuto il Boss! Tocca per riscattare il bottino XP!`,
+                                        { type: 'challengeRaid', id: chId, challengeMode: 'raid', category: 'challenge', subtitle: 'Raid di Squadra', icon: '💥' }
+                                    );
+                                } else if (lastLog && lastLog.uid && lastLog.uid !== currentUser.uid && curHp < prevRaid.hp) {
+                                    showAppNotification(
+                                        `⚔️ Attacco Raid · ${lastLog.name || 'Compagno'}`,
+                                        `${lastLog.name || 'Un compagno'} ha inflitto -${lastLog.dmg} HP a "${ch.bossName || 'Boss'}" (${curHp} HP rimasti)!`,
+                                        { type: 'challengeRaid', id: chId, challengeMode: 'raid', category: 'challenge', subtitle: 'Raid di Squadra', icon: '🤝' }
+                                    );
+                                } else if (curPlayersCount > prevRaid.playersCount) {
+                                    const joinedUid = (ch.participants || []).find(u => !prevRaid.players.includes(u) && u !== currentUser.uid);
+                                    if (joinedUid) {
+                                        const jName = (ch.participantNames && ch.participantNames[joinedUid]) || 'Un atleta';
+                                        showAppNotification(
+                                            `🤝 ${jName} è entrato nel Raid!`,
+                                            `${jName} si è unito alla squadra contro "${ch.bossName || 'il Boss'}"!`,
+                                            { type: 'challengeRaid', id: chId, challengeMode: 'raid', category: 'challenge', subtitle: 'Raid di Squadra', icon: '🤝' }
+                                        );
+                                    }
+                                }
+                            }
+                            lastChallengeRaidStateCache[chId] = {
+                                status: ch.status || 'active',
+                                hp: curHp,
+                                playersCount: curPlayersCount,
+                                players: Array.isArray(ch.participants) ? [...ch.participants] : []
+                            };
+                        }
+
+                        // Notifica live per Scala Infinita (adesione, nuovo round sbloccato)
+                        if (ch.mode === 'ladder') {
+                            const prevLad = lastChallengeLadderStateCache[chId];
+                            const curRound = Math.max(1, Number(ch.currentRound) || 1);
+                            const curPlayers = Array.isArray(ch.participants) ? ch.participants : [];
+                            if (allowLiveChalUpdate && prevLad && change.type === 'modified') {
+                                if (curRound > prevLad.round) {
+                                    const nextThr = (typeof getLadderThreshold === 'function') ? getLadderThreshold(ch, curRound) : '';
+                                    showAppNotification(
+                                        `🔥 Round ${curRound} Sbloccato!`,
+                                        `Scala Infinita "${ch.title || ch.exercise}": nuova soglia ${nextThr} ${ch.unit || 'reps'}!`,
+                                        { type: 'challengeLadder', id: chId, challengeMode: 'ladder', category: 'challenge', subtitle: 'Scala Infinita', icon: '🔥' }
+                                    );
+                                } else if (curPlayers.length > prevLad.players.length) {
+                                    const joinedUid = curPlayers.find(u => !prevLad.players.includes(u) && u !== currentUser.uid);
+                                    if (joinedUid) {
+                                        const jName = (ch.participantNames && ch.participantNames[joinedUid]) || 'Un atleta';
+                                        showAppNotification(
+                                            `🔥 ${jName} è nella Scala!`,
+                                            `${jName} ha accettato la sfida "${ch.title || ch.exercise}"!`,
+                                            { type: 'challengeLadder', id: chId, challengeMode: 'ladder', category: 'challenge', subtitle: 'Scala Infinita', icon: '🔥' }
+                                        );
+                                    }
+                                }
+                            }
+                            lastChallengeLadderStateCache[chId] = {
+                                round: curRound,
+                                players: [...curPlayers]
                             };
                         }
                     });
@@ -37304,6 +37585,7 @@ function getCalisthenicsExpertResponse(query) {
                 activeChallengesList.unshift(challengeObj);
             }
         }
+        window.upsertChallengeLocal = upsertActiveChallenge;
 
         let currentArenaChallengeFilter = 'all';
 
@@ -37317,24 +37599,43 @@ function getCalisthenicsExpertResponse(query) {
             const modes = ['duel', 'solo', 'standard', 'king', 'ladder', 'raid'];
             modes.forEach(m => {
                 const badgeEl = document.getElementById('arena-hub-badge-' + m);
-                if (!badgeEl) return;
+                const dotEl = document.getElementById('arena-dot-' + m);
                 if (m === 'king') {
                     const kDoc = (typeof currentKingWeekDoc !== 'undefined') ? currentKingWeekDoc : null;
-                    if (kDoc && kDoc.kingName && kDoc.kingScore > 0) {
-                        badgeEl.textContent = `👑 ${kDoc.kingScore}`;
-                        badgeEl.classList.remove('is-invite');
-                        badgeEl.style.display = 'inline-flex';
-                    } else {
-                        badgeEl.textContent = 'LIVE';
-                        badgeEl.classList.remove('is-invite');
-                        badgeEl.style.display = 'inline-flex';
+                    const hasKingClaim = (typeof hasUnclaimedKingPrevReward === 'function') ? hasUnclaimedKingPrevReward() : false;
+                    if (dotEl) dotEl.style.display = hasKingClaim ? 'inline-block' : 'none';
+                    if (badgeEl) {
+                        if (hasKingClaim) {
+                            badgeEl.textContent = '🎁 Premio!';
+                            badgeEl.classList.add('is-invite');
+                            badgeEl.style.display = 'inline-flex';
+                        } else if (kDoc && kDoc.kingName && kDoc.kingScore > 0) {
+                            badgeEl.textContent = `👑 ${kDoc.kingScore}`;
+                            badgeEl.classList.remove('is-invite');
+                            badgeEl.style.display = 'inline-flex';
+                        } else {
+                            badgeEl.textContent = 'LIVE';
+                            badgeEl.classList.remove('is-invite');
+                            badgeEl.style.display = 'inline-flex';
+                        }
                     }
                     return;
                 }
                 const invCount = (pendingChallengeInvites || []).filter(inv => getNormalizedChallengeMode(inv) === m).length;
-                const actCount = (activeChallengesList || []).filter(c => c && c.status === 'active' && getNormalizedChallengeMode(c) === m).length;
+                const modeChallenges = (activeChallengesList || []).filter(c => c && getNormalizedChallengeMode(c) === m);
+                const claimCount = modeChallenges.filter(c => typeof isChallengeClaimableForMe === 'function' && isChallengeClaimableForMe(c)).length;
+                const actCount = modeChallenges.filter(c => c.status === 'active' || c.status === 'waiting').length;
+
+                if (dotEl) {
+                    dotEl.style.display = (invCount > 0 || claimCount > 0) ? 'inline-block' : 'none';
+                }
+                if (!badgeEl) return;
                 if (invCount > 0) {
                     badgeEl.textContent = invCount === 1 ? '1 invito' : `${invCount} inviti`;
+                    badgeEl.classList.add('is-invite');
+                    badgeEl.style.display = 'inline-flex';
+                } else if (claimCount > 0) {
+                    badgeEl.textContent = claimCount === 1 ? '🎁 Premio!' : `🎁 ${claimCount} premi`;
                     badgeEl.classList.add('is-invite');
                     badgeEl.style.display = 'inline-flex';
                 } else if (actCount > 0) {
@@ -39435,6 +39736,12 @@ function getCalisthenicsExpertResponse(query) {
                         [`participantNames.${currentUser.uid}`]: myName
                     });
                     await db.collection("challengeInvitations").doc(invId).delete();
+                    upsertActiveChallenge(Object.assign({ id: inv.challengeId }, cData, {
+                        status: 'active',
+                        participants: Array.from(new Set([...(cData.participants || []), currentUser.uid])),
+                        survivorUids: Array.from(new Set([...(cData.survivorUids || []), currentUser.uid])),
+                        participantNames: Object.assign({}, cData.participantNames || {}, { [currentUser.uid]: myName })
+                    }));
                     dispatchBackgroundPush({
                         targetUids: [cData.creatorUid],
                         title: "🔥 Nuova Adesione Scala Infinita!",
@@ -39464,6 +39771,11 @@ function getCalisthenicsExpertResponse(query) {
                     }
                     await challengeRef.update(raidUpdate);
                     await db.collection("challengeInvitations").doc(invId).delete();
+                    upsertActiveChallenge(Object.assign({ id: inv.challengeId }, cData, {
+                        participants: Array.from(new Set([...(cData.participants || []), currentUser.uid])),
+                        participantNames: Object.assign({}, cData.participantNames || {}, { [currentUser.uid]: myName }),
+                        contributions: Object.assign({}, curContribs, curContribs[currentUser.uid] === undefined ? { [currentUser.uid]: 0 } : {})
+                    }));
                     dispatchBackgroundPush({
                         targetUids: [cData.creatorUid],
                         title: "🤝 Compagno Unitosi al Raid!",
@@ -39748,6 +40060,7 @@ function getCalisthenicsExpertResponse(query) {
             db.collection("challenges").doc(prevInfo.docId).get().then(snap => {
                 if (snap && snap.exists) {
                     prevKingWeekDoc = Object.assign({ id: snap.id, weekKey: prevInfo.weekKey }, snap.data());
+                    if (typeof updateChallengesBadgeDot === 'function') updateChallengesBadgeDot();
                     if (currentArenaChallengeFilter === 'king') renderChallengesList();
                 } else {
                     prevKingWeekDoc = null;
@@ -39776,10 +40089,8 @@ function getCalisthenicsExpertResponse(query) {
 
                 const newKingUid = currentKingWeekDoc.kingUid || null;
                 const wasInit = isInitialKingSnapshot;
-                if (!snap.metadata || !snap.metadata.fromCache) {
-                    isInitialKingSnapshot = false;
-                }
-                const allowLive = !wasInit && (typeof canFireLiveInAppNotification === 'function' ? canFireLiveInAppNotification(snap) : true);
+                isInitialKingSnapshot = false;
+                const allowLive = !wasInit && (typeof canFireLiveInAppNotification === 'function' ? canFireLiveInAppNotification(snap, Number(currentKingWeekDoc.crownedAt) || 0) : true);
 
                 if (allowLive && prevUid === currentUser.uid && newKingUid && newKingUid !== currentUser.uid) {
                     showAppNotification(
@@ -40061,6 +40372,7 @@ function getCalisthenicsExpertResponse(query) {
                 if (prevKingWeekDoc && prevKingWeekDoc.id === prevWeekDocId) {
                     prevKingWeekDoc.claimedUids = [...claimed, currentUser.uid];
                 }
+                if (typeof updateChallengesBadgeDot === 'function') updateChallengesBadgeDot();
                 renderChallengesList();
                 openCustomModal(
                     idx === 0 ? "👑 Corona d'Oro Riscossa!" : "🏆 Premio Podio Riscosso!",
@@ -40211,13 +40523,13 @@ function getCalisthenicsExpertResponse(query) {
                         ${exOptions}
                     </select>
                 </div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div class="auth-form-group">
-                        <label id="ladder-start-label">Soglia Round 1 (reps)</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end; margin-bottom:12px;">
+                    <div class="auth-form-group" style="display:flex; flex-direction:column; justify-content:flex-end; margin-bottom:0;">
+                        <label id="ladder-start-label" style="line-height:1.25; margin-bottom:6px;">Soglia Round 1 (reps)</label>
                         <input type="number" id="ladder-start-input" min="1" max="200" value="${LADDER_EXERCISES[0].defaultStart}">
                     </div>
-                    <div class="auth-form-group">
-                        <label id="ladder-step-label">Aumento/Round (+reps)</label>
+                    <div class="auth-form-group" style="display:flex; flex-direction:column; justify-content:flex-end; margin-bottom:0;">
+                        <label id="ladder-step-label" style="line-height:1.25; margin-bottom:6px;">Aumento/Round (+reps)</label>
                         <input type="number" id="ladder-step-input" min="1" max="50" value="${LADDER_EXERCISES[0].defaultStep}">
                     </div>
                 </div>
@@ -40287,7 +40599,10 @@ function getCalisthenicsExpertResponse(query) {
         window.openCreateLadderModal = openCreateLadderModal;
 
         async function confirmCreateLadder() {
-            if (!currentUser) return;
+            if (!currentUser || isCreatingChallengeInFlight) return;
+            isCreatingChallengeInFlight = true;
+            const confirmBtn = document.getElementById('modal-btn-confirm');
+            if (confirmBtn) confirmBtn.disabled = true;
             const errEl = document.getElementById('ladder-create-error');
             const idx = parseInt(document.getElementById('ladder-ex-select')?.value || '0', 10) || 0;
             const ex = LADDER_EXERCISES[idx] || LADDER_EXERCISES[0];
@@ -40326,7 +40641,7 @@ function getCalisthenicsExpertResponse(query) {
                 };
 
                 const docRef = await db.collection("challenges").add(docData);
-                upsertChallengeLocal(Object.assign({ id: docRef.id }, docData));
+                upsertActiveChallenge(Object.assign({ id: docRef.id }, docData));
 
                 if (isMultiplayer) {
                     const batch = db.batch();
@@ -40357,6 +40672,7 @@ function getCalisthenicsExpertResponse(query) {
                     });
                 }
 
+                updateChallengesBadgeDot();
                 closeCustomModal();
                 switchArenaChallengeType('ladder');
                 showAppToast(isMultiplayer ? `🔥 Scala Infinita creata! ${invitedUids.length} inviti inviati!` : "🔥 Scala Infinita Solo avviata! Supera il Round 1!", "success");
@@ -40366,6 +40682,9 @@ function getCalisthenicsExpertResponse(query) {
                     errEl.textContent = "Errore creazione: " + translateFirebaseError(err);
                     errEl.style.display = 'block';
                 }
+            } finally {
+                isCreatingChallengeInFlight = false;
+                if (confirmBtn) confirmBtn.disabled = false;
             }
         }
 
@@ -40439,7 +40758,7 @@ function getCalisthenicsExpertResponse(query) {
                     `;
                 } else {
                     actionHtml = `
-                        <div style="margin-top:10px; padding:7px 10px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--subtext); font-size:0.79rem; text-align:center;">
+                        <div style="margin-top:10px; padding:7px 10px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--line-color); color:var(--subtext); font-size:0.79rem; text-align:center;">
                             🏁 Scala conclusa · Vincitore: <strong style="color:var(--text);">${escapeHtml(c.winnerName || 'Sopravvissuto')}</strong>
                         </div>
                     `;
@@ -40773,15 +41092,15 @@ function getCalisthenicsExpertResponse(query) {
                         <label>Nome Boss</label>
                         <input type="text" id="raid-custom-name" placeholder="es. Re della Sbarra Oscuro" maxlength="40">
                     </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                        <div class="auth-form-group" style="margin-bottom:0;">
-                            <label>Esercizio</label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:end;">
+                        <div class="auth-form-group" style="display:flex; flex-direction:column; justify-content:flex-end; margin-bottom:0;">
+                            <label style="line-height:1.25; margin-bottom:6px;">Esercizio</label>
                             <select id="raid-custom-ex">
                                 ${LADDER_EXERCISES.map(ex => `<option value="${escapeHtml(ex.name)}|${ex.unit}">${escapeHtml(ex.name)} (${ex.unit})</option>`).join('')}
                             </select>
                         </div>
-                        <div class="auth-form-group" style="margin-bottom:0;">
-                            <label>HP Boss (100–2000)</label>
+                        <div class="auth-form-group" style="display:flex; flex-direction:column; justify-content:flex-end; margin-bottom:0;">
+                            <label style="line-height:1.25; margin-bottom:6px;">HP Boss (100–2000)</label>
                             <input type="number" id="raid-custom-hp" min="100" max="2000" step="50" value="300">
                         </div>
                     </div>
@@ -40833,7 +41152,7 @@ function getCalisthenicsExpertResponse(query) {
         window.openCreateRaidModal = openCreateRaidModal;
 
         async function confirmCreateRaid() {
-            if (!currentUser) return;
+            if (!currentUser || isCreatingChallengeInFlight) return;
             const errEl = document.getElementById('raid-create-error');
             const invitedUids = Object.keys(raidSelectedUsers || {});
             if (invitedUids.length < 1) {
@@ -40843,6 +41162,9 @@ function getCalisthenicsExpertResponse(query) {
                 }
                 return;
             }
+            isCreatingChallengeInFlight = true;
+            const confirmBtn = document.getElementById('modal-btn-confirm');
+            if (confirmBtn) confirmBtn.disabled = true;
 
             let bossName, bossIcon, exercise, unit, totalHp, rewardXp;
             if (raidSelectedPresetId === 'custom') {
@@ -40894,7 +41216,7 @@ function getCalisthenicsExpertResponse(query) {
                 };
 
                 const docRef = await db.collection("challenges").add(docData);
-                upsertChallengeLocal(Object.assign({ id: docRef.id }, docData));
+                upsertActiveChallenge(Object.assign({ id: docRef.id }, docData));
 
                 const batch = db.batch();
                 invitedUids.forEach(toUid => {
@@ -40923,6 +41245,7 @@ function getCalisthenicsExpertResponse(query) {
                     data: { type: 'challengeRaid', challengeMode: 'raid', id: docRef.id }
                 });
 
+                updateChallengesBadgeDot();
                 closeCustomModal();
                 switchArenaChallengeType('raid');
                 showAppToast(`🤝 Raid "${bossName}" lanciato! ${invitedUids.length} compagni chiamati alle armi!`, "success");
@@ -40932,6 +41255,9 @@ function getCalisthenicsExpertResponse(query) {
                     errEl.textContent = "Errore creazione Raid: " + translateFirebaseError(err);
                     errEl.style.display = 'block';
                 }
+            } finally {
+                isCreatingChallengeInFlight = false;
+                if (confirmBtn) confirmBtn.disabled = false;
             }
         }
 
@@ -40998,7 +41324,7 @@ function getCalisthenicsExpertResponse(query) {
 
             const logs = Array.isArray(c.attackLog) ? c.attackLog.slice(0, 3) : [];
             const logHtml = logs.length > 0 ? `
-                <div style="margin-top:8px; padding:7px 9px; border-radius:9px; background:rgba(255,255,255,0.03); border:1px solid var(--border); font-size:0.72rem; color:var(--subtext);">
+                <div style="margin-top:8px; padding:7px 9px; border-radius:9px; background:rgba(255,255,255,0.03); border:1px solid var(--line-color); font-size:0.72rem; color:var(--subtext);">
                     <div style="font-weight:700; color:var(--text); margin-bottom:3px;">⚡ Ultimi Attacchi Certificati</div>
                     ${logs.map(l => `<div>⚔️ <strong>${escapeHtml(l.name || 'Atleta')}</strong> ha inflitto <strong style="color:#c084fc;">-${l.dmg} HP</strong></div>`).join('')}
                 </div>
@@ -43560,10 +43886,9 @@ function getCalisthenicsExpertResponse(query) {
             updateAppPresence(false);
           }
         } else {
-          // App ritornata in primo piano dall'esterno: finestra silenziosa 4.5s così i messaggi/inviti
-          // già arrivati come Push fuori dall'app NON vengono ripetuti come banner in-app al rientro!
+          // App ritornata in primo piano dall'esterno: breve finestra 1.5s per evitare replay di vecchie notifiche già viste
           if (typeof markSilentNotifWindow === 'function') {
-            markSilentNotifWindow(4500);
+            markSilentNotifWindow(1500);
           }
           if (typeof updateAppPresence === 'function') {
             updateAppPresence(true);
