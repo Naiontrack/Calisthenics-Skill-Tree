@@ -7851,9 +7851,17 @@
         .app-tour-layer.active {
             display: block;
         }
-        /* Lascia il drawer ben visibile (~75% schermo) sotto la scheda guida in alto senza sovrapposizioni né tagli a metà */
+        /* Lascia il drawer e la scheda Palestra ben visibili sotto la scheda guida in alto senza sovrapposizioni né tagli a metà */
         body.app-tour-active .skill-detail-drawer {
             max-height: calc(100dvh - 196px) !important;
+        }
+        body.app-tour-active #custom-modal.active {
+            align-items: flex-end !important;
+            padding-top: 204px !important;
+            padding-bottom: max(14px, env(safe-area-inset-bottom, 14px)) !important;
+        }
+        body.app-tour-active #custom-modal.active .modal-box {
+            max-height: calc(100dvh - 224px) !important;
         }
         .app-tour-backdrop-fallback {
             position: fixed;
@@ -21678,6 +21686,7 @@ let currentUser = null;
                 <button type="button" class="btn-cancel" onclick="document.getElementById('custom-modal').classList.remove('active')" style="flex:1;">Chiudi</button>
             `;
             modal.classList.add('active');
+            if (typeof notifyAppTourGymOpened === 'function') notifyAppTourGymOpened();
         }
         window.openGymExerciseDetailDrawer = openGymExerciseDetailDrawer;
 
@@ -25827,7 +25836,7 @@ function updateUI() {
         // =========================================================================
         // GUIDA INTERATTIVA CLICK-LOCKED MENU-PER-MENU (ZERO SFOCATURA!)
         // =========================================================================
-        // GUIDA INTERATTIVA OBSIDIAN PERFORMANCE (10 STEP, ZERO TAGLI, TAP 100% AFFIDABILI)
+        // GUIDA INTERATTIVA OBSIDIAN PERFORMANCE (16 STEP COMPLETI CALISTHENICS + PALESTRA, ZERO TAGLI, TAP 100% AFFIDABILI)
         // =========================================================================
         let activeAppTourIndex = -1;
         let activeTourTargetEl = null;
@@ -25837,18 +25846,21 @@ function updateUI() {
         let tourNudgeTimer = null;
         let lastTourAdvanceTs = 0;
         const TOUR_DEMO_SKILL_ID = 'pushups_knee';
+        const TOUR_DEMO_GYM_ID = 'gym_barbell_bench_press';
 
         const APP_TOUR_SVG_ICONS = {
             tree: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="19" r="2.2"/><path d="M12 7.2v9.6M7.8 11.2l4.2-2.2 4.2 2.2"/></svg>',
             target: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
             shield: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
+            gym: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
             workouts: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
             bolt: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
             swords: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6"/></svg>',
             trophy: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z"/></svg>',
             chat: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
             user: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
-            bell: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
+            bell: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+            lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
         };
 
         function getAppTourStorageKey() {
@@ -25877,10 +25889,26 @@ function updateUI() {
 
         function closeAllTourModals() {
             try {
+                if (typeof isTreeFullscreen !== 'undefined' && isTreeFullscreen && typeof toggleSkillTreeFullscreen === 'function') {
+                    toggleSkillTreeFullscreen();
+                }
+            } catch (e) {}
+            try {
+                if (typeof isGymTreeFullscreen !== 'undefined' && isGymTreeFullscreen && typeof toggleGymTreeFullscreen === 'function') {
+                    toggleGymTreeFullscreen();
+                }
+            } catch (e) {}
+            try {
                 if (typeof closeSkillDetailDrawer === 'function') closeSkillDetailDrawer();
             } catch (e) {}
             try {
                 if (typeof closeTreeRankSheet === 'function') closeTreeRankSheet();
+            } catch (e) {}
+            try {
+                if (typeof closePhotoSaveChoiceSheet === 'function') closePhotoSaveChoiceSheet();
+            } catch (e) {}
+            try {
+                if (typeof closeChatMediaLightbox === 'function') closeChatMediaLightbox();
             } catch (e) {}
             try {
                 const svm = document.getElementById('skill-verify-modal');
@@ -25907,6 +25935,7 @@ function updateUI() {
         function centerTreeOnSkill(skillId) {
             try {
                 blurAnyActiveInputForTour();
+                if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('calisthenics');
                 if (typeof toggleSkillTreeView === 'function') toggleSkillTreeView('graph');
                 if (typeof clearTreeLegendFilters === 'function') clearTreeLegendFilters();
                 if (typeof clearSkillSearch === 'function') clearSkillSearch(false);
@@ -25917,8 +25946,8 @@ function updateUI() {
                     changeCategory('all');
                 }
                 const nodeEl = document.querySelector(`.tree-node[data-skill-id="${skillId}"]`) ||
-                               document.querySelector('.tree-node.available') ||
-                               document.querySelector('.tree-node.unlocked') ||
+                               document.querySelector('#skill-tree-nodes-layer .tree-node.available') ||
+                               document.querySelector('#skill-tree-nodes-layer .tree-node.unlocked') ||
                                document.querySelector('.tree-node');
                 const viewport = document.getElementById('skill-tree-viewport');
                 if (!nodeEl || !viewport) return nodeEl;
@@ -25939,6 +25968,46 @@ function updateUI() {
             }
         }
         window.centerTreeOnSkill = centerTreeOnSkill;
+
+        function centerGymTreeOnExercise(exId) {
+            try {
+                blurAnyActiveInputForTour();
+                if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('palestra');
+                if (typeof setGymViewMode === 'function') setGymViewMode('tree');
+                if (typeof clearGymTreeLegendFilters === 'function') clearGymTreeLegendFilters();
+                if (typeof clearGymTreeSearch === 'function') clearGymTreeSearch(false);
+                if (typeof toggleTreeSearchBar === 'function') toggleTreeSearchBar(false);
+                if (typeof setGymMuscleFilter === 'function') setGymMuscleFilter('all');
+                const hud = document.getElementById('gym-tree-legend-hud');
+                if (hud && hud.classList && !hud.classList.contains('legend-mobile-collapsed') && typeof toggleGymTreeLegendMobileCollapse === 'function') {
+                    toggleGymTreeLegendMobileCollapse();
+                }
+                if (typeof renderGymTreeView === 'function') renderGymTreeView();
+                const nodeEl = document.querySelector(`.tree-node[data-gym-node-id="${exId}"]`) ||
+                               document.querySelector('#gym-tree-nodes-layer .tree-node.available') ||
+                               document.querySelector('#gym-tree-nodes-layer .tree-node');
+                const viewport = document.getElementById('gym-tree-viewport');
+                if (!nodeEl || !viewport) return nodeEl;
+                const coords = (typeof window !== 'undefined' && window._lastGymTreeNodeCoords && window._lastGymTreeNodeCoords[exId]) || null;
+                const nx = coords ? coords.x : ((parseFloat(nodeEl.style.left) || 0) + 39);
+                const ny = coords ? coords.y : ((parseFloat(nodeEl.style.top) || 0) + 39);
+                const vw = viewport.clientWidth || window.innerWidth || 390;
+                const vh = viewport.clientHeight || 460;
+                const zoomVal = vw <= 640 ? 0.92 : 0.96;
+                if (typeof gymTreeTransform !== 'undefined' && gymTreeTransform) {
+                    gymTreeTransform.scale = zoomVal;
+                    gymTreeTransform.x = Math.round(vw / 2 - nx * zoomVal);
+                    // Posiziona il nodo nel terzo superiore ben libero dalla scheda guida in basso
+                    gymTreeTransform.y = Math.round(vh * 0.34 - ny * zoomVal);
+                }
+                if (typeof applyGymTreeTransform === 'function') applyGymTreeTransform();
+                blurAnyActiveInputForTour();
+                return nodeEl;
+            } catch (e) {
+                return null;
+            }
+        }
+        window.centerGymTreeOnExercise = centerGymTreeOnExercise;
 
         function nudgeTourSpotlight(evt) {
             if (evt) {
@@ -25962,14 +26031,15 @@ function updateUI() {
             {
                 id: 'tree_topbar',
                 icon: 'tree',
-                title: 'Albero Skill & Barra Rapida',
+                title: 'Albero Skill & Barra Unificata',
                 dock: 'bottom',
                 targetSelectors: ['#tree-compact-topbar'],
                 interactivePrompt: false,
-                body: 'La tua base operativa: tutto a portata di pollice.<ul class="app-tour-bullets"><li><strong>Grado & XP</strong> in alto a sinistra (da Bronzo a Godlike).</li><li><strong>Ricerca, Categorie e Filtri</strong> per trovare subito ogni skill o passare a vista <strong>Schede</strong>.</li></ul>',
+                body: 'La barra in alto controlla sia <strong>Calisthenics</strong> sia <strong>Palestra</strong>:<ul class="app-tour-bullets"><li><strong>Grado & XP</strong> a sinistra (da Bronzo a Godlike) e vista <strong>Albero / Schede</strong> sincronizzata tra le due sezioni.</li><li><strong>Categorie, Ricerca e Filtri</strong> funzionano sia in vista normale sia a <strong>schermo intero</strong> (con frecce ↑ / ↓ tra i risultati).</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('calisthenics');
                     if (typeof toggleSkillTreeView === 'function') toggleSkillTreeView('graph');
                     if (typeof toggleTreeLegendMobileCollapse === 'function') toggleTreeLegendMobileCollapse(true);
                 }
@@ -25977,16 +26047,17 @@ function updateUI() {
             {
                 id: 'tap_skill',
                 icon: 'target',
-                title: 'Apri una Skill sull’Albero',
+                title: 'Esplora l’Albero Calisthenics',
                 dock: 'bottom',
                 targetSelectors: [`.tree-node[data-skill-id="${TOUR_DEMO_SKILL_ID}"]`, '.tree-node.available', '.tree-node.unlocked', '.tree-node'],
                 interactivePrompt: true,
                 advanceDelayMs: 140,
-                tapHint: '👆 Tocca il nodo evidenziato qui sopra',
-                body: 'Muovi e pizzica la mappa per esplorare le progressioni. Tocca una skill per aprire la sua scheda dettagliata.',
+                tapHint: 'Tocca il nodo evidenziato qui sopra',
+                body: 'Le progressioni partono dal basso e salgono verso le skill Elite. Trascina e pizzica per fare zoom, poi tocca la skill evidenziata.',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('calisthenics');
                     if (typeof toggleTreeLegendMobileCollapse === 'function') toggleTreeLegendMobileCollapse(false);
                     centerTreeOnSkill(TOUR_DEMO_SKILL_ID);
                 }
@@ -25994,21 +26065,91 @@ function updateUI() {
             {
                 id: 'skill_drawer',
                 icon: 'shield',
-                title: 'Sblocca & Verifica con Video',
+                title: 'Sblocca & Certifica con Coach Ares',
                 dock: 'top',
                 targetSelectors: [],
                 allowDrawerScroll: true,
                 interactivePrompt: false,
-                body: 'Dalla scheda registri il tuo record (ripetizioni o secondi) e puoi certificarlo col video.<ul class="app-tour-bullets"><li><strong>5+ skill certificate</strong> sbloccano lo scudo <strong>Atleta Verificato</strong>.</li><li>Sbloccare skill avanza l’albero e fa salire subito i tuoi <strong>XP</strong>.</li></ul>',
+                body: 'Dalla scheda registri il tuo record (ripetizioni o secondi) e puoi certificarlo col video AI:<ul class="app-tour-bullets"><li><strong>5+ skill certificate</strong> sbloccano lo scudo <strong>Atleta Verificato</strong> in Classifica.</li><li>Puoi anche <strong>Ribloccare</strong> una skill se l’hai sbloccata per errore.</li></ul>',
                 navigate: () => {
                     const svm = document.getElementById('skill-verify-modal');
                     if (svm) { svm.style.display = 'none'; svm.classList.remove('active'); }
                     const cm = document.getElementById('custom-modal');
                     if (cm) cm.classList.remove('active');
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('calisthenics');
                     const drawer = document.getElementById('skill-detail-drawer');
                     if (!drawer || !drawer.classList.contains('active')) {
                         if (typeof openSkillDetailDrawer === 'function') openSkillDetailDrawer(TOUR_DEMO_SKILL_ID);
+                    }
+                }
+            },
+            {
+                id: 'tap_palestra',
+                icon: 'gym',
+                title: 'Nuova Sezione Palestra',
+                dock: 'bottom',
+                targetSelectors: ['#btn-discipline-palestra', '#discipline-switch-bar'],
+                interactivePrompt: true,
+                advanceDelayMs: 180,
+                tapHint: 'Tocca "Palestra" qui sopra per aprire la sezione',
+                body: 'Con lo switch in alto passi istantaneamente tra <strong>Calisthenics</strong> e <strong>Palestra</strong> mantenendo la tua vista preferita (Albero o Schede).',
+                navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('calisthenics');
+                }
+            },
+            {
+                id: 'palestra_tree',
+                icon: 'gym',
+                title: 'Albero Palestra, Dischi & Personalizzati',
+                dock: 'bottom',
+                targetSelectors: ['.gym-utility-row', '#gym-tree-viewport'],
+                interactivePrompt: false,
+                body: '<strong>48 esercizi</strong> su 6 gruppi muscolari che crescono dal basso verso l’alto con Filtri, zoom e ricerca fullscreen:<ul class="app-tour-bullets"><li>Quasi tutti sono <strong>subito liberi</strong>; solo <strong>5 progressioni tecniche</strong> hanno un requisito obbligatorio.</li><li>In alto trovi il <strong>Calcolatore Dischi Bilanciere</strong> e <strong>+ Nuovo Esercizio</strong> (Tier 1 · +60 XP).</li></ul>',
+                navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('palestra');
+                    if (typeof setGymViewMode === 'function') setGymViewMode('tree');
+                    if (typeof setGymMuscleFilter === 'function') setGymMuscleFilter('all');
+                }
+            },
+            {
+                id: 'tap_gym_node',
+                icon: 'target',
+                title: 'Apri un Esercizio Palestra',
+                dock: 'bottom',
+                targetSelectors: [`.tree-node[data-gym-node-id="${TOUR_DEMO_GYM_ID}"]`, '#gym-tree-nodes-layer .tree-node.available', '#gym-tree-nodes-layer .tree-node'],
+                interactivePrompt: true,
+                advanceDelayMs: 150,
+                tapHint: 'Tocca il nodo evidenziato qui sopra',
+                body: 'Tocca <strong>Panca Piana Bilanciere</strong> evidenziata qui sopra per vedere carichi privati, 1RM automatico e verifica AI.',
+                navigate: () => {
+                    closeAllTourModals();
+                    if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    centerGymTreeOnExercise(TOUR_DEMO_GYM_ID);
+                }
+            },
+            {
+                id: 'palestra_detail',
+                icon: 'shield',
+                title: 'Carichi Privati, 1RM & Verifica AI',
+                dock: 'top',
+                targetSelectors: [],
+                allowModalScroll: true,
+                interactivePrompt: false,
+                body: 'Tracci i tuoi carichi in totale privacy e guadagni <strong>XP</strong> validi per la Classifica Globale:<ul class="app-tour-bullets"><li><strong>PR (kg × rip), 1RM Epley e ×BW</strong> restano <strong>100% privati</strong> sul tuo dispositivo.</li><li><strong>Coach Ares AI</strong> verifica tecnica e <strong>ripetizioni</strong> dal video: gli XP non dipendono mai dal peso sollevato!</li></ul>',
+                navigate: () => {
+                    const svm = document.getElementById('skill-verify-modal');
+                    if (svm) { svm.style.display = 'none'; svm.classList.remove('active'); }
+                    if (typeof closeSkillDetailDrawer === 'function') closeSkillDetailDrawer();
+                    if (typeof switchMainTab === 'function') switchMainTab('tree');
+                    if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('palestra');
+                    const cm = document.getElementById('custom-modal');
+                    if (!cm || !cm.classList.contains('active')) {
+                        if (typeof openGymExerciseDetailDrawer === 'function') openGymExerciseDetailDrawer(TOUR_DEMO_GYM_ID);
                     }
                 }
             },
@@ -26020,8 +26161,8 @@ function updateUI() {
                 targetSelectors: ['button.bottom-nav-item[data-tab="workouts"]'],
                 interactivePrompt: true,
                 advanceDelayMs: 180,
-                tapHint: '👆 Tocca "Allenamenti" nella barra in basso',
-                body: 'Qui trovi <strong>Sessioni Live</strong> con timer, il <strong>Diario</strong> dei tuoi allenamenti e i <strong>Sondaggi</strong> per allenarti al parco.',
+                tapHint: 'Tocca "Allenamenti" nella barra in basso',
+                body: 'Qui trovi <strong>Sessioni Live Ibride</strong> (Calisthenics + Palestra), il <strong>Diario</strong> con tonnellaggio e i <strong>Sondaggi</strong> di gruppo.',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('tree');
@@ -26030,11 +26171,11 @@ function updateUI() {
             {
                 id: 'workouts_hub',
                 icon: 'bolt',
-                title: 'Live, Schede Su Misura & Streak',
+                title: 'Live Ibridi, Diario & Sondaggi',
                 dock: 'bottom',
                 targetSelectors: ['.workouts-subtabs-nav'],
                 interactivePrompt: false,
-                body: 'Allenati con schede pronte oppure crea la tua <strong>Da Zero</strong> cercando gli esercizi.<ul class="app-tour-bullets"><li><strong>Rapide +150 XP</strong> (max 5/gg) e <strong>Complete +500 XP</strong> (max 1/gg).</li><li>In <strong>Sondaggi</strong> organizzi ritrovi con scadenza automatica del voto "Forse".</li></ul>',
+                body: 'Scegli tra <strong>Calisthenics</strong>, <strong>Palestra & Ibrido</strong> (Push/Pull/Legs, Upper/Lower, Streetlifting) o <strong>Personalizzati</strong>:<ul class="app-tour-bullets"><li>Nel <strong>Live</strong> imposti <strong>kg × rip</strong>, controlli 1RM/tonnellaggio e salvi nuovi PR in 1 tap (+150/+500 XP).</li><li>Nel <strong>Diario</strong> filtri per disciplina col volume settimanale; nei <strong>Sondaggi</strong> il "Forse" scade in automatico.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof backToLiveWorkoutHub === 'function') lwSetupScreen = 'hub';
@@ -26050,8 +26191,8 @@ function updateUI() {
                 targetSelectors: ['button.bottom-nav-item[data-tab="arena"]'],
                 interactivePrompt: true,
                 advanceDelayMs: 180,
-                tapHint: '👆 Tocca "Arena" nella barra in basso',
-                body: 'Competi nella <strong>Classifica Globale</strong> e scegli tra <strong>6 modalità di sfida</strong> in solo, 1vs1 o in squadra.',
+                tapHint: 'Tocca "Arena" nella barra in basso',
+                body: 'Competi nella <strong>Classifica Globale</strong> e affronta le <strong>6 modalità di sfida</strong> Calisthenics in solo, 1vs1 o squadra.',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
@@ -26065,8 +26206,8 @@ function updateUI() {
                 targetSelectors: ['#btn-subtab-leaderboard'],
                 interactivePrompt: true,
                 advanceDelayMs: 200,
-                tapHint: '👆 Tocca "Classifica Globale" qui sopra per aprirla',
-                body: 'Nell’Arena trovi la <strong>Classifica Globale</strong> in cima e <strong>6 modalità di sfida</strong> sotto (Duello 1vs1, Solitaria, Corsa XP, Re della Settimana, Scala Infinita e Raid Co-op). Tocca ora la Classifica!',
+                tapHint: 'Tocca "Classifica Globale" qui sopra per aprirla',
+                body: 'In cima hai la <strong>Classifica Globale</strong> (somma XP di Calisthenics + Palestra) e sotto le <strong>6 sfide Arena</strong> dedicate al Calisthenics puro.',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
@@ -26076,11 +26217,11 @@ function updateUI() {
             {
                 id: 'arena_hub',
                 icon: 'trophy',
-                title: 'Classifica Live & 6 Modalità Arena',
+                title: 'Classifica Live & Schede Atleti',
                 dock: 'bottom',
                 targetSelectors: ['#arena-subtab-leaderboard .arena-detail-nav-bar', '#arena-subtab-leaderboard'],
                 interactivePrompt: false,
-                body: 'Qui confronti i tuoi <strong>XP</strong> in tempo reale e apri le schede degli altri atleti.<ul class="app-tour-bullets"><li>Torna in <strong>← Arena</strong> per lanciare <strong>Duello 1vs1</strong>, <strong>Sfida Solitaria</strong> o <strong>Corsa XP</strong>.</li><li>Sfida tutti in <strong>👑 Re della Settimana</strong>, <strong>🔥 Scala Infinita</strong> e <strong>🤝 Raid di Squadra</strong>!</li></ul>',
+                body: 'Tocca un atleta per vedere i suoi progressi <strong>Calisthenics</strong> e <strong>Palestra</strong> in due sezioni separate (senza mai mostrare i carichi kg privati):<ul class="app-tour-bullets"><li>Torna in <strong>← Arena</strong> per <strong>Duello 1vs1</strong>, <strong>Solitaria</strong>, <strong>Corsa XP</strong>, <strong>Re della Settimana</strong>, <strong>Scala Infinita</strong> e <strong>Raid di Squadra</strong>.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
@@ -26090,13 +26231,13 @@ function updateUI() {
             {
                 id: 'tap_chat',
                 icon: 'chat',
-                title: 'Apri la Chat',
+                title: 'Apri la Chat & Coach AI',
                 dock: 'top',
                 targetSelectors: ['button.bottom-nav-item[data-tab="chat"]'],
                 interactivePrompt: true,
                 advanceDelayMs: 180,
-                tapHint: '👆 Tocca "Chat" nella barra in basso',
-                body: 'Scrivi alla community, crea gruppi con amici e chiedi consigli tecnici al <strong>Coach AI</strong>.',
+                tapHint: 'Tocca "Chat" nella barra in basso',
+                body: 'Scrivi alla community, condividi <strong>schede Calisthenics o Palestra</strong> in 1 tap e chiedi consigli al <strong>Coach AI</strong>.',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
@@ -26106,11 +26247,11 @@ function updateUI() {
             {
                 id: 'chat_tabs',
                 icon: 'chat',
-                title: 'Chat, Coach AI & Risposta Veloce',
+                title: 'Chat, Schede Condivise & Coach AI',
                 dock: 'bottom',
                 targetSelectors: ['#chat-tabs'],
                 interactivePrompt: false,
-                body: 'Passa fra <strong>Generale</strong>, <strong>Private & Gruppi</strong> e <strong>Coach AI</strong>.<ul class="app-tour-bullets"><li><strong>Trucco rapido:</strong> quando ricevi un messaggio mentre sei in app, <strong>tira giù il banner</strong> per rispondere subito con tastiera automatica!</li><li><strong>Scorri verso l’alto</strong> sul banner per chiuderlo al volo.</li></ul>',
+                body: 'Passa fra <strong>Generale</strong>, <strong>Private & Gruppi</strong> e <strong>Coach AI</strong> (legge skill Calisthenics, PR Palestra e tonnellaggio):<ul class="app-tour-bullets"><li>Importi schede condivise <strong>kg × rip</strong> in 1 tap e da telefono scegli se salvare le foto in <strong>Galleria Foto o File</strong>.</li><li>Tira giù un banner notifica in-app per la <strong>risposta veloce</strong> (scorri su per chiuderlo).</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('chat');
@@ -26120,11 +26261,11 @@ function updateUI() {
             {
                 id: 'profile_hub',
                 icon: 'user',
-                title: 'Profilo, Tema & BMI Personalizzato',
+                title: 'Profilo, Dati BMI/×BW & Tema',
                 dock: 'bottom',
                 targetSelectors: ['#profile-hero-card'],
                 interactivePrompt: false,
-                body: 'Da qui gestisci tutto il tuo account in schermate pulite:<ul class="app-tour-bullets"><li><strong>Dati & BMI:</strong> imposta <strong>Uomo/Donna</strong>, altezza e peso per il tuo BMI preciso.</li><li><strong>Tema:</strong> segue il <strong>Sistema</strong> in automatico, oppure scegli Obsidian o Chiaro.</li></ul>',
+                body: 'Gestisci tutto il tuo account in schermate pulite e ordinate:<ul class="app-tour-bullets"><li><strong>Dati & Fisico:</strong> imposta <strong>Uomo/Donna</strong>, altezza e peso per calcolare sia il <strong>BMI</strong> sia gli standard di forza <strong>×BW</strong> in Palestra.</li><li><strong>Tema:</strong> segue il <strong>Sistema</strong> in automatico, oppure scegli Obsidian o Chiaro.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
@@ -26138,7 +26279,7 @@ function updateUI() {
                 dock: 'bottom',
                 targetSelectors: ['#profile-subpanel-privacy', '#profile-push-toggle'],
                 interactivePrompt: false,
-                body: 'Rimani aggiornato anche ad <strong>app chiusa</strong> senza mai farti disturbare:<ul class="app-tour-bullets"><li>Attiva <strong>Notifiche Telefono</strong> e scegli <strong>suono/vibrazione</strong> in-app.</li><li>Seleziona singolarmente quali sezioni ricevere (Chat, Sondaggi, Duelli, Raid, Scala...).</li><li>Ricevi subito avvisi live e pallini rossi su ogni invito in Arena e Chat!</li></ul>',
+                body: 'Rimani aggiornato anche ad <strong>app chiusa</strong> senza mai farti disturbare:<ul class="app-tour-bullets"><li>Attiva <strong>Notifiche Telefono</strong>, suono/vibrazione in-app e scegli quali sezioni ricevere (Chat, Sondaggi, Duelli, Raid, Scala...).</li><li>Puoi riaprire questa guida quando vuoi da <strong>Profilo → Privacy & Guida</strong>.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
@@ -26168,39 +26309,48 @@ function updateUI() {
 
         function findVisibleTourTarget(selectors) {
             if (!Array.isArray(selectors) || selectors.length === 0) return null;
-            const vp = document.getElementById('skill-tree-viewport');
-            const vpRect = vp && typeof vp.getBoundingClientRect === 'function' ? vp.getBoundingClientRect() : null;
+            const caliVp = document.getElementById('skill-tree-viewport');
+            const gymVp = document.getElementById('gym-tree-viewport');
+            const caliVpRect = caliVp && typeof caliVp.getBoundingClientRect === 'function' ? caliVp.getBoundingClientRect() : null;
+            const gymVpRect = gymVp && typeof gymVp.getBoundingClientRect === 'function' ? gymVp.getBoundingClientRect() : null;
 
             const isTreeNodeInsideViewport = (el, rect) => {
                 if (!el || !rect) return false;
-                if (el.classList && el.classList.contains('tree-node') && vpRect && vpRect.width > 20 && vpRect.height > 20) {
-                    const rRight = (typeof rect.right === 'number') ? rect.right : (rect.left + rect.width);
-                    const rBottom = (typeof rect.bottom === 'number') ? rect.bottom : (rect.top + rect.height);
-                    const vpRight = (typeof vpRect.right === 'number') ? vpRect.right : (vpRect.left + vpRect.width);
-                    const vpBottom = (typeof vpRect.bottom === 'number') ? vpRect.bottom : (vpRect.top + vpRect.height);
-                    return rect.left >= vpRect.left + 2 && rRight <= vpRight - 2 &&
-                           rect.top >= vpRect.top + 2 && rBottom <= vpBottom - 2;
+                if (el.classList && el.classList.contains('tree-node')) {
+                    const isGymNode = !!(el.dataset && el.dataset.gymNodeId) || !!(el.closest && el.closest('#gym-tree-viewport'));
+                    const vpRect = isGymNode ? gymVpRect : caliVpRect;
+                    if (vpRect && vpRect.width > 20 && vpRect.height > 20) {
+                        const rRight = (typeof rect.right === 'number') ? rect.right : (rect.left + rect.width);
+                        const rBottom = (typeof rect.bottom === 'number') ? rect.bottom : (rect.top + rect.height);
+                        const vpRight = (typeof vpRect.right === 'number') ? vpRect.right : (vpRect.left + vpRect.width);
+                        const vpBottom = (typeof vpRect.bottom === 'number') ? vpRect.bottom : (vpRect.top + vpRect.height);
+                        return rect.left >= vpRect.left + 2 && rRight <= vpRight - 2 &&
+                               rect.top >= vpRect.top + 2 && rBottom <= vpBottom - 2;
+                    }
                 }
                 return true;
             };
 
             for (const sel of selectors) {
                 try {
-                    if (sel === '.tree-node' && vpRect && vpRect.width > 20 && typeof document.querySelectorAll === 'function') {
-                        const nodes = Array.from(document.querySelectorAll('.tree-node'));
-                        const vpCx = vpRect.left + vpRect.width / 2;
-                        const vpCy = vpRect.top + vpRect.height * 0.34;
-                        let best = null;
-                        let bestDist = Infinity;
-                        for (const n of nodes) {
-                            const nr = n.getBoundingClientRect();
-                            if (!nr || nr.width <= 4 || nr.height <= 4) continue;
-                            if (!isTreeNodeInsideViewport(n, nr)) continue;
-                            const d = Math.hypot((nr.left + nr.width / 2) - vpCx, (nr.top + nr.height / 2) - vpCy);
-                            if (d < bestDist) { bestDist = d; best = n; }
+                    if ((sel === '.tree-node' || sel === '#gym-tree-nodes-layer .tree-node') && typeof document.querySelectorAll === 'function') {
+                        const vpRect = sel.includes('gym-tree') ? gymVpRect : caliVpRect;
+                        if (vpRect && vpRect.width > 20) {
+                            const nodes = Array.from(document.querySelectorAll(sel));
+                            const vpCx = vpRect.left + vpRect.width / 2;
+                            const vpCy = vpRect.top + vpRect.height * 0.34;
+                            let best = null;
+                            let bestDist = Infinity;
+                            for (const n of nodes) {
+                                const nr = n.getBoundingClientRect();
+                                if (!nr || nr.width <= 4 || nr.height <= 4) continue;
+                                if (!isTreeNodeInsideViewport(n, nr)) continue;
+                                const d = Math.hypot((nr.left + nr.width / 2) - vpCx, (nr.top + nr.height / 2) - vpCy);
+                                if (d < bestDist) { bestDist = d; best = n; }
+                            }
+                            if (best) return best;
+                            continue;
                         }
-                        if (best) return best;
-                        continue;
                     }
                     const el = document.querySelector(sel);
                     if (!el) continue;
@@ -26250,7 +26400,7 @@ function updateUI() {
                     ring.style.display = 'none';
                     ring.classList.remove('is-interactive');
                 }
-                if (fallback) fallback.style.display = step.allowDrawerScroll ? 'none' : 'block';
+                if (fallback) fallback.style.display = (step.allowDrawerScroll || step.allowModalScroll) ? 'none' : 'block';
                 vignette.classList.add(step.dock === 'top' ? 'dock-top' : 'dock-bottom');
                 return;
             }
@@ -26326,6 +26476,16 @@ function updateUI() {
         }
         window.notifyAppTourSkillOpened = notifyAppTourSkillOpened;
 
+        function notifyAppTourGymOpened() {
+            if (activeAppTourIndex >= 0 && activeAppTourIndex < APP_ONBOARDING_TOUR_STEPS.length) {
+                const step = APP_ONBOARDING_TOUR_STEPS[activeAppTourIndex];
+                if (step && step.id === 'tap_gym_node') {
+                    advanceTourSafely(activeAppTourIndex, 120);
+                }
+            }
+        }
+        window.notifyAppTourGymOpened = notifyAppTourGymOpened;
+
         function bindAppTourCaptureDelegates(step, stepIdx) {
             const isPointNearTarget = (clientX, clientY, target) => {
                 if (!target || typeof target.getBoundingClientRect !== 'function') return false;
@@ -26360,6 +26520,7 @@ function updateUI() {
                 const rawTarget = e.target;
                 if (rawTarget && rawTarget.closest && rawTarget.closest('#app-onboarding-tour-card')) return;
                 if (step.allowDrawerScroll && rawTarget && rawTarget.closest && rawTarget.closest('#skill-detail-drawer')) return;
+                if (step.allowModalScroll && rawTarget && rawTarget.closest && rawTarget.closest('#custom-modal .modal-box')) return;
 
                 if (!step.interactivePrompt) {
                     e.preventDefault();
@@ -26391,13 +26552,21 @@ function updateUI() {
                 const target = findVisibleTourTarget(step.targetSelectors) || activeTourTargetEl;
                 const res = isEventOnTourTarget(e, target);
                 if (res.hit && target) {
-                    // Se è un nodo dell'albero su iOS/Android, touchend apre il drawer direttamente senza click
+                    // Se è un nodo dell'albero (Calisthenics o Palestra) su iOS/Android, touchend apre il dettaglio direttamente senza click
                     if (target.classList && target.classList.contains('tree-node')) {
+                        const gymId = target.dataset ? target.dataset.gymNodeId : '';
                         const skId = target.dataset ? target.dataset.skillId : '';
-                        if (!res.direct && skId && typeof openSkillDetailDrawer === 'function') {
-                            openSkillDetailDrawer(skId);
+                        if (gymId) {
+                            if (!res.direct && typeof openGymExerciseDetailDrawer === 'function') {
+                                openGymExerciseDetailDrawer(gymId);
+                            }
+                            advanceTourSafely(stepIdx, step.advanceDelayMs || 140);
+                        } else if (skId) {
+                            if (!res.direct && typeof openSkillDetailDrawer === 'function') {
+                                openSkillDetailDrawer(skId);
+                            }
+                            advanceTourSafely(stepIdx, step.advanceDelayMs || 140);
                         }
-                        advanceTourSafely(stepIdx, step.advanceDelayMs || 140);
                     }
                 }
             };
@@ -26459,7 +26628,7 @@ function updateUI() {
                     ${isLast
                         ? `<button type="button" class="app-tour-btn-finish" id="app-tour-finish-btn" onclick="finishAppOnboardingTour(false)">Inizia ad allenarti</button>`
                         : (step.interactivePrompt
-                            ? `<span style="margin-left:auto; display:inline-flex;" onclick="nudgeTourSpotlight()"><button type="button" class="app-tour-btn-next is-locked" id="app-tour-next-btn" disabled aria-disabled="true">🔒 Tocca l’elemento</button></span>`
+                            ? `<span style="margin-left:auto; display:inline-flex;" onclick="nudgeTourSpotlight()"><button type="button" class="app-tour-btn-next is-locked" id="app-tour-next-btn" disabled aria-disabled="true" style="display:inline-flex; align-items:center; gap:5px;">${APP_TOUR_SVG_ICONS.lock}<span>Tocca l’elemento</span></button></span>`
                             : `<button type="button" class="app-tour-btn-next" id="app-tour-next-btn" onclick="nextAppTourStep()">Avanti</button>`)
                     }
                 </div>
@@ -26531,6 +26700,7 @@ function updateUI() {
             activeAppTourIndex = -1;
             markAppTourCompleted();
             if (typeof switchMainTab === 'function') switchMainTab('tree');
+            if (typeof setActiveTreeDiscipline === 'function') setActiveTreeDiscipline('calisthenics');
             if (!skipped && typeof showInAppToast === 'function') {
                 showInAppToast("Guida completata", "Puoi riaprirla quando vuoi da Profilo → Privacy & Guida.", { duration: 3600 });
             }
