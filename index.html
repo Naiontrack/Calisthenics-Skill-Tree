@@ -13750,7 +13750,7 @@
         .gym-hub-container {
             display: none;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
             width: 100%;
             max-width: 980px;
             margin: 0 auto;
@@ -13761,10 +13761,18 @@
             display: flex;
         }
         .gym-hub-container.gym-mode-tree {
-            padding-bottom: 10px;
-            height: calc(100dvh - 178px);
+            padding-bottom: 8px;
+            height: calc(100dvh - 166px);
             min-height: 360px;
             overflow: hidden;
+        }
+        .gym-utility-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            width: 100%;
+            flex-shrink: 0;
         }
         .gym-toolbar-row {
             display: flex;
@@ -13808,11 +13816,11 @@
         }
         .gym-pill-action {
             border: 1px solid var(--line-color);
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--card-bg, rgba(255, 255, 255, 0.04));
             color: var(--text);
-            font-size: 0.76rem;
+            font-size: 0.75rem;
             font-weight: 700;
-            padding: 7px 11px;
+            padding: 6px 11px;
             border-radius: 10px;
             cursor: pointer;
             white-space: nowrap;
@@ -13821,10 +13829,37 @@
             gap: 5px;
             transition: all 0.16s ease;
         }
+        .gym-pill-action:hover {
+            border-color: rgba(16, 185, 129, 0.45);
+        }
         .gym-pill-action.primary {
-            background: rgba(16, 185, 129, 0.16);
-            border-color: rgba(16, 185, 129, 0.42);
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.4);
             color: #34d399;
+        }
+        .gym-node-pr-pill {
+            position: absolute;
+            top: 118px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.62rem;
+            font-weight: 800;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.36);
+            color: #34d399;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        body.theme-light .gym-node-pr-pill {
+            background: rgba(5, 150, 105, 0.12);
+            border-color: rgba(5, 150, 105, 0.35);
+            color: #047857;
+        }
+        body.theme-light .gym-tree-view {
+            background: radial-gradient(circle at 50% 20%, rgba(5, 150, 105, 0.06), transparent 60%), #f5f5f7;
+            border-color: rgba(0, 0, 0, 0.12);
         }
         .gym-filter-strip {
             display: flex;
@@ -14787,7 +14822,7 @@
                 <button type="button" class="tree-icon-action-btn" id="tree-search-toggle-btn" onclick="toggleTreeSearchBar()" title="Cerca una skill" aria-label="Cerca una skill">
                     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 </button>
-                <button type="button" class="tree-icon-action-btn" id="tree-view-quick-btn" onclick="toggleSkillTreeView(treeViewMode === 'graph' ? 'cards' : 'graph')" title="Passa tra Albero e Schede" aria-label="Cambia vista Albero/Schede">
+                <button type="button" class="tree-icon-action-btn" id="tree-view-quick-btn" onclick="toggleActiveTreeView()" title="Passa tra Albero e Schede" aria-label="Cambia vista Albero/Schede">
                     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
                 </button>
             </div>
@@ -14795,8 +14830,14 @@
 
         <!-- SWITCH DISCIPLINA: CALISTHENICS | PALESTRA (MANTIENE INTATTE LE 5 TAB INFERIORI) -->
         <div class="discipline-switch-bar" id="discipline-switch-bar" role="tablist" aria-label="Disciplina">
-            <button type="button" class="discipline-switch-btn active" id="btn-discipline-calisthenics" onclick="setActiveTreeDiscipline('calisthenics')" role="tab" aria-selected="true">🤸 Calisthenics</button>
-            <button type="button" class="discipline-switch-btn" id="btn-discipline-palestra" onclick="setActiveTreeDiscipline('palestra')" role="tab" aria-selected="false">🏋️ Palestra</button>
+            <button type="button" class="discipline-switch-btn active" id="btn-discipline-calisthenics" onclick="setActiveTreeDiscipline('calisthenics')" role="tab" aria-selected="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="5" x2="21" y2="5"/><circle cx="12" cy="9" r="2"/><path d="M8 5l-1 5 5 2 5-2-1-5"/><path d="M12 12v6M10 18l-1 3M14 18l1 3"/></svg>
+                <span>Calisthenics</span>
+            </button>
+            <button type="button" class="discipline-switch-btn" id="btn-discipline-palestra" onclick="setActiveTreeDiscipline('palestra')" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
+                <span>Palestra</span>
+            </button>
         </div>
 
         <!-- BARRA RICERCA A COMPARSA (APERTA SOLO QUANDO TOCCHI LA LENTE) -->
@@ -14835,8 +14876,8 @@
             </div>
             <div class="tree-view-header-controls" style="margin-bottom:0 !important;">
                 <div class="tree-view-toggle-bar">
-                    <button type="button" class="tree-view-toggle-btn active" id="btn-view-graph" onclick="toggleSkillTreeView('graph'); closeTreeRankSheet();">Albero</button>
-                    <button type="button" class="tree-view-toggle-btn" id="btn-view-cards" onclick="toggleSkillTreeView('cards'); closeTreeRankSheet();">Schede</button>
+                    <button type="button" class="tree-view-toggle-btn active" id="btn-view-graph" onclick="setActiveDisciplineViewMode('graph'); closeTreeRankSheet();">Albero</button>
+                    <button type="button" class="tree-view-toggle-btn" id="btn-view-cards" onclick="setActiveDisciplineViewMode('cards'); closeTreeRankSheet();">Schede</button>
                 </div>
             </div>
         </div>
@@ -14893,34 +14934,17 @@
         <!-- CLASSIC CARDS CONTAINER (TOGGLEABLE) -->
         <div class="tree-container" id="tree" style="display:none;"></div>
 
-        <!-- SEZIONE PALESTRA: DOPPIA VISTA (LISTA PER MUSCOLO + ALBERO GRAFICO A NODI) -->
+        <!-- SEZIONE PALESTRA: STRUTTURA UNIFORME CON CALISTHENICS (TOPBAR, RICERCA, ALBERO & SCHEDE) -->
         <div class="gym-hub-container" id="gym-hub-container" aria-label="Sezione Palestra">
-            <div class="gym-toolbar-row">
-                <div class="gym-view-switch" role="tablist" aria-label="Vista Palestra">
-                    <button type="button" class="gym-view-btn active" id="btn-gym-view-list" onclick="setGymViewMode('list')" role="tab" aria-selected="true">📋 Lista</button>
-                    <button type="button" class="gym-view-btn" id="btn-gym-view-tree" onclick="setGymViewMode('tree')" role="tab" aria-selected="false">🌳 Albero</button>
-                </div>
-                <div class="gym-toolbar-actions">
-                    <button type="button" class="gym-pill-action" id="btn-gym-plate-calc" onclick="openBarbellPlateCalculatorModal()" title="Calcolatore Dischi Bilanciere">⚖️ Dischi</button>
-                    <button type="button" class="gym-pill-action primary" id="btn-gym-new-custom" onclick="openCreateCustomGymModal()" title="Crea Esercizio Personalizzato">＋ Nuovo</button>
-                </div>
-            </div>
-
-            <div class="gym-filter-strip">
-                <div class="gym-search-input-wrap">
-                    <input type="search" id="gym-search-input" class="gym-search-input" placeholder="Cerca esercizio palestra (es. Panca, Squat, Stacco...)" oninput="handleGymSearch(this.value)" autocomplete="off">
-                    <button type="button" id="gym-search-clear-btn" class="gym-search-clear-btn" onclick="handleGymSearch('')" title="Cancella ricerca">✕</button>
-                </div>
-                <div class="gym-muscle-chips" id="gym-muscle-chips">
-                    <button type="button" class="gym-muscle-chip active" data-group="all" onclick="setGymMuscleFilter('all')">Tutti</button>
-                    <button type="button" class="gym-muscle-chip" data-group="Petto" onclick="setGymMuscleFilter('Petto')">Petto</button>
-                    <button type="button" class="gym-muscle-chip" data-group="Dorso" onclick="setGymMuscleFilter('Dorso')">Dorso</button>
-                    <button type="button" class="gym-muscle-chip" data-group="Gambe" onclick="setGymMuscleFilter('Gambe')">Gambe</button>
-                    <button type="button" class="gym-muscle-chip" data-group="Spalle" onclick="setGymMuscleFilter('Spalle')">Spalle</button>
-                    <button type="button" class="gym-muscle-chip" data-group="Braccia" onclick="setGymMuscleFilter('Braccia')">Braccia</button>
-                    <button type="button" class="gym-muscle-chip" data-group="Core" onclick="setGymMuscleFilter('Core')">Core</button>
-                    <button type="button" class="gym-muscle-chip" data-group="custom" onclick="setGymMuscleFilter('custom')">✨ Custom</button>
-                </div>
+            <div class="gym-utility-row">
+                <button type="button" class="gym-pill-action" id="btn-gym-plate-calc" onclick="openBarbellPlateCalculatorModal()" title="Calcolatore Dischi Bilanciere">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
+                    <span>Dischi</span>
+                </button>
+                <button type="button" class="gym-pill-action primary" id="btn-gym-new-custom" onclick="openCreateCustomGymModal()" title="Crea Esercizio Personalizzato">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>Nuovo Esercizio</span>
+                </button>
             </div>
 
             <div class="gym-list-view" id="gym-list-view"></div>
@@ -14932,13 +14956,12 @@
                         <div class="gym-tree-nodes-layer" id="gym-tree-nodes-layer"></div>
                     </div>
                 </div>
-                <div class="gym-tree-hud">
+                <div class="tree-zoom-hud">
                     <button type="button" class="tree-hud-btn" onclick="zoomGymTree(1.2)" title="Ingrandisci">+</button>
                     <button type="button" class="tree-hud-btn" onclick="zoomGymTree(0.8)" title="Rimpicciolisci">−</button>
-                    <button type="button" class="tree-hud-btn" onclick="fitGymTreeView()" title="Centra Albero">⌖</button>
-                    <button type="button" class="tree-hud-btn" id="btn-gym-tree-fullscreen" onclick="toggleGymTreeFullscreen()" title="Schermo Intero">⛶</button>
+                    <button type="button" class="tree-hud-btn" id="btn-gym-tree-fullscreen" onclick="toggleGymTreeFullscreen()" title="Schermo Intero" aria-label="Schermo Intero">⛶</button>
                 </div>
-                <button type="button" class="gym-tree-exit-fs" id="btn-gym-tree-exit-fs" onclick="toggleGymTreeFullscreen()">✕ Esci da Schermo Intero</button>
+                <button type="button" class="gym-tree-exit-fs" id="btn-gym-tree-exit-fs" onclick="toggleGymTreeFullscreen()" onpointerdown="event.stopPropagation();"><span style="font-weight:900; font-size:1rem;">✕</span> <span>Esci da Schermo Intero</span></button>
             </div>
         </div>
     </div>
@@ -16874,6 +16897,11 @@ let currentUser = null;
             }
 
             const clearBtn = document.getElementById('skill-search-clear');
+            if (typeof activeTreeDiscipline !== 'undefined' && activeTreeDiscipline === 'palestra') {
+                if (clearBtn) clearBtn.style.display = trimmedLower ? 'block' : 'none';
+                if (typeof handleGymSearch === 'function') handleGymSearch(rawVal);
+                return;
+            }
             if (clearBtn) clearBtn.style.display = currentSkillSearchQuery ? 'block' : 'none';
             updateUI();
 
@@ -16892,6 +16920,13 @@ let currentUser = null;
             const fsInput = document.getElementById('tree-fullscreen-search-input');
             if (input) input.value = '';
             if (fsInput) fsInput.value = '';
+            if (typeof activeTreeDiscipline !== 'undefined' && activeTreeDiscipline === 'palestra') {
+                const clearBtn = document.getElementById('skill-search-clear');
+                if (clearBtn) clearBtn.style.display = 'none';
+                if (typeof handleGymSearch === 'function') handleGymSearch('');
+                if (shouldFocus && input) { try { input.focus(); } catch (_) {} }
+                return;
+            }
             if (shouldFocus) {
                 if (typeof isTreeFullscreen !== 'undefined' && isTreeFullscreen && fsInput) {
                     fsInput.focus();
@@ -19168,12 +19203,12 @@ let currentUser = null;
         // =========================================================================
         const GYM_MUSCLE_GROUPS = ['Petto', 'Dorso', 'Gambe', 'Spalle', 'Braccia', 'Core'];
         const GYM_MUSCLE_GROUP_META = {
-            Petto:   { label: 'Petto',   icon: '🫁', accentColor: '#ef4444', lightAccentColor: '#dc2626' },
-            Dorso:   { label: 'Dorso',   icon: '🦅', accentColor: '#38bdf8', lightAccentColor: '#0284c7' },
-            Gambe:   { label: 'Gambe',   icon: '🦵', accentColor: '#22c55e', lightAccentColor: '#16a34a' },
-            Spalle:  { label: 'Spalle',  icon: '🏔️', accentColor: '#f59e0b', lightAccentColor: '#d97706' },
-            Braccia: { label: 'Braccia', icon: '💪', accentColor: '#c084fc', lightAccentColor: '#9333ea' },
-            Core:    { label: 'Core',    icon: '🛡️', accentColor: '#10b981', lightAccentColor: '#059669' }
+            Petto:   { label: 'Petto',   icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M7 8v8M17 8v8M4 10v4M20 10v4"/></svg>', accentColor: '#ef4444', lightAccentColor: '#dc2626' },
+            Dorso:   { label: 'Dorso',   icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M5 7l7 4 7-4M7 14l5 3 5-3"/></svg>', accentColor: '#38bdf8', lightAccentColor: '#0284c7' },
+            Gambe:   { label: 'Gambe',   icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v7l-2 9M17 4v7l2 9M7 11h10"/></svg>', accentColor: '#22c55e', lightAccentColor: '#16a34a' },
+            Spalle:  { label: 'Spalle',  icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M7 9l5-4 5 4M4 15h16"/></svg>', accentColor: '#f59e0b', lightAccentColor: '#d97706' },
+            Braccia: { label: 'Braccia', icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16a5 5 0 0 1 5-5h2a4 4 0 0 1 4 4v2H6v-1z"/><path d="M11 11V7a2 2 0 0 1 4 0v1"/></svg>', accentColor: '#c084fc', lightAccentColor: '#9333ea' },
+            Core:    { label: 'Core',    icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6l7-3z"/><path d="M9 12h6M12 9v6"/></svg>', accentColor: '#10b981', lightAccentColor: '#059669' }
         };
         const GYM_TIER_XP_PRESETS = {
             1: { unlockXp: 60,   xpPerUnit: 4,  goalBonusXp: 100,  baseTarget: 12, step: 5 },
@@ -19382,11 +19417,11 @@ let currentUser = null;
                 ? GYM_MUSCLE_GROUPS
                 : ['Petto', 'Dorso', 'Gambe', 'Spalle', 'Braccia', 'Core'];
             const muscleGroup = validGroups.includes(obj.muscleGroup) ? obj.muscleGroup : 'Petto';
-            const rawTier = Math.round(Number(obj.tier) || 2);
-            const tier = Math.min(4, Math.max(1, rawTier));
-            const preset = (typeof GYM_TIER_XP_PRESETS !== 'undefined' && GYM_TIER_XP_PRESETS[tier])
-                ? GYM_TIER_XP_PRESETS[tier]
-                : { unlockXp: 200, xpPerUnit: 10, goalBonusXp: 280, baseTarget: 10, step: 4 };
+            // Tutti gli esercizi personalizzati Palestra rientrano automaticamente nel Tier 1 (60 XP)
+            const tier = 1;
+            const preset = (typeof GYM_TIER_XP_PRESETS !== 'undefined' && GYM_TIER_XP_PRESETS[1])
+                ? GYM_TIER_XP_PRESETS[1]
+                : { unlockXp: 60, xpPerUnit: 4, goalBonusXp: 100, baseTarget: 12, step: 5 };
             const validEquip = ['bilanciere', 'manubri', 'macchina', 'cavi', 'corpo_libero_zavorrato'];
             const equipment = validEquip.includes(obj.equipment) ? obj.equipment : 'manubri';
             const rawName = String(obj.name || '').trim().replace(/\s+/g, ' ').slice(0, 50);
@@ -19777,7 +19812,7 @@ let currentUser = null;
         }
 
         // =========================================================================
-        // PALESTRA UI: SWITCH DISCIPLINA, LISTA, ALBERO GRAFICO A NODI, DRAWER & DISCHI (R2)
+        // PALESTRA UI: STRUTTURA UNIFORME CON CALISTHENICS, ALBERO ANTI-SOVRAPPOSIZIONE, RIBLOCCO & DISCHI
         // =========================================================================
         let activeTreeDiscipline = (function() {
             try {
@@ -19788,8 +19823,8 @@ let currentUser = null;
         let gymViewMode = (function() {
             try {
                 const s = localStorage.getItem('naiontrackGymViewMode');
-                return s === 'tree' ? 'tree' : 'list';
-            } catch (_) { return 'list'; }
+                return s === 'list' ? 'list' : 'tree';
+            } catch (_) { return 'tree'; }
         })();
         let gymMuscleFilter = 'all';
         let gymSearchQuery = '';
@@ -19806,12 +19841,115 @@ let currentUser = null;
         };
         const GYM_TIER_LABELS = { 1: 'Tier 1 · Base', 2: 'Tier 2 · Intermedio', 3: 'Tier 3 · Avanzato', 4: 'Tier 4 · Elite' };
 
+        const GYM_SVG_ICONS = {
+            barbell: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
+            shield: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
+            lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2.5"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+            check: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+            clock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
+            video: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>',
+            save: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+            chart: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+            trash: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>'
+        };
+
+        function getGymTierRarity(tier) {
+            const t = Number(tier) || 1;
+            const map = { 1: 'semplice', 2: 'normale', 3: 'difficile', 4: 'elite' };
+            const key = map[t] || 'semplice';
+            if (typeof SKILL_RARITIES !== 'undefined' && SKILL_RARITIES[key]) return SKILL_RARITIES[key];
+            return { id: key, label: GYM_TIER_LABELS[t] || 'Tier ' + t, icon: '' };
+        }
+
+        function getGymNodeVectorSvg(ex) {
+            const equip = (ex && ex.equipment) || 'bilanciere';
+            const mg = (ex && ex.muscleGroup) || '';
+            const strokeCol = 'var(--accent)';
+            if (equip === 'bilanciere') {
+                if (mg === 'Gambe') {
+                    return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="30" x2="88" y2="30"/><rect x="14" y="18" width="8" height="24" rx="2"/><rect x="78" y="18" width="8" height="24" rx="2"/><circle cx="50" cy="24" r="6" fill="${strokeCol}" stroke="none"/><path d="M50 32 L50 56 L36 74 L38 90 M50 56 L64 74 L62 90"/></svg>`;
+                }
+                if (mg === 'Dorso') {
+                    return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="74" x2="88" y2="74"/><circle cx="20" cy="74" r="10"/><circle cx="80" cy="74" r="10"/><circle cx="50" cy="24" r="7" fill="${strokeCol}" stroke="none"/><path d="M50 32 L50 54 L36 74 M50 54 L64 74 M36 44 L42 74 M64 44 L58 74"/></svg>`;
+                }
+                return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="50" x2="90" y2="50"/><rect x="14" y="34" width="9" height="32" rx="3"/><rect x="25" y="26" width="9" height="48" rx="3"/><rect x="66" y="26" width="9" height="48" rx="3"/><rect x="77" y="34" width="9" height="32" rx="3"/></svg>`;
+            }
+            if (equip === 'manubri') {
+                return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="28" y1="50" x2="72" y2="50"/><rect x="16" y="32" width="12" height="36" rx="4"/><rect x="72" y="32" width="12" height="36" rx="4"/><line x1="10" y1="50" x2="16" y2="50"/><line x1="84" y1="50" x2="90" y2="50"/></svg>`;
+            }
+            if (equip === 'cavi') {
+                return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="18" y1="18" x2="82" y2="18"/><circle cx="50" cy="30" r="8"/><line x1="50" y1="38" x2="50" y2="62"/><path d="M30 74 L50 62 L70 74"/><line x1="22" y1="74" x2="38" y2="74"/><line x1="62" y1="74" x2="78" y2="74"/></svg>`;
+            }
+            if (equip === 'macchina') {
+                return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="22" y="20" width="56" height="14" rx="4"/><rect x="22" y="42" width="56" height="14" rx="4"/><rect x="22" y="64" width="56" height="14" rx="4"/><line x1="50" y1="14" x2="50" y2="86"/></svg>`;
+            }
+            // corpo_libero_zavorrato
+            return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="16" y1="22" x2="84" y2="22"/><circle cx="50" cy="38" r="7" fill="${strokeCol}" stroke="none"/><path d="M32 22 L38 46 L62 46 L68 22 M50 46 L50 64"/><circle cx="50" cy="78" r="11"/></svg>`;
+        }
+
         function isGymExerciseAvailableInTree(ex) {
             if (!ex) return false;
             const prereqs = Array.isArray(ex.prerequisites) ? ex.prerequisites : [];
             if (prereqs.length === 0) return true;
             return prereqs.every(pid => gymState && gymState[pid] && gymState[pid].unlocked);
         }
+
+        function syncCategorySelectForDiscipline() {
+            const select = document.getElementById('categorySelect');
+            if (!select) return;
+            if (activeTreeDiscipline === 'palestra') {
+                const groups = (typeof GYM_MUSCLE_GROUPS !== 'undefined' && Array.isArray(GYM_MUSCLE_GROUPS))
+                    ? GYM_MUSCLE_GROUPS
+                    : ['Petto', 'Dorso', 'Gambe', 'Spalle', 'Braccia', 'Core'];
+                select.innerHTML = `<option value="all">Tutti i muscoli</option>` +
+                    groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('') +
+                    `<option value="custom">Personalizzati</option>`;
+                select.value = gymMuscleFilter || 'all';
+            } else {
+                const cats = (typeof categories !== 'undefined' && Array.isArray(categories)) ? categories : [];
+                select.innerHTML = '<option value="all">Tutte le sezioni</option>' +
+                    cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join('');
+                select.value = (typeof currentCategoryFilter !== 'undefined' && currentCategoryFilter) ? currentCategoryFilter : 'all';
+            }
+        }
+        window.syncCategorySelectForDiscipline = syncCategorySelectForDiscipline;
+
+        function syncUnifiedTreeViewButtons() {
+            const isGraph = activeTreeDiscipline === 'palestra'
+                ? (gymViewMode === 'tree')
+                : (typeof treeViewMode === 'undefined' || treeViewMode === 'graph');
+            const btnGraph = document.getElementById('btn-view-graph');
+            const btnCards = document.getElementById('btn-view-cards');
+            const quickBtn = document.getElementById('tree-view-quick-btn');
+            if (btnGraph) btnGraph.classList.toggle('active', isGraph);
+            if (btnCards) btnCards.classList.toggle('active', !isGraph);
+            if (quickBtn) {
+                quickBtn.classList.toggle('active', !isGraph);
+                quickBtn.innerHTML = isGraph
+                    ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="19" r="2.2"/><path d="M12 7.2v9.6M7.8 11.2l4.2-2.2 4.2 2.2"/></svg>';
+            }
+        }
+        window.syncUnifiedTreeViewButtons = syncUnifiedTreeViewButtons;
+
+        function toggleActiveTreeView() {
+            if (activeTreeDiscipline === 'palestra') {
+                setGymViewMode(gymViewMode === 'tree' ? 'list' : 'tree');
+            } else if (typeof toggleSkillTreeView === 'function') {
+                toggleSkillTreeView((typeof treeViewMode !== 'undefined' && treeViewMode === 'graph') ? 'cards' : 'graph');
+            }
+        }
+        window.toggleActiveTreeView = toggleActiveTreeView;
+
+        function setActiveDisciplineViewMode(mode) {
+            const isGraph = (mode === 'graph' || mode === 'tree');
+            if (activeTreeDiscipline === 'palestra') {
+                setGymViewMode(isGraph ? 'tree' : 'list');
+            } else if (typeof toggleSkillTreeView === 'function') {
+                toggleSkillTreeView(isGraph ? 'graph' : 'cards');
+            }
+        }
+        window.setActiveDisciplineViewMode = setActiveDisciplineViewMode;
 
         function setActiveTreeDiscipline(discipline) {
             const next = discipline === 'palestra' ? 'palestra' : 'calisthenics';
@@ -19825,46 +19963,61 @@ let currentUser = null;
 
             const caliGraph = document.getElementById('skill-tree-viewport-wrapper');
             const caliCards = document.getElementById('tree');
-            const caliSearch = document.getElementById('tree-search-collapsible');
             const caliActions = document.querySelector('#tree-compact-topbar .tree-compact-actions');
+            const searchInp = document.getElementById('skill-search-input');
+            const searchClear = document.getElementById('skill-search-clear');
+            const searchCount = document.getElementById('skill-search-count');
             const gymHub = document.getElementById('gym-hub-container');
+
+            // Mantieni sempre visibile la barra azioni unificata (stesso selettore, ricerca e toggle vista di Calisthenics!)
+            if (caliActions) caliActions.style.display = '';
+            syncCategorySelectForDiscipline();
 
             if (next === 'palestra') {
                 if (caliGraph) caliGraph.style.display = 'none';
                 if (caliCards) caliCards.style.display = 'none';
-                if (caliSearch) caliSearch.classList.remove('open');
-                if (caliActions) caliActions.style.display = 'none';
                 if (gymHub) gymHub.classList.add('active');
+                if (searchInp) {
+                    searchInp.placeholder = 'Cerca esercizio palestra (es. Panca, Squat, Stacco...)';
+                    searchInp.value = gymSearchQuery || '';
+                }
+                if (searchClear) searchClear.style.display = gymSearchQuery ? 'block' : 'none';
+                if (searchCount && !gymSearchQuery) searchCount.innerText = '';
                 renderGymSection();
+                syncUnifiedTreeViewButtons();
+                if (gymViewMode === 'tree' && typeof setTimeout === 'function') setTimeout(() => fitGymTreeView(), 30);
             } else {
                 document.body.classList.remove('gym-tree-fullscreen');
                 if (gymHub) gymHub.classList.remove('active');
-                if (caliActions) caliActions.style.display = '';
+                if (searchInp) {
+                    searchInp.placeholder = 'Cerca skill (es. Planche, Pull Ups, Dip...)';
+                    searchInp.value = (typeof currentSkillSearchQuery !== 'undefined' && currentSkillSearchQuery) ? currentSkillSearchQuery : '';
+                }
+                if (searchClear) searchClear.style.display = (typeof currentSkillSearchQuery !== 'undefined' && currentSkillSearchQuery) ? 'block' : 'none';
                 if (typeof toggleSkillTreeView === 'function') {
                     toggleSkillTreeView(typeof treeViewMode !== 'undefined' ? treeViewMode : 'graph');
                 }
+                syncUnifiedTreeViewButtons();
             }
             if (typeof syncTreeGraphScrollLock === 'function') syncTreeGraphScrollLock();
         }
         window.setActiveTreeDiscipline = setActiveTreeDiscipline;
 
         function setGymViewMode(mode) {
-            const next = mode === 'tree' ? 'tree' : 'list';
+            const next = (mode === 'tree' || mode === 'graph') ? 'tree' : 'list';
             gymViewMode = next;
             try { localStorage.setItem('naiontrackGymViewMode', next); } catch (_) {}
 
-            const btnList = document.getElementById('btn-gym-view-list');
-            const btnTree = document.getElementById('btn-gym-view-tree');
             const listEl = document.getElementById('gym-list-view');
             const treeEl = document.getElementById('gym-tree-view');
             const hubEl = document.getElementById('gym-hub-container');
 
-            if (btnList) { btnList.classList.toggle('active', next === 'list'); btnList.setAttribute('aria-selected', next === 'list' ? 'true' : 'false'); }
-            if (btnTree) { btnTree.classList.toggle('active', next === 'tree'); btnTree.setAttribute('aria-selected', next === 'tree' ? 'true' : 'false'); }
             if (listEl) listEl.style.display = next === 'list' ? 'flex' : 'none';
             if (treeEl) treeEl.classList.toggle('active', next === 'tree');
             if (hubEl) hubEl.classList.toggle('gym-mode-tree', next === 'tree');
             if (next !== 'tree') document.body.classList.remove('gym-tree-fullscreen');
+
+            syncUnifiedTreeViewButtons();
 
             if (next === 'tree') {
                 renderGymTreeView();
@@ -19878,9 +20031,10 @@ let currentUser = null;
 
         function setGymMuscleFilter(group) {
             gymMuscleFilter = group || 'all';
-            document.querySelectorAll('#gym-muscle-chips .gym-muscle-chip').forEach(btn => {
-                btn.classList.toggle('active', String(btn.dataset.group || '').toLowerCase() === String(gymMuscleFilter).toLowerCase());
-            });
+            const select = document.getElementById('categorySelect');
+            if (select && activeTreeDiscipline === 'palestra' && select.value !== gymMuscleFilter) {
+                select.value = gymMuscleFilter;
+            }
             renderGymSection();
             if (gymViewMode === 'tree' && typeof setTimeout === 'function') setTimeout(() => fitGymTreeView(), 20);
         }
@@ -19888,10 +20042,13 @@ let currentUser = null;
 
         function handleGymSearch(q) {
             gymSearchQuery = String(q || '').trim().toLowerCase();
-            const inp = document.getElementById('gym-search-input');
-            const clr = document.getElementById('gym-search-clear-btn');
-            if (inp && inp.value !== q && q === '') inp.value = '';
-            if (clr) clr.style.display = gymSearchQuery ? 'block' : 'none';
+            const searchCount = document.getElementById('skill-search-count');
+            const filtered = getFilteredGymExercises();
+            if (searchCount && activeTreeDiscipline === 'palestra') {
+                searchCount.innerText = gymSearchQuery
+                    ? `${filtered.length} ${filtered.length === 1 ? 'esercizio trovato' : 'esercizi trovati'}`
+                    : '';
+            }
             renderGymSection();
         }
         window.handleGymSearch = handleGymSearch;
@@ -19915,16 +20072,13 @@ let currentUser = null;
         }
 
         function renderGymSection() {
-            const btnList = document.getElementById('btn-gym-view-list');
-            const btnTree = document.getElementById('btn-gym-view-tree');
             const listEl = document.getElementById('gym-list-view');
             const treeEl = document.getElementById('gym-tree-view');
             const hubEl = document.getElementById('gym-hub-container');
-            if (btnList) btnList.classList.toggle('active', gymViewMode === 'list');
-            if (btnTree) btnTree.classList.toggle('active', gymViewMode === 'tree');
             if (listEl) listEl.style.display = gymViewMode === 'list' ? 'flex' : 'none';
             if (treeEl) treeEl.classList.toggle('active', gymViewMode === 'tree');
             if (hubEl) hubEl.classList.toggle('gym-mode-tree', gymViewMode === 'tree');
+            syncUnifiedTreeViewButtons();
 
             if (gymViewMode === 'tree') renderGymTreeView();
             else renderGymListView();
@@ -19936,7 +20090,7 @@ let currentUser = null;
             if (!container) return;
             const filtered = getFilteredGymExercises();
             if (filtered.length === 0) {
-                container.innerHTML = `<div style="text-align:center; padding:28px 14px; color:var(--subtext); font-size:0.86rem;">Nessun esercizio trovato.${gymMuscleFilter === 'custom' ? '<br><button type="button" class="gym-pill-action primary" style="margin-top:10px;" onclick="openCreateCustomGymModal()">＋ Crea il tuo primo esercizio custom</button>' : ''}</div>`;
+                container.innerHTML = `<div style="text-align:center; padding:28px 14px; color:var(--subtext); font-size:0.86rem;">Nessun esercizio trovato.${gymMuscleFilter === 'custom' ? '<br><button type="button" class="gym-pill-action primary" style="margin-top:10px;" onclick="openCreateCustomGymModal()">Crea esercizio personalizzato</button>' : ''}</div>`;
                 return;
             }
 
@@ -19949,7 +20103,7 @@ let currentUser = null;
                 const items = filtered.filter(ex => ex.muscleGroup === g).sort((a, b) => (a.tier || 1) - (b.tier || 1));
                 if (items.length === 0) return '';
                 const unlockedInGroup = items.filter(ex => gymState && gymState[ex.id] && gymState[ex.id].unlocked).length;
-                const gMeta = (typeof GYM_MUSCLE_GROUP_META !== 'undefined' && GYM_MUSCLE_GROUP_META[g]) ? GYM_MUSCLE_GROUP_META[g] : { label: g, icon: '🏋️' };
+                const gMeta = (typeof GYM_MUSCLE_GROUP_META !== 'undefined' && GYM_MUSCLE_GROUP_META[g]) ? GYM_MUSCLE_GROUP_META[g] : { label: g, icon: GYM_SVG_ICONS.barbell };
 
                 const cardsHtml = items.map(ex => {
                     const st = (gymState && gymState[ex.id]) || {};
@@ -19961,14 +20115,16 @@ let currentUser = null;
                     const bwRatio = best1Rm > 0 ? calcGymBwRatio(best1Rm, bwInfo.weightKg) : null;
                     const lvl = best1Rm > 0 ? getGymStrengthLevel(ex, bwRatio, bwInfo.gender) : null;
                     const equipLabel = GYM_EQUIP_LABELS[ex.equipment] || ex.equipment || '';
+                    const rarity = getGymTierRarity(ex.tier || 1);
+
                     const verifPill = isVerified
-                        ? `<span class="gym-metric-pill info">🛡️ Verificato AI · ${st.verifiedVal || st.val || 0} rip</span>`
+                        ? `<span class="gym-metric-pill info" style="display:inline-flex; align-items:center; gap:4px;">${GYM_SVG_ICONS.shield}<span>Verificato AI · ${st.verifiedVal || st.val || 0} rip</span></span>`
                         : (isUnlocked
-                            ? `<span class="gym-metric-pill">⏳ ${st.val || 0} rip · Da verificare</span>`
-                            : `<span class="gym-metric-pill" style="opacity:0.75;">🔒 Registra o Verifica AI</span>`);
+                            ? `<span class="gym-metric-pill" style="display:inline-flex; align-items:center; gap:4px;">${GYM_SVG_ICONS.clock}<span>${st.val || 0} rip · Da verificare</span></span>`
+                            : `<span class="gym-metric-pill" style="opacity:0.78; display:inline-flex; align-items:center; gap:4px;">${GYM_SVG_ICONS.lock}<span>Bloccato</span></span>`);
 
                     const prPills = prLoad > 0
-                        ? `<span class="gym-metric-pill accent">🏋️ ${prLoad} kg × ${prReps}</span>
+                        ? `<span class="gym-metric-pill accent" style="display:inline-flex; align-items:center; gap:4px;">${GYM_SVG_ICONS.barbell}<span>${prLoad} kg × ${prReps}</span></span>
                            <span class="gym-metric-pill">1RM ${best1Rm} kg</span>
                            ${bwRatio !== null ? `<span class="gym-metric-pill warn">${bwRatio}× BW · ${escapeHtml(lvl.label)}</span>` : `<span class="gym-metric-pill" style="opacity:0.78;">Imposta peso per ×BW</span>`}`
                         : '';
@@ -19981,10 +20137,10 @@ let currentUser = null;
                                     <div class="gym-ex-card-sub">
                                         <span>${escapeHtml(equipLabel)}</span>
                                         ${ex.isCustom ? '<span style="color:#a855f7; font-weight:800;">· Custom</span>' : ''}
-                                        <span>· +${ex.unlockXp || 100} XP</span>
+                                        <span>· +${ex.unlockXp || 60} XP</span>
                                     </div>
                                 </div>
-                                <span class="gym-tier-badge gym-tier-${ex.tier || 1}">T${ex.tier || 1}</span>
+                                <span class="gym-tier-badge gym-tier-${ex.tier || 1}" style="display:inline-flex; align-items:center; gap:3px;">${rarity.icon || ''}<span>T${ex.tier || 1}</span></span>
                             </div>
                             <div class="gym-metrics-row">
                                 ${prPills}
@@ -19997,7 +20153,7 @@ let currentUser = null;
                 return `
                     <div class="gym-muscle-section" data-muscle-group="${escapeHtml(g)}">
                         <div class="gym-muscle-section-hdr">
-                            <span class="gym-muscle-section-title"><span>${gMeta.icon || '🏋️'}</span><span>${escapeHtml(gMeta.label || g)}</span></span>
+                            <span class="gym-muscle-section-title" style="color:var(--text);"><span style="display:inline-flex; color:var(--accent);">${gMeta.icon || GYM_SVG_ICONS.barbell}</span><span>${escapeHtml(gMeta.label || g)}</span></span>
                             <span class="gym-muscle-section-count">${unlockedInGroup}/${items.length}</span>
                         </div>
                         <div class="gym-cards-grid">${cardsHtml}</div>
@@ -20024,9 +20180,9 @@ let currentUser = null;
             const bh = Math.max(320, gymTreeBounds.height);
             const scaleFit = Math.min(1.05, Math.max(0.32, Math.min((vw - 24) / bw, (vh - 24) / bh)));
             const isNarrow = vw < 560 && gymMuscleFilter === 'all';
-            const finalScale = isNarrow ? Math.max(0.55, scaleFit) : scaleFit;
+            const finalScale = isNarrow ? Math.max(0.62, scaleFit) : scaleFit;
             gymTreeTransform.scale = +finalScale.toFixed(3);
-            gymTreeTransform.x = isNarrow ? 16 : Math.round((vw - bw * finalScale) / 2);
+            gymTreeTransform.x = isNarrow ? 18 : Math.round((vw - bw * finalScale) / 2);
             gymTreeTransform.y = Math.max(12, Math.round((vh - bh * finalScale) / 2));
             applyGymTreeTransform();
         }
@@ -20037,7 +20193,7 @@ let currentUser = null;
             const vw = (vp && vp.clientWidth) || 360;
             const vh = (vp && vp.clientHeight) || 460;
             const oldScale = gymTreeTransform.scale || 1;
-            const nextScale = Math.min(1.8, Math.max(0.28, +(oldScale * factor).toFixed(3)));
+            const nextScale = Math.min(1.85, Math.max(0.28, +(oldScale * factor).toFixed(3)));
             const cx = vw / 2;
             const cy = vh / 2;
             gymTreeTransform.x = cx - ((cx - gymTreeTransform.x) / oldScale) * nextScale;
@@ -20049,7 +20205,7 @@ let currentUser = null;
 
         function toggleGymTreeFullscreen() {
             document.body.classList.toggle('gym-tree-fullscreen');
-            setTimeout(() => fitGymTreeView(), 60);
+            if (typeof setTimeout === 'function') setTimeout(() => fitGymTreeView(), 60);
         }
         window.toggleGymTreeFullscreen = toggleGymTreeFullscreen;
 
@@ -20059,13 +20215,12 @@ let currentUser = null;
             if (!vp) return;
             gymTreePanInitialized = true;
 
-            let dragging = false, moved = false, startX = 0, startY = 0, baseX = 0, baseY = 0;
+            let dragging = false, startX = 0, startY = 0, baseX = 0, baseY = 0;
             let pinchStartDist = 0, pinchStartScale = 1;
 
             vp.addEventListener('pointerdown', (e) => {
-                if (e.target && e.target.closest('.gym-tree-node')) return;
+                if (e.target && e.target.closest('.tree-node')) return;
                 dragging = true;
-                moved = false;
                 startX = e.clientX;
                 startY = e.clientY;
                 baseX = gymTreeTransform.x;
@@ -20074,11 +20229,8 @@ let currentUser = null;
             });
             vp.addEventListener('pointermove', (e) => {
                 if (!dragging) return;
-                const dx = e.clientX - startX;
-                const dy = e.clientY - startY;
-                if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
-                gymTreeTransform.x = baseX + dx;
-                gymTreeTransform.y = baseY + dy;
+                gymTreeTransform.x = baseX + (e.clientX - startX);
+                gymTreeTransform.y = baseY + (e.clientY - startY);
                 applyGymTreeTransform();
             });
             const endDrag = () => { dragging = false; };
@@ -20101,7 +20253,7 @@ let currentUser = null;
                     const dx = e.touches[0].clientX - e.touches[1].clientX;
                     const dy = e.touches[0].clientY - e.touches[1].clientY;
                     const dist = Math.hypot(dx, dy) || 1;
-                    gymTreeTransform.scale = Math.min(1.8, Math.max(0.28, +(pinchStartScale * (dist / pinchStartDist)).toFixed(3)));
+                    gymTreeTransform.scale = Math.min(1.85, Math.max(0.28, +(pinchStartScale * (dist / pinchStartDist)).toFixed(3)));
                     applyGymTreeTransform();
                 }
             }, { passive: true });
@@ -20114,88 +20266,231 @@ let currentUser = null;
             if (!svgEl || !layerEl || !canvasEl) return;
 
             initGymTreePanZoom();
-            const filtered = getFilteredGymExercises();
+            const allItems = getAllGymExercises();
+            const filterLow = String(gymMuscleFilter || 'all').toLowerCase();
+            const visibleItems = allItems.filter(ex => {
+                if (!ex) return false;
+                if (filterLow === 'custom') return !!ex.isCustom;
+                if (filterLow !== 'all' && String(ex.muscleGroup || '').toLowerCase() !== filterLow) return false;
+                return true;
+            });
+
             const groupsOrder = (typeof GYM_MUSCLE_GROUPS !== 'undefined' && Array.isArray(GYM_MUSCLE_GROUPS))
                 ? GYM_MUSCLE_GROUPS
                 : ['Petto', 'Dorso', 'Gambe', 'Spalle', 'Braccia', 'Core'];
-            const activeGroups = groupsOrder.filter(g => filtered.some(ex => ex.muscleGroup === g));
+            const activeGroups = groupsOrder.filter(g => visibleItems.some(ex => ex.muscleGroup === g));
 
-            const colGap = 390;
-            const rowGap = 148;
-            const topPad = 92;
-            const leftPad = 210;
+            // Layout dinamico matematicamente privo di sovrapposizioni (stesso linguaggio visivo di Calisthenics)
+            const NODE_STEP_X = 184;
+            const ROW_STEP_Y = 200;
+            const TOP_Y = 140;
+            const LANE_PAD = 72;
+            const LANE_GUTTER = 110;
             const posById = {};
             const bwInfo = getUserBodyweightAndGender();
-            let maxX = 420, maxY = 580;
+            const searchQ = gymSearchQuery || '';
+            const matchingIds = new Set();
+            if (searchQ) {
+                visibleItems.forEach(ex => {
+                    const hay = `${ex.name} ${ex.muscleGroup} ${GYM_EQUIP_LABELS[ex.equipment] || ex.equipment || ''}`.toLowerCase();
+                    if (hay.includes(searchQ)) matchingIds.add(ex.id);
+                });
+            }
 
             const headersHtml = [];
             const nodesHtml = [];
+            let curLaneLeft = 60;
+            let maxY = TOP_Y + 3 * ROW_STEP_Y + 140;
 
-            activeGroups.forEach((g, gIdx) => {
-                const laneCenterX = leftPad + gIdx * colGap;
-                const gMeta = (typeof GYM_MUSCLE_GROUP_META !== 'undefined' && GYM_MUSCLE_GROUP_META[g]) ? GYM_MUSCLE_GROUP_META[g] : { label: g, icon: '🏋️' };
-                headersHtml.push(`<div class="gym-tree-lane-header" style="left:${laneCenterX}px; top:28px;">${gMeta.icon || '🏋️'} ${escapeHtml(gMeta.label || g)}</div>`);
+            activeGroups.forEach(g => {
+                const gItems = visibleItems.filter(ex => ex.muscleGroup === g);
+                const byTier = { 1: [], 2: [], 3: [], 4: [] };
+                gItems.forEach(ex => {
+                    const t = Math.min(4, Math.max(1, Number(ex.tier) || 1));
+                    byTier[t].push(ex);
+                });
+                const maxCols = Math.max(2, byTier[1].length, byTier[2].length, byTier[3].length, byTier[4].length);
+                const laneWidth = (maxCols - 1) * NODE_STEP_X + LANE_PAD * 2;
+                const laneCenterX = Math.round(curLaneLeft + laneWidth / 2);
 
-                const gItems = filtered.filter(ex => ex.muscleGroup === g);
+                const gMeta = (typeof GYM_MUSCLE_GROUP_META !== 'undefined' && GYM_MUSCLE_GROUP_META[g]) ? GYM_MUSCLE_GROUP_META[g] : { label: g };
+                headersHtml.push(`<div class="tree-category-banner" style="left:${laneCenterX - 130}px; top:30px;">${escapeHtml(gMeta.label || g)}</div>`);
+
                 for (let tier = 1; tier <= 4; tier++) {
-                    const tierItems = gItems.filter(ex => (ex.tier || 1) === tier);
-                    const y = topPad + (tier - 1) * rowGap;
-                    const subSpacing = 174;
-                    const startX = laneCenterX - ((tierItems.length - 1) * subSpacing) / 2;
+                    const tierItems = byTier[tier].slice();
+                    if (tierItems.length === 0) continue;
+                    // Ordina per baricentro X dei prerequisiti per evitare incroci inutili tra i rami
+                    if (tier > 1) {
+                        tierItems.sort((a, b) => {
+                            const avgX = (item) => {
+                                const ps = (item.prerequisites || []).map(pid => posById[pid]).filter(Boolean);
+                                if (ps.length === 0) return laneCenterX;
+                                return ps.reduce((acc, p) => acc + p.x, 0) / ps.length;
+                            };
+                            return avgX(a) - avgX(b);
+                        });
+                    }
+                    const y = TOP_Y + (tier - 1) * ROW_STEP_Y;
+                    const rowSpan = (tierItems.length - 1) * NODE_STEP_X;
+                    const startX = laneCenterX - rowSpan / 2;
+
                     tierItems.forEach((ex, idx) => {
-                        const x = Math.round(startX + idx * subSpacing);
+                        const x = Math.round(startX + idx * NODE_STEP_X);
                         posById[ex.id] = { x, y, ex };
-                        if (x + 120 > maxX) maxX = x + 120;
-                        if (y + 90 > maxY) maxY = y + 90;
+                        if (y + 130 > maxY) maxY = y + 130;
 
                         const st = (gymState && gymState[ex.id]) || {};
                         const isUnlocked = !!st.unlocked;
                         const isVerified = isGymExerciseCurrentlyVerified(ex.id, st);
                         const isAvail = !isUnlocked && isGymExerciseAvailableInTree(ex);
-                        const cls = isVerified ? 'is-verified' : (isUnlocked ? 'is-unlocked' : (isAvail ? 'is-available' : 'is-locked'));
+                        const rarity = getGymTierRarity(ex.tier || 1);
+                        let nodeClass = isVerified ? 'mastered' : (isUnlocked ? 'unlocked' : (isAvail ? 'available' : 'locked'));
+                        nodeClass += ' node-rarity-' + rarity.id;
+                        if (searchQ) {
+                            nodeClass += matchingIds.has(ex.id) ? ' tree-node-search-match' : ' tree-node-search-dim';
+                        }
+
                         const best1Rm = Number(st.best1Rm) || 0;
                         const bwR = best1Rm > 0 ? calcGymBwRatio(best1Rm, bwInfo.weightKg) : null;
-                        const statusTxt = isVerified ? `🛡️ ${st.verifiedVal || st.val || 0}r` : (isUnlocked ? `✓ ${st.val || 0}r` : (isAvail ? '🔓 Pronto' : '🔒'));
-                        const rightTxt = best1Rm > 0 ? (bwR !== null ? `${bwR}×BW` : `${best1Rm}kg`) : `T${ex.tier || 1}`;
+                        const prPillHtml = best1Rm > 0
+                            ? `<div class="gym-node-pr-pill">${best1Rm} kg${bwR !== null ? ` · ${bwR}×BW` : ''}</div>`
+                            : '';
+
+                        const lockSvg = (typeof window !== 'undefined' && window.APP_ICONS && window.APP_ICONS.lock) ? window.APP_ICONS.lock : GYM_SVG_ICONS.lock;
 
                         nodesHtml.push(`
-                            <button type="button" class="gym-tree-node ${cls}" data-gym-node-id="${escapeHtml(ex.id)}" style="left:${x}px; top:${y}px;" onclick="openGymExerciseDetailDrawer('${escapeJsAttr(ex.id)}')">
-                                <div class="gym-tree-node-name">${escapeHtml(ex.name)}</div>
-                                <div class="gym-tree-node-meta">
-                                    <span>${statusTxt}</span>
-                                    <span style="color:var(--accent);">${rightTxt}</span>
+                            <div class="tree-node ${nodeClass}" data-gym-node-id="${escapeHtml(ex.id)}" style="left:${x - 39}px; top:${y - 39}px;" onclick="openGymExerciseDetailDrawer('${escapeJsAttr(ex.id)}')" title="${escapeHtml(ex.name)}">
+                                <div class="tree-node-inner">
+                                    <div class="tree-node-svg">${getGymNodeVectorSvg(ex)}</div>
                                 </div>
-                            </button>
+                                <div class="tree-node-rarity-dot ${rarity.id === 'elite' ? 'dot-elite' : ''}" title="${escapeHtml(rarity.label)}">${rarity.icon || ''}</div>
+                                ${!isUnlocked && !isAvail ? `<div class="tree-node-lock-badge">${lockSvg}</div>` : ''}
+                                ${isUnlocked ? `<div class="tree-node-check-badge">✓</div>` : ''}
+                                <div class="tree-node-label">${escapeHtml(ex.name)}</div>
+                                ${prPillHtml}
+                            </div>
                         `);
                     });
                 }
+
+                curLaneLeft += laneWidth + LANE_GUTTER;
             });
 
+            const totalWidth = Math.max(460, curLaneLeft - LANE_GUTTER + 60);
             const pathsHtml = [];
             Object.values(posById).forEach(({ x, y, ex }) => {
                 const prereqs = Array.isArray(ex.prerequisites) ? ex.prerequisites : [];
+                const childUnlocked = !!(gymState && gymState[ex.id] && gymState[ex.id].unlocked);
                 prereqs.forEach(pid => {
                     const p = posById[pid];
                     if (!p) return;
-                    const childUnlocked = !!(gymState && gymState[ex.id] && gymState[ex.id].unlocked);
                     const parentUnlocked = !!(gymState && gymState[pid] && gymState[pid].unlocked);
-                    const stroke = childUnlocked ? '#10b981' : (parentUnlocked ? '#38bdf8' : 'rgba(148,163,184,0.34)');
-                    const strokeW = childUnlocked ? 2.6 : 1.8;
+                    const isActivePath = parentUnlocked && childUnlocked;
                     const midY = Math.round((p.y + y) / 2);
-                    pathsHtml.push(`<path d="M ${p.x} ${p.y + 38} C ${p.x} ${midY}, ${x} ${midY}, ${x} ${y - 38}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" stroke-linecap="round"/>`);
+                    const dimCls = (searchQ && !matchingIds.has(ex.id) && !matchingIds.has(pid)) ? 'tree-branch-search-dim' : '';
+                    pathsHtml.push(`<path d="M ${p.x} ${p.y} C ${p.x} ${midY}, ${x} ${midY}, ${x} ${y}" class="tree-branch-line ${isActivePath ? 'active' : 'locked'} ${dimCls}" />`);
                 });
             });
 
-            gymTreeBounds = { width: maxX + 40, height: maxY + 40 };
+            gymTreeBounds = { width: totalWidth, height: maxY };
+            if (typeof window !== 'undefined') window._lastGymTreeNodeCoords = posById;
             canvasEl.style.width = gymTreeBounds.width + 'px';
             canvasEl.style.height = gymTreeBounds.height + 'px';
             svgEl.setAttribute('width', String(gymTreeBounds.width));
             svgEl.setAttribute('height', String(gymTreeBounds.height));
+            svgEl.style.width = gymTreeBounds.width + 'px';
+            svgEl.style.height = gymTreeBounds.height + 'px';
             svgEl.innerHTML = pathsHtml.join('');
             layerEl.innerHTML = headersHtml.join('') + nodesHtml.join('');
             applyGymTreeTransform();
         }
         window.renderGymTreeView = renderGymTreeView;
+
+        function computeGymExerciseEarnedXp(ex, st) {
+            if (!ex || !st || !st.unlocked) return 0;
+            const val = Math.max(0, Number(st.val) || 0);
+            let xp = Number(ex.unlockXp) || 60;
+            xp += val * (Number(ex.xpPerUnit) || 0);
+            let dynamicTarget = Number(ex.baseTarget) || 10;
+            const step = Math.max(1, Number(ex.step) || 4);
+            let completedGoals = 0;
+            while (val >= dynamicTarget) {
+                completedGoals++;
+                dynamicTarget += step;
+            }
+            xp += completedGoals * (Number(ex.goalBonusXp) || 0);
+            return xp;
+        }
+
+        function askRelockGymExercise(exId) {
+            const ex = getGymExerciseById(exId);
+            if (!ex) return;
+            const st = (gymState && gymState[exId]) || {};
+            if (!st.unlocked) return;
+
+            // Controlla se esistono progressioni Palestra successive già sbloccate che dipendono da questo esercizio
+            const dependents = getAllGymExercises()
+                .filter(item => item && Array.isArray(item.prerequisites) && item.prerequisites.includes(exId) && gymState && gymState[item.id] && gymState[item.id].unlocked)
+                .map(item => item.name);
+
+            const modal = document.getElementById('custom-modal');
+            if (dependents.length > 0) {
+                if (typeof openCustomModal === 'function') {
+                    openCustomModal(
+                        "Impossibile Ribloccare",
+                        `Non puoi ribloccare <strong>"${escapeHtml(ex.name)}"</strong> perché hai già sbloccato delle progressioni successive che dipendono da esso:<br><br>` +
+                        `<div style="margin:10px 0; padding:10px 14px; background:rgba(239, 68, 68, 0.12); border:1px solid rgba(239, 68, 68, 0.35); border-radius:8px; color:#f87171; font-weight:700; text-align:left; font-size:0.85rem;">` +
+                        dependents.map(d => `• ${escapeHtml(d)}`).join('<br>') +
+                        `</div>Riblocca prima queste progressioni successive per poter ribloccare "${escapeHtml(ex.name)}".`,
+                        "Ho Capito",
+                        false,
+                        () => openGymExerciseDetailDrawer(exId),
+                        null,
+                        () => openGymExerciseDetailDrawer(exId)
+                    );
+                }
+                return;
+            }
+
+            const xpToDeduct = computeGymExerciseEarnedXp(ex, st);
+            const doRelock = () => {
+                gymState[exId] = {
+                    unlocked: false,
+                    val: 0,
+                    verified: false,
+                    verifiedVal: 0,
+                    prLoadKg: 0,
+                    prReps: 0,
+                    best1Rm: 0,
+                    history: []
+                };
+                saveGymStateLocally();
+                if (typeof saveState === 'function') saveState();
+                if (typeof updateUI === 'function') updateUI();
+                renderGymSection();
+                if (modal) modal.classList.remove('active');
+                if (typeof showAppToast === 'function') {
+                    showAppToast(`Esercizio "${ex.name}" ribloccato (-${xpToDeduct} XP)`, "info");
+                }
+            };
+
+            if (typeof openCustomModal === 'function') {
+                const lockTitleIcon = (typeof window !== 'undefined' && window.APP_ICONS && window.APP_ICONS.lock) ? window.APP_ICONS.lock + ' ' : '';
+                openCustomModal(
+                    `${lockTitleIcon}Riblocca Esercizio`,
+                    `Sei sicuro di voler ribloccare <strong>"${escapeHtml(ex.name)}"</strong>?<br><br>` +
+                    `L'esercizio tornerà nello stato <strong>Bloccato</strong>, lo stato di verifica/PR locale verrà azzerato e ti verranno sottratti <strong>-${xpToDeduct} XP</strong>.`,
+                    "Sì, Riblocca",
+                    true,
+                    doRelock,
+                    null,
+                    () => openGymExerciseDetailDrawer(exId)
+                );
+            } else {
+                doRelock();
+            }
+        }
+        window.askRelockGymExercise = askRelockGymExercise;
 
         function openGymExerciseDetailDrawer(exId) {
             const ex = getGymExerciseById(exId);
@@ -20221,14 +20516,32 @@ let currentUser = null;
             const lvl = best1Rm > 0 ? getGymStrengthLevel(ex, bwRatio, bwInfo.gender) : null;
             const history = Array.isArray(st.history) ? st.history.slice().reverse().slice(0, 10) : [];
             const equipLabel = GYM_EQUIP_LABELS[ex.equipment] || ex.equipment || '';
+            const rarity = getGymTierRarity(ex.tier || 1);
+            const earnedXp = isUnlocked ? computeGymExerciseEarnedXp(ex, st) : 0;
 
-            titleEl.innerText = `🏋️ ${ex.name}`;
+            const prereqs = Array.isArray(ex.prerequisites) ? ex.prerequisites : [];
+            const prereqsHtml = prereqs.length > 0 ? `
+                <div style="padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.025); border:1px solid var(--line-color); display:flex; flex-direction:column; gap:5px;">
+                    <div style="font-size:0.72rem; font-weight:800; color:var(--subtext); text-transform:uppercase; letter-spacing:0.04em;">Prerequisiti consigliati</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                        ${prereqs.map(pid => {
+                            const pEx = getGymExerciseById(pid);
+                            const pDone = !!(gymState && gymState[pid] && gymState[pid].unlocked);
+                            return `<span class="gym-metric-pill ${pDone ? 'accent' : ''}" style="display:inline-flex; align-items:center; gap:4px; font-size:0.72rem;">${pDone ? GYM_SVG_ICONS.check : GYM_SVG_ICONS.lock}<span>${escapeHtml(pEx ? pEx.name : pid)}</span></span>`;
+                        }).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            titleEl.innerText = ex.name;
             bodyEl.innerHTML = `
                 <div style="display:flex; flex-direction:column; gap:11px; text-align:left;">
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                        <span style="font-size:0.78rem; color:var(--subtext); font-weight:700;">${escapeHtml(ex.muscleGroup)} · ${escapeHtml(equipLabel)}${ex.isCustom ? ' · ✨ Custom' : ''}</span>
-                        <span class="gym-tier-badge gym-tier-${ex.tier || 1}">${GYM_TIER_LABELS[ex.tier || 1] || 'Tier ' + (ex.tier || 1)}</span>
+                        <span style="font-size:0.78rem; color:var(--subtext); font-weight:700;">${escapeHtml(ex.muscleGroup)} · ${escapeHtml(equipLabel)}${ex.isCustom ? ' · Personalizzato' : ''}</span>
+                        <span class="gym-tier-badge gym-tier-${ex.tier || 1}" style="display:inline-flex; align-items:center; gap:4px;">${rarity.icon || ''}<span>${GYM_TIER_LABELS[ex.tier || 1] || 'Tier ' + (ex.tier || 1)}</span></span>
                     </div>
+
+                    ${prereqsHtml}
 
                     <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">
                         <div style="padding:8px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--line-color); text-align:center;">
@@ -20247,19 +20560,19 @@ let currentUser = null;
 
                     <div style="padding:10px; border-radius:11px; background:rgba(56,189,248,0.07); border:1px solid rgba(56,189,248,0.28); display:flex; flex-direction:column; gap:7px;">
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                            <span style="font-size:0.8rem; font-weight:800; color:#38bdf8;">${isVerified ? `🛡️ Verificato AI (${st.verifiedVal || st.val || 0} rip)` : '🛡️ Verifica Ripetizioni Coach Ares AI'}</span>
-                            <span style="font-size:0.72rem; color:var(--subtext); font-weight:700;">+${ex.unlockXp || 100} XP sblocco</span>
+                            <span style="font-size:0.8rem; font-weight:800; color:#38bdf8; display:inline-flex; align-items:center; gap:5px;">${GYM_SVG_ICONS.shield}<span>${isVerified ? `Verificato AI (${st.verifiedVal || st.val || 0} rip)` : 'Verifica Ripetizioni Coach Ares AI'}</span></span>
+                            <span style="font-size:0.72rem; color:var(--subtext); font-weight:700;">+${ex.unlockXp || 60} XP sblocco</span>
                         </div>
                         <div style="font-size:0.74rem; color:var(--subtext); line-height:1.4;">
                             Coach Ares verifica tecnica e <strong>numero di ripetizioni</strong> dal video. Il <strong>carico (kg)</strong> resta privato sul tuo dispositivo e <strong>non influenza gli XP</strong>.
                         </div>
-                        <button type="button" class="btn-confirm" onclick="document.getElementById('custom-modal').classList.remove('active'); openGymVerificationModal('${escapeJsAttr(exId)}');" style="width:100%; padding:9px 12px; font-size:0.82rem; font-weight:800;">
-                            🎥 ${isVerified ? 'Aggiorna Verifica Ripetizioni AI' : 'Verifica Ripetizioni con Coach Ares AI'}
+                        <button type="button" class="btn-confirm" onclick="document.getElementById('custom-modal').classList.remove('active'); openGymVerificationModal('${escapeJsAttr(exId)}');" style="width:100%; padding:9px 12px; font-size:0.82rem; font-weight:800; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                            ${GYM_SVG_ICONS.video}<span>${isVerified ? 'Aggiorna Verifica Ripetizioni AI' : 'Verifica Ripetizioni con Coach Ares AI'}</span>
                         </button>
                     </div>
 
                     <div style="padding:10px; border-radius:11px; background:rgba(255,255,255,0.025); border:1px solid var(--line-color); display:flex; flex-direction:column; gap:8px;">
-                        <div style="font-size:0.78rem; font-weight:800; color:var(--text);">📝 Registra Carico Locale (Privato)</div>
+                        <div style="font-size:0.78rem; font-weight:800; color:var(--text); display:inline-flex; align-items:center; gap:5px;">${GYM_SVG_ICONS.barbell}<span>Registra Carico Locale (Privato)</span></div>
                         <div class="gym-pr-form-grid">
                             <div>
                                 <label style="font-size:0.7rem; color:var(--subtext); display:block; margin-bottom:3px;">Carico (kg)</label>
@@ -20271,14 +20584,14 @@ let currentUser = null;
                             </div>
                         </div>
                         <div style="display:flex; gap:6px;">
-                            <button type="button" class="btn-confirm" onclick="submitManualGymPr('${escapeJsAttr(exId)}')" style="flex:2; padding:8px 10px; font-size:0.8rem;">💾 Salva Serie / PR</button>
-                            <button type="button" class="btn-auth-secondary" onclick="openBarbellPlateCalculatorModal(Number(document.getElementById('gym-drawer-kg-input').value) || ${prLoad || 60})" style="flex:1; padding:8px 10px; font-size:0.78rem;">⚖️ Dischi</button>
+                            <button type="button" class="btn-confirm" onclick="submitManualGymPr('${escapeJsAttr(exId)}')" style="flex:2; padding:8px 10px; font-size:0.8rem; display:inline-flex; align-items:center; justify-content:center; gap:5px;">${GYM_SVG_ICONS.save}<span>Salva Serie / PR</span></button>
+                            <button type="button" class="btn-auth-secondary" onclick="openBarbellPlateCalculatorModal(Number(document.getElementById('gym-drawer-kg-input').value) || ${prLoad || 60})" style="flex:1; padding:8px 10px; font-size:0.78rem; display:inline-flex; align-items:center; justify-content:center; gap:5px;">${GYM_SVG_ICONS.barbell}<span>Dischi</span></button>
                         </div>
                     </div>
 
                     ${history.length > 0 ? `
                     <div>
-                        <div style="font-size:0.76rem; font-weight:800; color:var(--subtext); margin-bottom:5px;">📈 Storico Progressi Locale (${history.length})</div>
+                        <div style="font-size:0.76rem; font-weight:800; color:var(--subtext); margin-bottom:5px; display:inline-flex; align-items:center; gap:5px;">${GYM_SVG_ICONS.chart}<span>Storico Progressi Locale (${history.length})</span></div>
                         <div class="gym-history-list">
                             ${history.map(h => {
                                 const dStr = h.ts ? new Date(h.ts).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) : '';
@@ -20289,11 +20602,16 @@ let currentUser = null;
                             }).join('')}
                         </div>
                     </div>` : ''}
+
+                    ${isUnlocked ? `
+                    <button type="button" class="relock-btn" id="btn-gym-relock" onclick="askRelockGymExercise('${escapeJsAttr(exId)}')" style="width:100%; justify-content:center; padding:8px 12px; display:inline-flex; align-items:center; gap:6px;">
+                        ${GYM_SVG_ICONS.lock}<span>Riblocca Esercizio (-${earnedXp} XP)</span>
+                    </button>` : ''}
                 </div>
             `;
 
             actionsEl.innerHTML = `
-                ${ex.isCustom ? `<button type="button" class="btn-danger-confirm" onclick="confirmDeleteCustomGymExercise('${escapeJsAttr(exId)}')" style="flex:1;">🗑️ Elimina</button>` : ''}
+                ${ex.isCustom ? `<button type="button" class="btn-danger-confirm" onclick="confirmDeleteCustomGymExercise('${escapeJsAttr(exId)}')" style="flex:1; display:inline-flex; align-items:center; justify-content:center; gap:5px;">${GYM_SVG_ICONS.trash}<span>Elimina</span></button>` : ''}
                 <button type="button" class="btn-cancel" onclick="document.getElementById('custom-modal').classList.remove('active')" style="flex:1;">Chiudi</button>
             `;
             modal.classList.add('active');
@@ -20315,7 +20633,7 @@ let currentUser = null;
                 renderGymSection();
                 openGymExerciseDetailDrawer(exId);
                 if (typeof showAppToast === 'function') {
-                    showAppToast(res.isNew1RmPr ? `🏆 Nuovo 1RM locale: ${res.epley1Rm} kg (${kg} kg × ${reps})!` : `💾 Serie salvata: ${kg} kg × ${reps} (1RM ${res.epley1Rm} kg)`, "success");
+                    showAppToast(res.isNew1RmPr ? `Nuovo 1RM locale: ${res.epley1Rm} kg (${kg} kg × ${reps})` : `Serie salvata: ${kg} kg × ${reps} (1RM ${res.epley1Rm} kg)`, "success");
                 }
             }
         }
@@ -20328,7 +20646,7 @@ let currentUser = null;
             if (ok) {
                 renderGymSection();
                 if (typeof renderLiveWorkoutStudio === 'function') renderLiveWorkoutStudio();
-                if (typeof showAppToast === 'function') showAppToast("🗑️ Esercizio personalizzato eliminato.", "info");
+                if (typeof showAppToast === 'function') showAppToast("Esercizio personalizzato eliminato.", "info");
             }
         }
         window.confirmDeleteCustomGymExercise = confirmDeleteCustomGymExercise;
@@ -20343,7 +20661,7 @@ let currentUser = null;
             if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard');
             titleEl.style.display = '';
 
-            titleEl.innerText = '＋ Nuovo Esercizio Palestra';
+            titleEl.innerText = 'Nuovo Esercizio Palestra';
             bodyEl.innerHTML = `
                 <div style="display:flex; flex-direction:column; gap:10px; text-align:left;">
                     <div class="auth-form-group" style="margin:0;">
@@ -20373,14 +20691,9 @@ let currentUser = null;
                             </select>
                         </div>
                     </div>
-                    <div class="auth-form-group" style="margin:0;">
-                        <label>Livello / Tier Progressione</label>
-                        <select id="custom-gym-tier">
-                            <option value="1">Tier 1 · Base (+60 XP)</option>
-                            <option value="2" selected>Tier 2 · Intermedio (+200 XP)</option>
-                            <option value="3">Tier 3 · Avanzato (+550 XP)</option>
-                            <option value="4">Tier 4 · Elite (+1.200 XP)</option>
-                        </select>
+                    <div style="padding:8px 10px; border-radius:10px; background:rgba(148,163,184,0.10); border:1px solid var(--line-color); font-size:0.75rem; color:var(--subtext); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <span>Classificazione automatica:</span>
+                        <span class="gym-tier-badge gym-tier-1">Tier 1 · Base (+60 XP)</span>
                     </div>
                     <div id="custom-gym-err" class="auth-error" style="min-height:0;"></div>
                 </div>
@@ -20397,8 +20710,7 @@ let currentUser = null;
             const name = (document.getElementById('custom-gym-name') || {}).value || '';
             const muscleGroup = (document.getElementById('custom-gym-muscle') || {}).value || 'Petto';
             const equipment = (document.getElementById('custom-gym-equip') || {}).value || 'manubri';
-            const tier = parseInt((document.getElementById('custom-gym-tier') || {}).value || '2', 10);
-            const res = createCustomGymExercise({ name, muscleGroup, equipment, tier });
+            const res = createCustomGymExercise({ name, muscleGroup, equipment, tier: 1 });
             const errEl = document.getElementById('custom-gym-err');
             if (!res.ok) {
                 if (errEl) errEl.innerText = res.error || 'Dati non validi.';
@@ -20408,7 +20720,7 @@ let currentUser = null;
             if (modal) modal.classList.remove('active');
             renderGymSection();
             if (typeof renderLiveWorkoutStudio === 'function') renderLiveWorkoutStudio();
-            if (typeof showAppToast === 'function') showAppToast(`✨ "${res.exercise.name}" aggiunto in ${muscleGroup}!`, "success");
+            if (typeof showAppToast === 'function') showAppToast(`"${res.exercise.name}" aggiunto in ${muscleGroup} (Tier 1 · +60 XP)`, "success");
         }
         window.submitCreateCustomGymModal = submitCreateCustomGymModal;
 
@@ -20433,7 +20745,7 @@ let currentUser = null;
             titleEl.style.display = '';
 
             const initVal = isFinite(Number(initialTargetKg)) && Number(initialTargetKg) > 0 ? Number(initialTargetKg) : 80;
-            titleEl.innerText = '⚖️ Calcolatore Dischi Bilanciere';
+            titleEl.innerText = 'Calcolatore Dischi Bilanciere';
             bodyEl.innerHTML = `
                 <div style="display:flex; flex-direction:column; gap:10px; text-align:left;">
                     <div class="gym-pr-form-grid">
@@ -20470,7 +20782,7 @@ let currentUser = null;
             const bar = parseFloat((document.getElementById('plate-calc-bar') || {}).value);
             const res = calculateBarbellPlates(target, isNaN(bar) ? 20 : bar);
             if (!res.valid) {
-                box.innerHTML = `<div style="padding:12px; border-radius:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:0.82rem; text-align:center;">⚠️ ${escapeHtml(res.reason)}</div>`;
+                box.innerHTML = `<div style="padding:12px; border-radius:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:0.82rem; text-align:center;">${escapeHtml(res.reason)}</div>`;
                 return;
             }
             const expandedPlates = [];
@@ -20537,7 +20849,12 @@ let currentUser = null;
         window.resolveEffectiveTheme = resolveEffectiveTheme;
 
         function initCategorySelect() {
+            if (typeof activeTreeDiscipline !== 'undefined' && activeTreeDiscipline === 'palestra') {
+                syncCategorySelectForDiscipline();
+                return;
+            }
             const select = document.getElementById('categorySelect');
+            if (!select) return;
             select.innerHTML = '<option value="all">Tutte le sezioni</option>';
             categories.forEach(cat => {
                 const opt = document.createElement('option');
@@ -20549,6 +20866,10 @@ let currentUser = null;
         }
 
         function changeCategory(catId) {
+            if (typeof activeTreeDiscipline !== 'undefined' && activeTreeDiscipline === 'palestra') {
+                setGymMuscleFilter(catId);
+                return;
+            }
             currentCategoryFilter = catId;
             localStorage.setItem('naiontrackCategory', catId);
             updateUI();
@@ -27295,8 +27616,8 @@ function updateUI() {
             const filterBarHtml = `
                 <div class="diary-filter-bar" role="tablist" aria-label="Filtro disciplina diario">
                     <button type="button" class="diary-filter-btn ${diaryDisciplineFilter === 'all' ? 'active' : ''}" onclick="setDiaryDisciplineFilter('all')">Tutti (${allWorkouts.length})</button>
-                    <button type="button" class="diary-filter-btn ${diaryDisciplineFilter === 'calisthenics' ? 'active' : ''}" onclick="setDiaryDisciplineFilter('calisthenics')">🤸 Calisthenics</button>
-                    <button type="button" class="diary-filter-btn ${diaryDisciplineFilter === 'gym' ? 'active' : ''}" onclick="setDiaryDisciplineFilter('gym')">🏋️ Palestra</button>
+                    <button type="button" class="diary-filter-btn ${diaryDisciplineFilter === 'calisthenics' ? 'active' : ''}" onclick="setDiaryDisciplineFilter('calisthenics')">Calisthenics</button>
+                    <button type="button" class="diary-filter-btn ${diaryDisciplineFilter === 'gym' ? 'active' : ''}" onclick="setDiaryDisciplineFilter('gym')">Palestra</button>
                 </div>
             `;
 
@@ -30839,23 +31160,23 @@ function updateUI() {
                     </svg>`
                 };
 
-                const quickPresets = [
+                const calisthenicsPresets = [
                     { id: 'smart', title: 'Smart Skill-Tree', desc: 'Esercizi sbloccati calibrati sui tuoi massimali', xp: 150, maxDay: 5 },
                     { id: 'push', title: 'Push & Planche', desc: 'Push-up, dip e propedeutiche di planche', xp: 150, maxDay: 5 },
                     { id: 'pull', title: 'Pull & Levers', desc: 'Trazioni, Muscle-Up e front/back lever', xp: 150, maxDay: 5 },
                     { id: 'handstand_core', title: 'Handstand & Core', desc: 'Verticale, L-Sit e tenute di core', xp: 150, maxDay: 5 },
-                    { id: 'legs', title: 'Gambe & Potenza', desc: 'Squat, Pistol e forza esplosiva', xp: 150, maxDay: 5 }
-                ];
-                const fullPresets = [
-                    { id: 'full_body', title: 'Full Body', desc: 'Sessione completa dinamica su tutte le catene', xp: 500, maxDay: 1 },
-                    { id: 'custom', title: 'Crea da Zero', desc: 'Costruisci e salva una scheda su misura (Calisthenics + Palestra)', xp: 500, maxDay: 1 },
-                    { id: 'saved', title: `Schede Salvate (${savedRoutines.length})`, desc: 'Avvia o modifica le tue routine salvate', xp: 500, maxDay: 1 }
+                    { id: 'legs', title: 'Gambe & Potenza', desc: 'Squat, Pistol e forza esplosiva', xp: 150, maxDay: 5 },
+                    { id: 'full_body', title: 'Full Body', desc: 'Sessione completa dinamica su tutte le catene', xp: 500, maxDay: 1 }
                 ];
                 const gymHybridPresets = [
                     { id: 'gym_ppl', title: 'Push / Pull / Legs', desc: 'Panca, Rematore, Squat e complementari con carico kg', xp: 500, maxDay: 1 },
                     { id: 'gym_upper_lower', title: 'Upper / Lower Forza', desc: 'Fondamentali bilanciere e manubri parte alta e gambe', xp: 500, maxDay: 1 },
                     { id: 'gym_full_body', title: 'Full Body Pesi', desc: 'Squat, Panca, Stacco, Military Press e Trazioni', xp: 500, maxDay: 1 },
                     { id: 'hybrid_streetlifting', title: 'Ibrido Streetlifting', desc: 'Mix Calisthenics + fondamentali Palestra con bilanciere', xp: 500, maxDay: 1 }
+                ];
+                const customPresets = [
+                    { id: 'custom', title: 'Crea da Zero', desc: 'Costruisci e salva una scheda su misura (Calisthenics + Palestra)', xp: 500, maxDay: 1 },
+                    { id: 'saved', title: `Schede Salvate (${savedRoutines.length})`, desc: 'Avvia o modifica le tue routine salvate', xp: 500, maxDay: 1 }
                 ];
 
                 const quotaToday = getDailyWorkoutQuotaStatus();
@@ -30886,7 +31207,7 @@ function updateUI() {
                 `;
 
                 // ==============================================================
-                // SCHERMATA 1: HUB ALLENAMENTI (PULITISSIMO — SOLO SCELTA SCHEDA)
+                // SCHERMATA 1: HUB ALLENAMENTI (CALISTHENICS -> PALESTRA -> PERSONALIZZATI)
                 // ==============================================================
                 if (lwSetupScreen === 'hub') {
                     root.innerHTML = `
@@ -30898,14 +31219,14 @@ function updateUI() {
                             </div>
                         </div>
 
-                        <div class="lw-section-kicker">Allenamenti Rapidi · +150 XP</div>
-                        <div class="lw-preset-grid lw-preset-vertical-list">${quickPresets.map(renderPresetRow).join('')}</div>
-
-                        <div class="lw-section-kicker" style="margin-top:16px;">Completi & Personalizzati · +500 XP</div>
-                        <div class="lw-preset-vertical-list">${fullPresets.map(renderPresetRow).join('')}</div>
+                        <div class="lw-section-kicker">Calisthenics · +150 / +500 XP</div>
+                        <div class="lw-preset-grid lw-preset-vertical-list">${calisthenicsPresets.map(renderPresetRow).join('')}</div>
 
                         <div class="lw-section-kicker" style="margin-top:16px;">Palestra & Ibrido · +500 XP</div>
                         <div class="lw-preset-vertical-list">${gymHybridPresets.map(renderPresetRow).join('')}</div>
+
+                        <div class="lw-section-kicker" style="margin-top:16px;">Personalizzati · +500 XP</div>
+                        <div class="lw-preset-vertical-list">${customPresets.map(renderPresetRow).join('')}</div>
                     `;
                     return;
                 }
@@ -31063,7 +31384,7 @@ function updateUI() {
                 const catFilterChipsHtml = [
                     { id: 'all', lbl: 'Tutte' },
                     { id: 'calisthenics', lbl: 'Calisthenics' },
-                    { id: 'gym', lbl: '🏋️ Palestra' },
+                    { id: 'gym', lbl: 'Palestra' },
                     { id: 'push', lbl: 'Spinta' },
                     { id: 'pull', lbl: 'Tirata' },
                     { id: 'static', lbl: 'Statiche' },
