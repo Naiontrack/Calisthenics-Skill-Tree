@@ -18648,8 +18648,17 @@ let currentUser = null;
 
         // SALVATAGGIO DATI (Locale o Firebase con isolamento account)
         function saveState() {
+            if (currentUser && typeof _lastKnownServerWxpByUid !== 'undefined') {
+                const knownWxp = _lastKnownServerWxpByUid[currentUser.uid];
+                if (typeof knownWxp === 'number' && knownWxp > (userWorkoutXp || 0)) {
+                    userWorkoutXp = knownWxp;
+                }
+            }
             const currentXp = getTotalXp();
             if (currentUser) {
+                if (typeof syncLastKnownServerWorkoutXp === 'function') {
+                    syncLastKnownServerWorkoutXp(currentUser.uid, userWorkoutXp || 0, false);
+                }
                 db.collection("users").doc(currentUser.uid).set({
                     nickname: userNickname || currentUser.displayName || currentUser.email.split('@')[0],
                     totalXp: currentXp,
@@ -19632,6 +19641,9 @@ let currentUser = null;
             } else if (t === 'event' || t === 'pollVote') {
                 if (options.id) keys.push(`poll_ev|${options.id}`);
                 if (includeBroad || options.fromOneSignal || !options.id) keys.push('poll_recent');
+            } else if (t === 'referralBonus') {
+                if (options.id) keys.push(`ref_bonus|${options.id}`);
+                if (includeBroad || options.fromOneSignal || !options.id) keys.push('ref_bonus_recent');
             }
             return keys;
         }
@@ -20387,7 +20399,7 @@ let currentUser = null;
             } else if (t === 'referralBonus') {
                 if (typeof switchMainTab === 'function') switchMainTab('profile');
                 if (typeof openProfileHubPanel === 'function') openProfileHubPanel('share');
-                pulseNotificationTargetElement(['#share-invite-section', '#profile-subpanel-share'], 2600);
+                pulseNotificationTargetElement(['#share-section', '#profile-panel-share'], 2600);
             } else if (t === 'inactivity') {
                 if (typeof switchMainTab === 'function') switchMainTab('workouts');
                 if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
@@ -20566,9 +20578,29 @@ let currentUser = null;
             });
         }
 
-        // CARICAMENTO STATO UTENTE
+        // CARICAMENTO STATO UTENTE (con guard anti-doppio-avvio per prevenire race condition su referral e device registration)
+        let _lastLoadedAuthUid = null;
+        let _lastLoadedAuthTs = 0;
+        const _lastKnownServerWxpByUid = {};
+
+        function syncLastKnownServerWorkoutXp(uid, wxp, allowDecrease = false) {
+            if (!uid) return;
+            const val = Math.max(0, Number(wxp) || 0);
+            const prev = _lastKnownServerWxpByUid[uid] || 0;
+            const next = allowDecrease ? val : Math.max(prev, val);
+            _lastKnownServerWxpByUid[uid] = next;
+            try { localStorage.setItem('cal_last_known_wxp_' + uid, String(next)); } catch (_) {}
+        }
+        window.syncLastKnownServerWorkoutXp = syncLastKnownServerWorkoutXp;
+
         function loadUserData(user) {
             if (user) {
+                const nowLoadTs = Date.now();
+                if (_lastLoadedAuthUid === user.uid && (nowLoadTs - _lastLoadedAuthTs) < 4000) {
+                    return;
+                }
+                _lastLoadedAuthUid = user.uid;
+                _lastLoadedAuthTs = nowLoadTs;
                 currentUser = user;
                 // Azzera subito eventuali ruoli/profilo in memoria dell'account precedente prima di caricare Firestore
                 userNickname = "";
@@ -20631,6 +20663,11 @@ let currentUser = null;
                         if (typeof checkAndShowFounderRevocationNotices === 'function') checkAndShowFounderRevocationNotices(data.pendingFounderNotices, user.uid);
                         userWorkoutXp = data.workoutXp || 0;
                         localStorage.setItem(getWorkoutXpStorageKey(), String(userWorkoutXp));
+                        if (typeof MAX_REFERRAL_INVITES !== 'undefined') {
+                            const initClaimedLen = Array.isArray(data.claimedReferralUids) ? data.claimedReferralUids.length : 0;
+                            currentUserReferralsCount = Math.min(MAX_REFERRAL_INVITES, Math.max(Number(data.referralsCount) || 0, initClaimedLen));
+                            if (typeof updateProfileHubSubtitles === 'function') updateProfileHubSubtitles();
+                        }
 
                         // Streak e data ultimo allenamento sono isolati per questo account
                         userStreak = (data.streak !== undefined) ? (data.streak || 0) : 0;
@@ -20688,34 +20725,42 @@ let currentUser = null;
                         try { updateAppPresence(true); } catch(e) {}
 
                         // Listener Realtime per aggiornamenti XP e bonus in tempo reale
-                        // Guard anti-falsi-positivi: NON mostra mai "Ricevuti +X XP bonus!" alla riapertura dell'app!
+                        // Guard anti-falsi-positivi: NON mostra mai "Ricevuti +X XP bonus!" alla riapertura dell'app né doppi toast su accredito referral!
                         if (userProfileListenerUnsubscribe) {
                             userProfileListenerUnsubscribe();
                             userProfileListenerUnsubscribe = null;
                         }
                         const wxpKey = 'cal_last_known_wxp_' + user.uid;
-                        let lastKnownServerWxp = Math.max(Number(userWorkoutXp) || 0, Number(localStorage.getItem(wxpKey)) || 0);
-                        try { localStorage.setItem(wxpKey, String(lastKnownServerWxp)); } catch (_) {}
+                        const initKnownWxp = Math.max(Number(userWorkoutXp) || 0, Number(localStorage.getItem(wxpKey)) || 0, _lastKnownServerWxpByUid[user.uid] || 0);
+                        syncLastKnownServerWorkoutXp(user.uid, initKnownWxp, false);
                         let isInitialProfileLiveSnap = true;
                         userProfileListenerUnsubscribe = db.collection("users").doc(user.uid).onSnapshot(liveDoc => {
                             if (liveDoc && liveDoc.exists) {
                                 const liveData = liveDoc.data() || {};
                                 const liveWorkoutXp = Number(liveData.workoutXp) || 0;
+                                const prevKnownWxp = _lastKnownServerWxpByUid[user.uid] || 0;
                                 const wasInitialSnap = isInitialProfileLiveSnap;
                                 const isFromCache = !!(liveDoc.metadata && liveDoc.metadata.fromCache);
                                 const isLocalWrite = !!(liveDoc.metadata && liveDoc.metadata.hasPendingWrites);
                                 if (!isFromCache) {
                                     isInitialProfileLiveSnap = false;
                                 }
-                                const isGenuineRemoteBonus = !wasInitialSnap && !isFromCache && !isLocalWrite && (liveWorkoutXp > lastKnownServerWxp) && (Date.now() >= (_silentNotifUntil || 0));
+                                if (typeof MAX_REFERRAL_INVITES !== 'undefined') {
+                                    const liveClaimedLen = Array.isArray(liveData.claimedReferralUids) ? liveData.claimedReferralUids.length : 0;
+                                    const liveRefCount = Math.min(MAX_REFERRAL_INVITES, Math.max(Number(liveData.referralsCount) || 0, liveClaimedLen));
+                                    if (liveRefCount !== currentUserReferralsCount) {
+                                        currentUserReferralsCount = liveRefCount;
+                                        if (typeof updateProfileHubSubtitles === 'function') updateProfileHubSubtitles();
+                                    }
+                                }
+                                const isGenuineRemoteBonus = !wasInitialSnap && !isFromCache && !isLocalWrite && (liveWorkoutXp > prevKnownWxp) && (Date.now() >= (_silentNotifUntil || 0));
                                 const xpIncreased = isGenuineRemoteBonus;
                                 if (isGenuineRemoteBonus) {
-                                    const diff = liveWorkoutXp - lastKnownServerWxp;
+                                    const diff = liveWorkoutXp - prevKnownWxp;
                                     showAppToast("🎉 Ricevuti +" + diff.toLocaleString() + " XP bonus!", "success");
                                 }
-                                if (liveWorkoutXp > lastKnownServerWxp || !isFromCache) {
-                                    lastKnownServerWxp = Math.max(lastKnownServerWxp, liveWorkoutXp);
-                                    try { localStorage.setItem(wxpKey, String(lastKnownServerWxp)); } catch (_) {}
+                                if (liveWorkoutXp > prevKnownWxp || !isFromCache) {
+                                    syncLastKnownServerWorkoutXp(user.uid, Math.max(prevKnownWxp, liveWorkoutXp), false);
                                 }
                                 userWorkoutXp = liveWorkoutXp;
                                 try { localStorage.setItem(getWorkoutXpStorageKey(), String(userWorkoutXp)); } catch(e) {}
@@ -20804,6 +20849,8 @@ let currentUser = null;
                     }
                 });
             } else {
+                _lastLoadedAuthUid = null;
+                _lastLoadedAuthTs = 0;
                 currentUser = null;
                 userNickname = "";
                 userProfileData = {};
@@ -20889,6 +20936,9 @@ let currentUser = null;
                 if (currentMainTab === 'arena') {
                     renderChallengesList();
                 }
+                if (typeof maybeAutoOpenReferralSignupModal === 'function') {
+                    maybeAutoOpenReferralSignupModal();
+                }
             }
             loadUserData(user);
         });
@@ -20930,6 +20980,8 @@ let currentUser = null;
             _lastSyncedPushUid = null;
             _lastSyncedPushSubId = null;
             auth.signOut().then(() => {
+                _lastLoadedAuthUid = null;
+                _lastLoadedAuthTs = 0;
                 currentUser = null;
                 if (typeof lastAuthSignupStatus !== 'undefined') lastAuthSignupStatus = null;
                 userNickname = "";
@@ -22042,9 +22094,13 @@ function updateUI() {
             }
 
             // Salvataggio su Firestore se autenticato
+            // IMPORTANTE: esegui prima l'eventuale safety-net processPendingReferral (PRIMA di scrivere profileConfigured: true)
+            // così un nuovo utente con invito pendente non viene mai scartato come "già configurato", e sincronizza sempre referredNick!
             if (currentUser && typeof db !== 'undefined') {
-                db.collection("users").doc(currentUser.uid).set({
+                const wizardUid = currentUser.uid;
+                const wizardProfilePayload = {
                     nickname: userNickname,
+                    referredNick: userNickname,
                     heightCm: wizardState.heightCm,
                     weightKg: wizardState.weightKg,
                     gender: finalGender,
@@ -22053,9 +22109,18 @@ function updateUI() {
                     galaxyBg: false,
                     profileConfigured: true,
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true }).catch(err => {
+                };
+                const writeWizardProfile = () => db.collection("users").doc(wizardUid).set(wizardProfilePayload, { merge: true }).catch(err => {
                     console.warn("Errore sync Firestore profilo:", err);
                 });
+                const hasLocalRef = (typeof getPendingReferralCode === 'function') ? !!getPendingReferralCode() : false;
+                if (typeof processPendingReferral === 'function' && hasLocalRef) {
+                    Promise.resolve(processPendingReferral(currentUser.uid))
+                        .catch(() => {})
+                        .finally(() => writeWizardProfile());
+                } else {
+                    writeWizardProfile();
+                }
             }
 
             // Chiudi modale e rimuovi classe wizard
@@ -22082,11 +22147,6 @@ function updateUI() {
             // Notifica toast di benvenuto/completamento
             if (typeof showInAppToast === 'function') {
                 showInAppToast("🎉 Profilo Configurato!", "Benvenuto in Occhionero's Calisthenics Tree!", { duration: 4000 });
-            }
-
-            // Safety net: se c'è un invito amico pendente non ancora processato, elaboralo ora che il profilo ha nickname
-            if (currentUser && typeof processPendingReferral === 'function' && typeof getPendingReferralCode === 'function' && getPendingReferralCode()) {
-                processPendingReferral(currentUser.uid);
             }
 
             // Avvia automaticamente la guida interattiva completa dell'app per i nuovi utenti subito dopo la configurazione!
@@ -22972,6 +23032,15 @@ function updateUI() {
 
         // ACCESSO TRAMITE GOOGLE
         function loginWithGoogle() {
+            // Se l'utente ha inserito o incollato un codice/link invito nel modal di registrazione, salvalo prima del popup Google
+            try {
+                const manualRefInput = document.getElementById('auth-referral-code-input');
+                if (manualRefInput && manualRefInput.value && typeof extractReferralCodeFromInput === 'function' && typeof persistPendingReferralCode === 'function') {
+                    const parsedCode = extractReferralCodeFromInput(manualRefInput.value);
+                    if (parsedCode) persistPendingReferralCode(parsedCode);
+                }
+            } catch (_) {}
+
             const provider = new firebase.auth.GoogleAuthProvider();
             provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -22982,11 +23051,13 @@ function updateUI() {
             auth.signInWithPopup(provider)
                 .then((userCred) => {
                     const user = userCred && userCred.user ? userCred.user : auth.currentUser;
-                    const isNewGoogleUser = !!(userCred && userCred.additionalUserInfo && userCred.additionalUserInfo.isNewUser);
+                    const hasExplicitSignal = !!(userCred && userCred.additionalUserInfo && typeof userCred.additionalUserInfo.isNewUser === 'boolean');
+                    const isNewGoogleUser = hasExplicitSignal ? !!userCred.additionalUserInfo.isNewUser : false;
                     if (user && user.uid) {
                         lastAuthSignupStatus = {
                             uid: user.uid,
                             isNewUser: isNewGoogleUser,
+                            hasExplicitSignal: hasExplicitSignal,
                             ts: Date.now()
                         };
                     }
@@ -23065,6 +23136,14 @@ function updateUI() {
                             ? `<span class="auth-hint">Minimo 8 caratteri ed almeno un carattere speciale (!@#$%^&*)</span>`
                             : `<div style="text-align:right; margin-top:6px;"><button type="button" id="btn-forgot-password-login" onclick="sendPasswordResetFromLoginModal()" style="background:none; border:none; padding:0; color:var(--accent); font-size:0.78rem; font-weight:700; cursor:pointer; text-decoration:underline;">Password dimenticata?</button></div>`}
                     </div>
+                    ${!isLogin ? `
+                    <div class="auth-form-group" style="margin-top:8px;">
+                        <label style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                            <span>🎁 Codice o link invito <span style="opacity:0.65; font-weight:500;">(opzionale)</span></span>
+                            ${activeRefCode ? `<span style="font-size:0.7rem; color:#10b981; font-weight:700;">✅ Rilevato</span>` : ''}
+                        </label>
+                        <input type="text" id="auth-referral-code-input" value="${escapeHtml(activeRefCode)}" placeholder="Incolla codice o link di un amico" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="font-size:0.84rem;">
+                    </div>` : ''}
                 </form>
             `;
 
@@ -23120,10 +23199,26 @@ function updateUI() {
             if (activeRefCode && typeof db !== 'undefined') {
                 db.collection("users").doc(activeRefCode).get().then(rDoc => {
                     const nameEl = document.getElementById('auth-ref-inviter-name');
-                    if (nameEl && rDoc && rDoc.exists) {
+                    const bannerEl = document.getElementById('auth-referral-active-banner');
+                    if (rDoc && rDoc.exists) {
                         const rData = rDoc.data() || {};
                         const rNick = rData.nickname || rData.displayName || '';
-                        if (rNick) nameEl.innerText = rNick;
+                        if (nameEl && rNick) nameEl.innerText = rNick;
+                        const rClaimed = Array.isArray(rData.claimedReferralUids) ? rData.claimedReferralUids.length : 0;
+                        const rCount = Math.max(Number(rData.referralsCount) || 0, rClaimed);
+                        const maxInv = (typeof MAX_REFERRAL_INVITES !== 'undefined') ? MAX_REFERRAL_INVITES : 3;
+                        if (bannerEl && rCount >= maxInv) {
+                            bannerEl.style.background = 'rgba(245,158,11,0.12)';
+                            bannerEl.style.borderColor = 'rgba(245,158,11,0.45)';
+                            bannerEl.style.color = '#fde68a';
+                            bannerEl.innerHTML = `
+                                <span style="font-size:1.1rem; line-height:1.1;">ℹ️</span>
+                                <div>
+                                    <strong>Limite inviti raggiunto (${maxInv}/${maxInv})</strong><br>
+                                    <span style="color:var(--text); opacity:0.9;">${rNick ? escapeHtml(rNick) : 'Questo atleta'} ha già completato tutti i ${maxInv} inviti bonus disponibili. Puoi comunque creare il tuo account e allenarti!</span>
+                                </div>
+                            `;
+                        }
                     }
                 }).catch(() => {});
             }
@@ -23185,9 +23280,18 @@ function updateUI() {
                     // L'ACCESSO NON DEVE FUNZIONARE FINCHÉ L'EMAIL NON È VERIFICATA!
                     if (isEmailPasswordUser(user) && !user.emailVerified) {
                         // SOLO in fase di NUOVA REGISTRAZIONE (!isLogin): salva subito l'invito amico
-                        // (oppure marca che l'account è nato senza invito, così un account già registrato non potrà mai riscattare un link in seguito)
-                        const pendingRefAtSignup = (!isLogin && typeof getPendingReferralCode === 'function') ? getPendingReferralCode() : '';
+                        // (legge sia il link ?ref=... sia l'eventuale codice/link incollato manualmente nel campo opzionale)
+                        let pendingRefAtSignup = '';
+                        let signupRefOutcome = 'none'; // 'linked' | 'limit_reached' | 'same_device' | 'none'
                         if (!isLogin) {
+                            const manualRefEl = document.getElementById('auth-referral-code-input');
+                            const manualParsed = (manualRefEl && manualRefEl.value && typeof extractReferralCodeFromInput === 'function')
+                                ? extractReferralCodeFromInput(manualRefEl.value)
+                                : '';
+                            if (manualParsed && typeof persistPendingReferralCode === 'function') {
+                                persistPendingReferralCode(manualParsed);
+                            }
+                            pendingRefAtSignup = manualParsed || ((typeof getPendingReferralCode === 'function') ? getPendingReferralCode() : '');
                             try {
                                 if (pendingRefAtSignup && pendingRefAtSignup !== user.uid) {
                                     let refAlreadyFull = false;
@@ -23204,16 +23308,23 @@ function updateUI() {
                                     } catch (e) {}
 
                                     if (refAlreadyFull) {
+                                        signupRefOutcome = 'limit_reached';
                                         if (typeof clearPendingReferralCode === 'function') clearPendingReferralCode();
                                         await db.collection("users").doc(user.uid).set({
                                             email: user.email || '',
-                                            createdWithoutReferral: true,
+                                            referredBy: pendingRefAtSignup,
+                                            referredEmailVerified: false,
+                                            referredBonusProcessed: true,
+                                            referredBonusPending: false,
+                                            referredBlockedReason: 'limit_reached',
+                                            referredBlockNotified: false,
                                             createdAtMs: Date.now()
                                         }, { merge: true });
                                     } else {
                                         const fpSignup = getDeviceFingerprint();
                                         const knownSignupUids = getLocalKnownDeviceUids();
                                         if (!knownSignupUids.includes(pendingRefAtSignup)) {
+                                            signupRefOutcome = 'linked';
                                             await db.collection("users").doc(user.uid).set({
                                                 email: user.email || '',
                                                 referredBy: pendingRefAtSignup,
@@ -23226,7 +23337,8 @@ function updateUI() {
                                                 referredAt: firebase.firestore.FieldValue.serverTimestamp()
                                             }, { merge: true });
                                         } else {
-                                            // Stesso dispositivo già noto localmente -> segnala subito "same_device" senza restare mai in attesa
+                                            // Stesso dispositivo già noto localmente -> segnala subito "same_device" e avvisa l'utente al primo accesso
+                                            signupRefOutcome = 'same_device';
                                             await db.collection("users").doc(user.uid).set({
                                                 email: user.email || '',
                                                 referredBy: pendingRefAtSignup,
@@ -23235,6 +23347,7 @@ function updateUI() {
                                                 referredBonusProcessed: true,
                                                 referredBonusPending: false,
                                                 referredBlockedReason: 'same_device',
+                                                referredBlockNotified: false,
                                                 referredAtMs: Date.now(),
                                                 referredAt: firebase.firestore.FieldValue.serverTimestamp()
                                             }, { merge: true });
@@ -23252,10 +23365,11 @@ function updateUI() {
                             }
                         }
 
-                        // 1. Invia subito la mail di verifica (con redirect automatico verso ?ref=... solo se nuova registrazione invitata)
+                        // 1. Invia subito la mail di verifica (con redirect automatico verso ?ref=... solo se nuova registrazione invitata valida)
                         try {
+                            const verifyRef = (signupRefOutcome === 'linked') ? pendingRefAtSignup : '';
                             if (typeof sendVerificationEmailWithRef === 'function') {
-                                await sendVerificationEmailWithRef(user, pendingRefAtSignup);
+                                await sendVerificationEmailWithRef(user, verifyRef);
                             } else {
                                 await user.sendEmailVerification();
                             }
@@ -23278,6 +23392,13 @@ function updateUI() {
 
                         if (!isLogin) {
                             // Caso REGISTRAZIONE: mostra schermata di conferma invio email chiara nel modal, SENZA chiuderlo!
+                            const refOutcomeHtml = signupRefOutcome === 'linked'
+                                ? `<div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); border-radius:10px; padding:10px 12px; font-size:0.8rem; color:#a7f3d0; text-align:left; margin-bottom:12px; line-height:1.4;">🎁 <strong>Invito collegato!</strong> Appena confermi l'email ed effettui il primo accesso, il tuo amico riceverà automaticamente <strong>+3.000 XP</strong>.</div>`
+                                : (signupRefOutcome === 'same_device'
+                                    ? `<div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-radius:10px; padding:10px 12px; font-size:0.8rem; color:#fde68a; text-align:left; margin-bottom:12px; line-height:1.4;">🛡️ <strong>Stesso dispositivo rilevato:</strong> questo dispositivo è già associato all'account dell'invitante, quindi il bonus +3.000 XP non verrà accreditato.</div>`
+                                    : (signupRefOutcome === 'limit_reached'
+                                        ? `<div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-radius:10px; padding:10px 12px; font-size:0.8rem; color:#fde68a; text-align:left; margin-bottom:12px; line-height:1.4;">ℹ️ Il link di invito usato ha già raggiunto il limite massimo di 3/3 amici invitati. Il tuo account è comunque pronto!</div>`
+                                        : ''));
                             titleEl.innerText = "✉️ Verifica la tua Email";
                             bodyContent.innerHTML = `
                                 <div style="text-align:center; padding:10px 4px;">
@@ -23287,6 +23408,7 @@ function updateUI() {
                                         Abbiamo inviato un'email di verifica a:<br>
                                         <strong style="color:var(--accent); font-size:0.95rem; word-break:break-all;">${escapeHtml(email)}</strong>
                                     </p>
+                                    ${refOutcomeHtml}
                                     <div style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:12px; font-size:0.82rem; color:var(--text); text-align:left; margin-bottom:14px; line-height:1.45;">
                                         ⚠️ <strong>L'accesso è bloccato finché non confermi l'indirizzo.</strong><br>
                                         1. Apri la tua casella di posta (controlla anche in <strong>Spam</strong> o <strong>Posta Indesiderata</strong>).<br>
@@ -28769,6 +28891,9 @@ function updateUI() {
 
             const deductedXp = Number(deletedWorkout && deletedWorkout.xpEarned) || 500;
             userWorkoutXp = Math.max(0, (userWorkoutXp || 0) - deductedXp);
+            if (currentUser && typeof syncLastKnownServerWorkoutXp === 'function') {
+                syncLastKnownServerWorkoutXp(currentUser.uid, userWorkoutXp, true);
+            }
             saveState();
             if (currentUser) {
                 db.collection("users").doc(currentUser.uid).update({
@@ -33273,7 +33398,7 @@ function getCalisthenicsExpertResponse(query) {
             };
         }
 
-        // Restituisce l'URL base pulito dell'app (senza parametri query o index.html)
+        // Restituisce l'URL base pulito dell'app (sempre con slash finale canonico per evitare redirect 301 che perdono ?ref= sui browser mobile)
         function getCleanAppBaseUrl() {
             let baseUrl = '';
             try {
@@ -33282,8 +33407,29 @@ function getCalisthenicsExpertResponse(query) {
             if (!baseUrl || !baseUrl.startsWith('http') || baseUrl.includes('null') || (typeof window !== 'undefined' && window.location.protocol === 'file:')) {
                 return 'https://naiontrack.github.io/Calisthenics-Skill-Tree/';
             }
-            return baseUrl.replace(/\/index\.html$/i, '/');
+            baseUrl = baseUrl.replace(/\/index\.html$/i, '/');
+            if (!baseUrl.endsWith('/') && !/\.[a-z0-9]+$/i.test(baseUrl)) {
+                baseUrl += '/';
+            }
+            return baseUrl;
         }
+
+        // Estrae in modo sicuro il codice invito UID sia da un codice puro sia da un URL completo (?ref=...)
+        function extractReferralCodeFromInput(raw) {
+            const s = String(raw || '').trim();
+            if (!s) return '';
+            try {
+                if (/^https?:\/\//i.test(s) || s.includes('ref=')) {
+                    const qIdx = s.indexOf('?');
+                    const queryStr = qIdx >= 0 ? s.slice(qIdx) : ('?' + s);
+                    const parsed = new URLSearchParams(queryStr).get('ref');
+                    if (parsed && parsed.trim()) return parsed.trim();
+                }
+            } catch (_) {}
+            if (/^[A-Za-z0-9_-]{8,64}$/.test(s)) return s;
+            return '';
+        }
+        window.extractReferralCodeFromInput = extractReferralCodeFromInput;
 
         // Restituisce l'URL di invito ufficiale e sicuro per la condivisione
         function getShareInviteUrl() {
@@ -33369,6 +33515,8 @@ function getCalisthenicsExpertResponse(query) {
 
         // Intercetta ?ref=... all'avvio dell'app e lo memorizza SENZA rimuoverlo dall'URL finché l'utente non ha effettuato l'accesso
         // (così se l'amico apre il link in WhatsApp/Instagram e poi sceglie "Apri in Safari/Chrome", il parametro ?ref= non va perso!)
+        let _arrivedWithUrlReferral = false;
+        let _autoPromptedReferralSignup = false;
         function checkReferralQueryParam() {
             try {
                 const search = window.location.search || (window.location.hash && window.location.hash.includes('?') ? window.location.hash.slice(window.location.hash.indexOf('?')) : '');
@@ -33376,18 +33524,36 @@ function getCalisthenicsExpertResponse(query) {
                 const ref = urlParams.get('ref');
                 if (ref && ref.trim()) {
                     const cleanRef = ref.trim();
+                    _arrivedWithUrlReferral = true;
                     persistPendingReferralCode(cleanRef);
                     setTimeout(() => {
                         if (!currentUser && typeof showAppToast === 'function') {
                             showAppToast("🎁 Invito rilevato! Crea un nuovo account per far ottenere +3.000 XP al tuo amico!", "info");
                         }
-                    }, 1200);
+                    }, 900);
                 }
             } catch(e) {
                 console.warn("Errore controllo referral query param:", e);
             }
         }
         checkReferralQueryParam();
+
+        // Quando un nuovo visitatore (non loggato) apre direttamente un link ?ref=..., apre automaticamente la modale di Registrazione
+        // così non rischia di navigare da ospite o di premere "Accedi" perdendo il flusso d'invito.
+        function maybeAutoOpenReferralSignupModal() {
+            if (_autoPromptedReferralSignup || !_arrivedWithUrlReferral || currentUser) return;
+            const refCode = getPendingReferralCode();
+            if (!refCode) return;
+            _autoPromptedReferralSignup = true;
+            setTimeout(() => {
+                if (currentUser) return;
+                const modalEl = document.getElementById('custom-modal');
+                if (modalEl && modalEl.classList.contains('active')) return;
+                if (typeof openAuthModal === 'function') {
+                    openAuthModal('signup');
+                }
+            }, 650);
+        }
 
         // Registra il dispositivo corrente su Firestore per l'account autenticato
         // Scritture indipendenti: un eventuale blocco su deviceRegistrations non blocca mai users/{uid}.devices
@@ -33435,11 +33601,20 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             // 3. Segnale ufficiale Firebase Auth dalla sessione Google Sign-In appena completata (additionalUserInfo.isNewUser)
-            if (typeof lastAuthSignupStatus !== 'undefined' && lastAuthSignupStatus && lastAuthSignupStatus.uid === uid && (Date.now() - lastAuthSignupStatus.ts) < 600000) {
+            //    Ignorato se additionalUserInfo era assente (hasExplicitSignal === false) per evitare falsi negativi!
+            if (typeof lastAuthSignupStatus !== 'undefined' && lastAuthSignupStatus && lastAuthSignupStatus.uid === uid && (Date.now() - lastAuthSignupStatus.ts) < 600000 && lastAuthSignupStatus.hasExplicitSignal !== false) {
                 return !!lastAuthSignupStatus.isNewUser;
             }
 
-            // 4. Se il documento Firestore esiste già con dati profilo/attività/dispositivi precedenti -> account già registrato!
+            // Calcola età account dai metadati Firebase Auth (con tolleranza clock-skew fino a 10 minuti)
+            const meta = authUser && authUser.metadata ? authUser.metadata : null;
+            const creationMs = (meta && meta.creationTime) ? Date.parse(meta.creationTime) : NaN;
+            const lastSignInMs = (meta && meta.lastSignInTime) ? Date.parse(meta.lastSignInTime) : creationMs;
+            const ageMs = !isNaN(creationMs) ? (Date.now() - creationMs) : NaN;
+            const isFreshUnconfiguredSession = !isNaN(ageMs) && ageMs >= -10 * 60 * 1000 && ageMs <= 3 * 60 * 1000;
+
+            // 4. Se il documento Firestore esiste già con dati profilo/attività precedenti -> account già registrato!
+            //    Nota: devices[] da solo blocca SOLO se l'account ha più di 3 minuti (evita falsi positivi da race condition di registerCurrentDevice su un account appena creato ancora allo Step 1!)
             const hasExistingProfileData = !!(
                 myUserDoc && myUserDoc.exists && (
                     data.profileConfigured === true ||
@@ -33447,7 +33622,7 @@ function getCalisthenicsExpertResponse(query) {
                     (Number(data.totalXp) || 0) > 0 ||
                     (Number(data.workoutXp) || 0) > 0 ||
                     (data.skills && typeof data.skills === 'object' && Object.keys(data.skills).length > 0) ||
-                    (Array.isArray(data.devices) && data.devices.length > 0)
+                    (Array.isArray(data.devices) && data.devices.length > 0 && !isFreshUnconfiguredSession)
                 )
             );
             if (hasExistingProfileData) {
@@ -33456,22 +33631,16 @@ function getCalisthenicsExpertResponse(query) {
 
             // 5. Fallback sui metadati Firebase Auth (creationTime / lastSignInTime):
             //    utile se un nuovo utente Email+Password non è riuscito a scrivere il flag prima della verifica email
-            const meta = authUser && authUser.metadata ? authUser.metadata : null;
-            if (meta && meta.creationTime) {
-                const creationMs = Date.parse(meta.creationTime);
-                const lastSignInMs = meta.lastSignInTime ? Date.parse(meta.lastSignInTime) : creationMs;
-                if (!isNaN(creationMs)) {
-                    const ageMs = Date.now() - creationMs;
-                    if (ageMs < -60000 || ageMs > 24 * 60 * 60 * 1000) {
-                        return false;
-                    }
-                    // Per account Google senza flag aggiuntivo: se creationTime e lastSignInTime distano > 2 minuti -> accesso di account già esistente
-                    const isEmailUser = (typeof isEmailPasswordUser === 'function') ? isEmailPasswordUser(authUser) : false;
-                    if (!isEmailUser && !isNaN(lastSignInMs) && Math.abs(lastSignInMs - creationMs) > 2 * 60 * 1000) {
-                        return false;
-                    }
-                    return true;
+            if (!isNaN(creationMs)) {
+                if (ageMs < -10 * 60 * 1000 || ageMs > 24 * 60 * 60 * 1000) {
+                    return false;
                 }
+                // Per account Google senza flag aggiuntivo: se creationTime e lastSignInTime distano > 2 minuti -> accesso di account già esistente
+                const isEmailUser = (typeof isEmailPasswordUser === 'function') ? isEmailPasswordUser(authUser) : false;
+                if (!isEmailUser && !isNaN(lastSignInMs) && Math.abs(lastSignInMs - creationMs) > 2 * 60 * 1000) {
+                    return false;
+                }
+                return true;
             }
 
             // Ultimo fallback: consenti solo se il documento Firestore non esisteva ancora
@@ -33488,12 +33657,15 @@ function getCalisthenicsExpertResponse(query) {
         // 1) solo NUOVI account appena registrati (mai account già esistenti!)
         // 2) solo dispositivi differenti da quello dell'invitante
         // 3) limite rigoroso di massimo 3 amici invitati (+9.000 XP totali) per invitante.
-        let isProcessingPendingReferral = false;
+        // Condivide una singola Promise in-flight per lo stesso UID così chiamate concorrenti attendono sempre
+        // il completamento prima che registerCurrentDevice() scriva devices[] su Firestore.
         async function processPendingReferral(authUid) {
             if (!authUid) return { ok: false, reason: 'not_logged_in' };
-            if (isProcessingPendingReferral) return { ok: false, reason: 'in_progress' };
-            isProcessingPendingReferral = true;
+            if (processPendingReferral._inFlightPromise && processPendingReferral._inFlightUid === authUid) {
+                return processPendingReferral._inFlightPromise;
+            }
 
+            const runPromise = (async () => {
             try {
                 let pendingRef = getPendingReferralCode();
                 const fp = getDeviceFingerprint();
@@ -33502,7 +33674,8 @@ function getCalisthenicsExpertResponse(query) {
                 const myData = (myUserDoc.exists ? myUserDoc.data() : {}) || {};
 
                 // Recupera eventuale invito già salvato in fase di registrazione email (prima della verifica)
-                if (!pendingRef && myData.referredBy && !myData.referredBonusProcessed) {
+                // oppure un blocco rilevato al signup ancora da notificare una volta al primo accesso
+                if (!pendingRef && myData.referredBy && (!myData.referredBonusProcessed || (myData.referredBlockedReason && myData.referredBlockNotified === false))) {
                     pendingRef = String(myData.referredBy).trim();
                 }
                 if (!pendingRef) return { ok: false, reason: 'no_ref' };
@@ -33538,9 +33711,39 @@ function getCalisthenicsExpertResponse(query) {
                     return { ok: false, reason: 'self_invite' };
                 }
 
-                // 2. L'account invitato ha già completato un invito?
+                // 2. L'account invitato ha già completato (o ricevuto un blocco su) un invito?
                 if (myData.referredBonusProcessed) {
                     clearPendingReferralCode();
+                    if (myData.referredBlockedReason && myData.referredBlockNotified === false) {
+                        db.collection("users").doc(authUid).set({ referredBlockNotified: true }, { merge: true }).catch(() => {});
+                        if (myData.referredBlockedReason === 'same_device') {
+                            showReferralFeedback(
+                                "🛡️ Stesso Dispositivo Rilevato",
+                                "Hai effettuato la registrazione dallo <strong>stesso dispositivo</strong> dell'account che ha inviato il link.<br><br>Per garantire l'onestà della classifica, il bonus di <strong>+3.000 XP</strong> viene accreditato solo quando un amico accede da un <strong>dispositivo differente</strong>.",
+                                "🛡️ Bonus non valido: stesso dispositivo dell'invitante.",
+                                "warning"
+                            );
+                            return { ok: false, reason: 'same_device' };
+                        }
+                        if (myData.referredBlockedReason === 'limit_reached') {
+                            showReferralFeedback(
+                                "ℹ️ Limite Inviti Raggiunto",
+                                `L'amico che ti ha inviato questo link ha già raggiunto il limite massimo di <strong>${MAX_REFERRAL_INVITES}/${MAX_REFERRAL_INVITES} amici invitati (+${MAX_REFERRAL_XP.toLocaleString()} XP)</strong>.<br><br>Puoi comunque allenarti e scalare la classifica su Calisthenics Skill Tree!`,
+                                `ℹ️ Questo link ha già raggiunto il limite massimo di ${MAX_REFERRAL_INVITES}/${MAX_REFERRAL_INVITES} inviti.`,
+                                "info"
+                            );
+                            return { ok: false, reason: 'referrer_limit_reached' };
+                        }
+                        if (myData.referredBlockedReason === 'dup_device') {
+                            showReferralFeedback(
+                                "🛡️ Dispositivo Già Registrato",
+                                "Questo dispositivo ha già riscattato un bonus di invito in precedenza (è consentito massimo 1 bonus invito per dispositivo).",
+                                "🛡️ Questo dispositivo ha già riscattato un invito in precedenza.",
+                                "warning"
+                            );
+                            return { ok: false, reason: 'device_already_claimed' };
+                        }
+                    }
                     return { ok: false, reason: 'already_processed' };
                 }
 
@@ -33586,7 +33789,8 @@ function getCalisthenicsExpertResponse(query) {
                             referredEmailVerified: true,
                             referredBonusProcessed: true,
                             referredBonusPending: false,
-                            referredBlockedReason: 'limit_reached'
+                            referredBlockedReason: 'limit_reached',
+                            referredBlockNotified: true
                         }, { merge: true }).catch(() => {});
                     }
                     showReferralFeedback(
@@ -33606,6 +33810,7 @@ function getCalisthenicsExpertResponse(query) {
 
                 const devUids = (devDoc.exists && devDoc.data().associatedUids) || [];
                 const referrerDevices = Array.isArray(referrerData.devices) ? referrerData.devices : [];
+                const referrerClaimedDevs = Array.isArray(referrerData.claimedReferralDeviceIds) ? referrerData.claimedReferralDeviceIds : [];
 
                 const isSameDeviceAsReferrer =
                     localKnownUids.includes(referrerUid) ||
@@ -33621,6 +33826,7 @@ function getCalisthenicsExpertResponse(query) {
                             referredBonusProcessed: true,
                             referredBonusPending: false,
                             referredBlockedReason: 'same_device',
+                            referredBlockNotified: true,
                             referredDeviceId: fp.deviceId
                         }, { merge: true }).catch(() => {});
                     }
@@ -33633,8 +33839,11 @@ function getCalisthenicsExpertResponse(query) {
                     return { ok: false, reason: 'same_device' };
                 }
 
-                // 5. Questo dispositivo ha già riscattato un bonus invito?
-                if (claimDevDoc.exists && claimDevDoc.data().claimed && claimDevDoc.data().invitedUid !== authUid) {
+                // 5. Questo dispositivo ha già riscattato un bonus invito? (controlla sia referralClaims che claimedReferralDeviceIds dell'invitante)
+                const isDupDevice =
+                    (claimDevDoc.exists && claimDevDoc.data().claimed && claimDevDoc.data().invitedUid !== authUid) ||
+                    (referrerClaimedDevs.includes(fp.deviceId) && !refClaimedUids.includes(authUid));
+                if (isDupDevice) {
                     clearPendingReferralCode();
                     if (myData.referredBy === referrerUid) {
                         db.collection("users").doc(authUid).set({
@@ -33642,6 +33851,7 @@ function getCalisthenicsExpertResponse(query) {
                             referredBonusProcessed: true,
                             referredBonusPending: false,
                             referredBlockedReason: 'dup_device',
+                            referredBlockNotified: true,
                             referredDeviceId: fp.deviceId
                         }, { merge: true }).catch(() => {});
                     }
@@ -33654,18 +33864,18 @@ function getCalisthenicsExpertResponse(query) {
                     return { ok: false, reason: 'device_already_claimed' };
                 }
 
-                const invitedNick = userNickname || myData.nickname || (currentUser ? (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Un nuovo atleta')) : 'Un nuovo atleta');
+                const invitedNick = userNickname || myData.nickname || (currentUser && currentUser.displayName ? currentUser.displayName : 'Un nuovo atleta');
 
                 // STEP A: tenta prima l'accredito diretto atomico sull'invitante (via transaction per evitare doppi accrediti e sforamenti del limite 3/3).
-                // creditedDirectly diventa true SOLO se tx.set viene effettivamente eseguito!
+                // creditedDirectly diventa true SOLO se tx.set viene effettivamente eseguito (o l'invito risultava già accreditato)!
                 let creditedDirectly = false;
-                let txLimitReached = false;
+                let txBlockedReason = '';
                 try {
                     const refDocRef = db.collection("users").doc(referrerUid);
                     let txActuallyCredited = false;
                     await db.runTransaction(async (tx) => {
                         txActuallyCredited = false;
-                        txLimitReached = false;
+                        txBlockedReason = '';
                         const snap = await tx.get(refDocRef);
                         if (!snap.exists) return;
                         const rData = snap.data() || {};
@@ -33673,11 +33883,20 @@ function getCalisthenicsExpertResponse(query) {
                         const claimedDevs = Array.isArray(rData.claimedReferralDeviceIds) ? rData.claimedReferralDeviceIds : [];
                         const rDevices = Array.isArray(rData.devices) ? rData.devices : [];
                         const currentRefCount = Math.max(Number(rData.referralsCount) || 0, claimedUids.length);
-                        if (currentRefCount >= MAX_REFERRAL_INVITES && !claimedUids.includes(authUid)) {
-                            txLimitReached = true;
+                        if (claimedUids.includes(authUid)) {
+                            txActuallyCredited = true;
                             return;
                         }
-                        if (claimedUids.includes(authUid) || claimedDevs.includes(fp.deviceId) || rDevices.includes(fp.deviceId)) {
+                        if (rDevices.includes(fp.deviceId)) {
+                            txBlockedReason = 'same_device';
+                            return;
+                        }
+                        if (claimedDevs.includes(fp.deviceId)) {
+                            txBlockedReason = 'dup_device';
+                            return;
+                        }
+                        if (currentRefCount >= MAX_REFERRAL_INVITES) {
+                            txBlockedReason = 'limit_reached';
                             return;
                         }
                         const nextRefCount = Math.min(MAX_REFERRAL_INVITES, currentRefCount + 1);
@@ -33696,23 +33915,43 @@ function getCalisthenicsExpertResponse(query) {
                     console.log("[Referral] Accredito diretto delegato al profilo invitante (riscatto automatico real-time):", directErr && directErr.code ? directErr.code : 'queued');
                 }
 
-                if (txLimitReached) {
+                if (txBlockedReason === 'limit_reached' || txBlockedReason === 'same_device' || txBlockedReason === 'dup_device') {
                     clearPendingReferralCode();
                     if (myData.referredBy === referrerUid) {
                         db.collection("users").doc(authUid).set({
                             referredEmailVerified: true,
                             referredBonusProcessed: true,
                             referredBonusPending: false,
-                            referredBlockedReason: 'limit_reached'
+                            referredBlockedReason: txBlockedReason,
+                            referredBlockNotified: true,
+                            referredDeviceId: fp.deviceId
                         }, { merge: true }).catch(() => {});
                     }
+                    if (txBlockedReason === 'limit_reached') {
+                        showReferralFeedback(
+                            "ℹ️ Limite Inviti Raggiunto",
+                            `L'amico che ti ha inviato questo link ha già raggiunto il limite massimo di <strong>${MAX_REFERRAL_INVITES}/${MAX_REFERRAL_INVITES} amici invitati (+${MAX_REFERRAL_XP.toLocaleString()} XP)</strong>.`,
+                            `ℹ️ Questo link ha già raggiunto il limite massimo di ${MAX_REFERRAL_INVITES}/${MAX_REFERRAL_INVITES} inviti.`,
+                            "info"
+                        );
+                        return { ok: false, reason: 'referrer_limit_reached' };
+                    }
+                    if (txBlockedReason === 'same_device') {
+                        showReferralFeedback(
+                            "🛡️ Stesso Dispositivo Rilevato",
+                            "Hai effettuato l'accesso dallo <strong>stesso dispositivo</strong> dell'account che ha inviato il link.",
+                            "🛡️ Bonus non valido: stesso dispositivo dell'invitante.",
+                            "warning"
+                        );
+                        return { ok: false, reason: 'same_device' };
+                    }
                     showReferralFeedback(
-                        "ℹ️ Limite Inviti Raggiunto",
-                        `L'amico che ti ha inviato questo link ha già raggiunto il limite massimo di <strong>${MAX_REFERRAL_INVITES}/${MAX_REFERRAL_INVITES} amici invitati (+${MAX_REFERRAL_XP.toLocaleString()} XP)</strong>.`,
-                        `ℹ️ Questo link ha già raggiunto il limite massimo di ${MAX_REFERRAL_INVITES}/${MAX_REFERRAL_INVITES} inviti.`,
-                        "info"
+                        "🛡️ Dispositivo Già Registrato",
+                        "Questo dispositivo ha già riscattato un bonus di invito in precedenza (è consentito massimo 1 bonus invito per dispositivo).",
+                        "🛡️ Questo dispositivo ha già riscattato un invito in precedenza.",
+                        "warning"
                     );
-                    return { ok: false, reason: 'referrer_limit_reached' };
+                    return { ok: false, reason: 'device_already_claimed' };
                 }
 
                 // STEP B (SEMPRE AUTORIZZATO): salva l'invito confermato sul documento dell'utente invitato!
@@ -33740,12 +33979,12 @@ function getCalisthenicsExpertResponse(query) {
 
                 clearPendingReferralCode();
 
-                // Notifica Push all'invitante
+                // Notifica Push all'invitante (con id = authUid per deduplica in-app/push)
                 dispatchBackgroundPush({
                     targetUids: [referrerUid],
                     title: "🎁 Bonus Invito Amico! (+3.000 XP)",
                     body: `${invitedNick} si è unito a Calisthenics Tree dal tuo link! Hai guadagnato +3.000 XP!`,
-                    data: { type: 'referralBonus' }
+                    data: { type: 'referralBonus', id: authUid }
                 });
 
                 const referrerName = referrerData.nickname || referrerData.displayName || "un amico";
@@ -33762,8 +34001,18 @@ function getCalisthenicsExpertResponse(query) {
             } catch(err) {
                 console.error("Errore processPendingReferral:", err);
                 return { ok: false, reason: 'exception', error: err };
+            }
+            })();
+
+            processPendingReferral._inFlightUid = authUid;
+            processPendingReferral._inFlightPromise = runPromise;
+            try {
+                return await runPromise;
             } finally {
-                isProcessingPendingReferral = false;
+                if (processPendingReferral._inFlightPromise === runPromise) {
+                    processPendingReferral._inFlightPromise = null;
+                    processPendingReferral._inFlightUid = null;
+                }
             }
         }
 
@@ -33972,6 +34221,7 @@ function getCalisthenicsExpertResponse(query) {
                 }
 
                 currentUserReferralsCount = Math.min(MAX_REFERRAL_INVITES, finalRefCount || 0);
+                if (typeof updateProfileHubSubtitles === 'function') updateProfileHubSubtitles();
                 const prevDiagSig = JSON.stringify(lastInvitedFriendsDiagnostics || []);
                 lastInvitedFriendsDiagnostics = diagnostics;
                 const diagChanged = prevDiagSig !== JSON.stringify(diagnostics || []);
@@ -33983,12 +34233,27 @@ function getCalisthenicsExpertResponse(query) {
                     } else {
                         userWorkoutXp = (userWorkoutXp || 0) + bonusXpToAdd;
                     }
+                    // Aggiorna subito il watermark XP del listener profilo così non scatta un secondo toast duplicato!
+                    if (typeof syncLastKnownServerWorkoutXp === 'function') {
+                        syncLastKnownServerWorkoutXp(myUid, userWorkoutXp, false);
+                    }
                     try { localStorage.setItem(getWorkoutXpStorageKey(), String(userWorkoutXp)); } catch(e) {}
                     if (typeof updateUI === 'function') updateUI();
                     if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
                     if (typeof renderUserAuthBar === 'function') renderUserAuthBar();
-                    if (typeof showAppToast === 'function') {
-                        const who = creditedNames.length === 1 ? creditedNames[0] : `${creditedNames.length} amici`;
+                    const who = creditedNames.length === 1 ? creditedNames[0] : `${creditedNames.length} amici`;
+                    if (typeof showAppNotification === 'function') {
+                        const prefOk = (typeof isNotifCategoryEnabled === 'function') ? isNotifCategoryEnabled('inactivity') : true;
+                        if (prefOk) {
+                            showAppNotification(
+                                `🎁 Bonus Invito (+${bonusXpToAdd.toLocaleString()} XP)`,
+                                `${who} si è unito dal tuo link! Hai guadagnato +${bonusXpToAdd.toLocaleString()} XP.`,
+                                { type: 'referralBonus', id: (diagnostics.find(d => d.status === 'credited') || {}).uid || myUid, category: 'bonus', subtitle: 'Invita Amici', icon: '🎁', duration: 6000 }
+                            );
+                        } else if (typeof showAppToast === 'function') {
+                            showAppToast(`🎁 +${bonusXpToAdd.toLocaleString()} XP ricevuti per aver invitato ${who}!`, "success");
+                        }
+                    } else if (typeof showAppToast === 'function') {
                         showAppToast(`🎁 +${bonusXpToAdd.toLocaleString()} XP ricevuti per aver invitato ${who}!`, "success");
                     }
                 }
@@ -34126,15 +34391,25 @@ function getCalisthenicsExpertResponse(query) {
             try {
                 const doc = await db.collection("users").doc(currentUser.uid).get();
                 const data = (doc.exists ? doc.data() : {}) || {};
-                const claimedLen = Array.isArray(data.claimedReferralUids) ? data.claimedReferralUids.length : 0;
+                const claimedArr = Array.isArray(data.claimedReferralUids) ? data.claimedReferralUids : [];
+                const claimedLen = claimedArr.length;
                 const referralsCount = Math.min(MAX_REFERRAL_INVITES, Math.max(Number(data.referralsCount) || 0, claimedLen));
                 currentUserReferralsCount = referralsCount;
+                if (typeof updateProfileHubSubtitles === 'function') updateProfileHubSubtitles();
                 const totalReferralXp = Math.min(MAX_REFERRAL_XP, referralsCount * REFERRAL_BONUS_XP);
                 const isLimitReached = referralsCount >= MAX_REFERRAL_INVITES;
 
                 // Mostra al massimo 3 membri che hanno aperto il link (senza alcuna barra di scorrimento)
                 const rawInvited = Array.isArray(lastInvitedFriendsDiagnostics) ? lastInvitedFriendsDiagnostics : [];
-                const visibleInvited = rawInvited.filter(item => item && item.status !== 'limit_reached').slice(0, MAX_REFERRAL_INVITES);
+                let visibleInvited = rawInvited.filter(item => item && item.status !== 'limit_reached').slice(0, MAX_REFERRAL_INVITES);
+                if (visibleInvited.length === 0 && claimedLen > 0) {
+                    visibleInvited = claimedArr.slice(0, MAX_REFERRAL_INVITES).map((uid, idx) => ({
+                        uid,
+                        nickname: `Amico invitato #${idx + 1}`,
+                        status: 'credited',
+                        ts: 0
+                    }));
+                }
 
                 let invitedListHtml = '';
                 if (visibleInvited.length > 0) {
@@ -34185,7 +34460,8 @@ function getCalisthenicsExpertResponse(query) {
                                     </button>
                                 </div>
                             </div>
-                            <div style="margin-top:8px; display:flex; justify-content:flex-end;">
+                            <div style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                                <button type="button" onclick="copyShareInviteCode()" style="background:rgba(255,255,255,0.05); border:1px solid var(--line-color); color:var(--subtext); border-radius:6px; padding:4px 10px; font-size:0.72rem; font-weight:700; cursor:pointer;">🔑 Copia Codice Invito</button>
                                 <button type="button" id="btn-refresh-referrals" onclick="refreshShareSectionWithFeedback()" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:var(--accent); border-radius:6px; padding:4px 10px; font-size:0.72rem; font-weight:700; cursor:pointer;">🔄 Verifica Inviti</button>
                             </div>
                         </div>
@@ -34267,6 +34543,46 @@ function getCalisthenicsExpertResponse(query) {
                 fallbackCopy();
             }
         }
+
+        // Copia codice invito puro (utile se l'amico installa la PWA su iPhone prima di registrarsi)
+        function copyShareInviteCode() {
+            if (!currentUser) {
+                showAppToast("Accedi o registrati per copiare il tuo codice invito!", "warning");
+                return;
+            }
+            if (currentUserReferralsCount >= MAX_REFERRAL_INVITES) {
+                showAppToast(`🏆 Hai già raggiunto il limite massimo di ${MAX_REFERRAL_INVITES}/${MAX_REFERRAL_INVITES} amici invitati (+${MAX_REFERRAL_XP.toLocaleString()} XP)!`, "info");
+                return;
+            }
+            const code = currentUser.uid;
+            const fallbackCopy = () => {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = code;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.top = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    ta.setSelectionRange(0, code.length);
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    if (ok) {
+                        showAppToast("🔑 Codice invito copiato! Il tuo amico può incollarlo durante la registrazione.", "success");
+                        return;
+                    }
+                } catch(e) {}
+                prompt("Copia il tuo codice invito:", code);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).then(() => {
+                    showAppToast("🔑 Codice invito copiato! Il tuo amico può incollarlo durante la registrazione.", "success");
+                }).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        }
+        window.copyShareInviteCode = copyShareInviteCode;
 
         // Condivisione nativa tramite Web Share API (WhatsApp, Telegram, etc.)
         async function triggerNativeShare() {
