@@ -5881,6 +5881,7 @@
         body.tree-fullscreen-active .main-tab-view.active {
             animation: none !important;
             transform: none !important;
+            will-change: auto !important;
             filter: none !important;
             contain: none !important;
             padding: 0 !important;
@@ -13741,10 +13742,39 @@
             color: #061310;
             box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
         }
+        body.tree-fullscreen-active .discipline-switch-bar,
+        body.tree-fullscreen-active .gym-utility-row,
+        body.tree-fullscreen-active .bottom-nav,
         body.skill-tree-fullscreen .discipline-switch-bar,
         body.gym-tree-fullscreen .discipline-switch-bar,
-        body.gym-tree-fullscreen #tree-compact-topbar {
+        body.gym-tree-fullscreen .gym-utility-row,
+        body.gym-tree-fullscreen .bottom-nav,
+        body.gym-tree-fullscreen #tree-compact-topbar,
+        body.gym-tree-fullscreen #tree-search-collapsible,
+        body.gym-tree-fullscreen #tree-rank-sheet,
+        body.gym-tree-fullscreen #tree-rank-sheet-backdrop {
             display: none !important;
+        }
+        html.gym-tree-fullscreen,
+        body.gym-tree-fullscreen {
+            overflow: hidden !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        body.gym-tree-fullscreen .gym-hub-container,
+        body.tree-fullscreen-active .gym-hub-container {
+            max-width: none !important;
+            width: 100dvw !important;
+            height: 100dvh !important;
+            min-height: 100dvh !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            gap: 0 !important;
+            transform: none !important;
+            will-change: auto !important;
+            position: static !important;
         }
 
         .gym-hub-container {
@@ -13857,9 +13887,27 @@
             border-color: rgba(5, 150, 105, 0.35);
             color: #047857;
         }
-        body.theme-light .gym-tree-view {
-            background: radial-gradient(circle at 50% 20%, rgba(5, 150, 105, 0.06), transparent 60%), #f5f5f7;
-            border-color: rgba(0, 0, 0, 0.12);
+        .gym-ex-card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--line-color);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            padding: 4px;
+            box-sizing: border-box;
+        }
+        .gym-ex-card-icon svg {
+            width: 30px;
+            height: 30px;
+            display: block;
+        }
+        body.theme-light .gym-ex-card-icon {
+            background: #f4f4f5;
+            border-color: rgba(0, 0, 0, 0.09);
         }
         .gym-filter-strip {
             display: flex;
@@ -14058,38 +14106,71 @@
             color: #fbbf24;
         }
 
-        /* Albero Grafico a Nodi Palestra */
+        /* Albero Grafico a Nodi Palestra (identico sfondo & fullscreen stabile di Calisthenics) */
         .gym-tree-view {
             display: none;
             position: relative;
             flex: 1 1 auto;
             width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
             min-height: 360px;
-            border-radius: 16px;
-            border: 1px solid var(--line-color);
-            background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.07), transparent 60%), var(--tree-canvas-bg, #0b0d12);
-            overflow: hidden;
-            box-sizing: border-box;
+            border-radius: 16px !important;
+            border: 1px solid var(--line-color) !important;
+            background: transparent !important;
+            overflow: hidden !important;
+            box-sizing: border-box !important;
         }
         .gym-tree-view.active {
             display: flex;
         }
-        body.gym-tree-fullscreen .gym-tree-view {
+        body.gym-tree-fullscreen .gym-tree-view,
+        body.tree-fullscreen-active .gym-tree-view.tree-fullscreen-mode,
+        .gym-tree-view.tree-fullscreen-mode {
             position: fixed !important;
             inset: 0 !important;
-            z-index: 9500 !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            z-index: 99999 !important;
             border-radius: 0 !important;
             border: none !important;
+            max-width: none !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
             height: 100dvh !important;
-            width: 100vw !important;
+            min-height: 100dvh !important;
+            width: 100dvw !important;
         }
         .gym-tree-viewport {
             position: relative;
-            width: 100%;
-            height: 100%;
+            width: 100% !important;
+            height: 100% !important;
+            background-color: #0c0c0f !important;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px) !important;
+            background-size: 26px 26px !important;
+            border: none !important;
+            border-radius: 0 !important;
             overflow: hidden;
             touch-action: none;
             cursor: grab;
+            box-sizing: border-box !important;
+        }
+        body.theme-light .gym-tree-viewport {
+            background-color: #ffffff !important;
+            background-image: radial-gradient(rgba(0, 0, 0, 0.07) 1px, transparent 1px) !important;
+            background-size: 26px 26px !important;
+        }
+        body.theme-dark .gym-tree-viewport {
+            background-color: #000000 !important;
+        }
+        body.gym-tree-fullscreen .gym-tree-viewport,
+        .gym-tree-view.tree-fullscreen-mode .gym-tree-viewport {
+            width: 100dvw !important;
+            height: 100dvh !important;
+            min-height: 100dvh !important;
         }
         .gym-tree-viewport:active { cursor: grabbing; }
         .gym-tree-canvas {
@@ -14111,104 +14192,73 @@
             top: 0;
             left: 0;
         }
-        .gym-tree-lane-header {
-            position: absolute;
-            transform: translateX(-50%);
-            padding: 5px 14px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 800;
-            letter-spacing: 0.02em;
-            background: rgba(24, 24, 27, 0.9);
-            border: 1px solid var(--line-color);
-            color: var(--text);
-            white-space: nowrap;
-            pointer-events: none;
+        .gym-tree-view .tree-zoom-hud {
+            position: absolute !important;
+            right: max(12px, env(safe-area-inset-right, 0px)) !important;
+            bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important;
+            z-index: 100002 !important;
+            transform: none !important;
         }
-        .gym-tree-node {
-            position: absolute;
-            width: 156px;
-            min-height: 78px;
-            transform: translate(-50%, -50%);
-            border-radius: 13px;
-            padding: 8px 10px;
-            background: rgba(24, 24, 27, 0.95);
-            border: 1.5px solid rgba(148, 163, 184, 0.35);
-            color: var(--text);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            cursor: pointer;
-            box-sizing: border-box;
-            text-align: left;
-            transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        .gym-tree-view.tree-fullscreen-mode .tree-zoom-hud,
+        body.gym-tree-fullscreen .gym-tree-view .tree-zoom-hud {
+            position: fixed !important;
+            top: auto !important;
+            right: max(12px, env(safe-area-inset-right, 0px)) !important;
+            bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px)) !important;
+            z-index: 100002 !important;
+            transform: none !important;
         }
-        .gym-tree-node:hover {
-            transform: translate(-50%, -50%) scale(1.03);
-            z-index: 12;
+        .gym-tree-view .tree-hud-btn,
+        .gym-tree-view .tree-hud-btn:hover,
+        .gym-tree-view .tree-hud-btn:active,
+        .gym-tree-view .tree-hud-btn.is-pressed {
+            transform: none !important;
         }
-        .gym-tree-node.is-available {
-            border-color: rgba(56, 189, 248, 0.55);
-        }
-        .gym-tree-node.is-unlocked {
-            border-color: #10b981;
-            box-shadow: 0 0 14px rgba(16, 185, 129, 0.22);
-        }
-        .gym-tree-node.is-verified {
-            border-color: #38bdf8;
-            box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
-        }
-        .gym-tree-node.is-locked {
-            opacity: 0.72;
-        }
-        .gym-tree-node-name {
-            font-size: 0.75rem;
-            font-weight: 800;
-            line-height: 1.2;
-            color: var(--text);
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-        .gym-tree-node-meta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 4px;
-            font-size: 0.66rem;
-            font-weight: 700;
-            color: var(--subtext);
-        }
-        .gym-tree-hud {
-            position: absolute;
-            right: 10px;
-            bottom: 10px;
-            z-index: 20;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
+        .gym-tree-view .tree-hud-btn:active,
+        .gym-tree-view .tree-hud-btn.is-pressed {
+            opacity: 0.78 !important;
         }
         .gym-tree-exit-fs {
-            display: none;
-            position: absolute;
-            top: 14px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 25;
-            background: rgba(15, 23, 42, 0.92);
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 999px;
-            padding: 8px 16px;
-            font-size: 0.8rem;
-            font-weight: 800;
+            display: none !important;
+            position: fixed !important;
+            top: max(14px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+            left: 0 !important;
+            right: 0 !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            width: fit-content !important;
+            transform: none !important;
+            z-index: 100002 !important;
+            background: rgba(17, 17, 20, 0.94) !important;
+            color: var(--text) !important;
+            border: 1px solid var(--line-color-light) !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+            border-radius: 999px !important;
+            padding: 8px 16px !important;
+            font-size: 0.82rem !important;
+            font-weight: 800 !important;
             cursor: pointer;
-        }
-        body.gym-tree-fullscreen .gym-tree-exit-fs {
-            display: inline-flex;
             align-items: center;
             gap: 6px;
+        }
+        .gym-tree-exit-fs:hover,
+        .gym-tree-exit-fs:active,
+        .gym-tree-exit-fs.is-pressed {
+            transform: none !important;
+        }
+        .gym-tree-exit-fs:active,
+        .gym-tree-exit-fs.is-pressed {
+            opacity: 0.82 !important;
+        }
+        body.theme-light .gym-tree-exit-fs {
+            background: rgba(255, 255, 255, 0.96) !important;
+            color: #18181b !important;
+            border-color: rgba(0, 0, 0, 0.14) !important;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+        }
+        body.gym-tree-fullscreen .gym-tree-exit-fs,
+        .gym-tree-view.tree-fullscreen-mode .gym-tree-exit-fs {
+            display: inline-flex !important;
         }
 
         /* Plate Calculator & Gym Detail Modal */
@@ -14492,8 +14542,8 @@
         body.theme-light .gym-tier-3 { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
         body.theme-light .gym-tier-4 { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
         body.theme-light .gym-tree-view {
-            background: radial-gradient(circle at 50% 20%, rgba(5, 150, 105, 0.08), transparent 60%), #f1f5f9;
-            border-color: rgba(0, 0, 0, 0.12);
+            background: transparent !important;
+            border-color: rgba(0, 0, 0, 0.12) !important;
         }
         body.theme-light .gym-tree-lane-header,
         body.theme-light .gym-tree-node {
@@ -14956,12 +15006,12 @@
                         <div class="gym-tree-nodes-layer" id="gym-tree-nodes-layer"></div>
                     </div>
                 </div>
-                <div class="tree-zoom-hud">
+                <div class="tree-zoom-hud" onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();">
                     <button type="button" class="tree-hud-btn" onclick="zoomGymTree(1.2)" title="Ingrandisci">+</button>
                     <button type="button" class="tree-hud-btn" onclick="zoomGymTree(0.8)" title="Rimpicciolisci">−</button>
                     <button type="button" class="tree-hud-btn" id="btn-gym-tree-fullscreen" onclick="toggleGymTreeFullscreen()" title="Schermo Intero" aria-label="Schermo Intero">⛶</button>
                 </div>
-                <button type="button" class="gym-tree-exit-fs" id="btn-gym-tree-exit-fs" onclick="toggleGymTreeFullscreen()" onpointerdown="event.stopPropagation();"><span style="font-weight:900; font-size:1rem;">✕</span> <span>Esci da Schermo Intero</span></button>
+                <button type="button" class="gym-tree-exit-fs" id="btn-gym-tree-exit-fs" onclick="toggleGymTreeFullscreen()" onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"><span style="font-weight:900; font-size:1rem;">✕</span> <span>Esci da Schermo Intero</span></button>
             </div>
         </div>
     </div>
@@ -19822,6 +19872,9 @@ let currentUser = null;
         })();
         let gymViewMode = (function() {
             try {
+                const shared = localStorage.getItem('naiontrackTreeViewMode');
+                if (shared === 'cards') return 'list';
+                if (shared === 'graph') return 'tree';
                 const s = localStorage.getItem('naiontrackGymViewMode');
                 return s === 'list' ? 'list' : 'tree';
             } catch (_) { return 'tree'; }
@@ -19830,7 +19883,10 @@ let currentUser = null;
         let gymSearchQuery = '';
         let gymTreeTransform = { x: 24, y: 24, scale: 0.9 };
         let gymTreeBounds = { width: 1200, height: 760 };
+        let gymTreeFirstLaneCenterX = 220;
         let gymTreePanInitialized = false;
+        let isGymTreeFullscreen = false;
+        let preGymFullscreenScrollY = 0;
 
         const GYM_EQUIP_LABELS = {
             bilanciere: 'Bilanciere',
@@ -19861,30 +19917,101 @@ let currentUser = null;
             return { id: key, label: GYM_TIER_LABELS[t] || 'Tier ' + t, icon: '' };
         }
 
+        // 48 sagome atletiche su misura in stile skillStickmen (una dedicata per ogni esercizio Palestra!)
+        const GYM_EXERCISE_STICKMEN = {
+            // --- PETTO (8) ---
+            gym_chest_press_machine: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16 18 L16 84 M16 84 L88 84 M28 32 L28 64 L52 64" stroke="var(--subtext)" stroke-width="4.2"/><rect x="10" y="24" width="12" height="28" rx="2" stroke="var(--subtext)" stroke-width="3"/><circle cx="38" cy="27" r="6.8" fill="var(--accent)" stroke="none"/><path d="M36 35 L36 62 L58 62 L58 82"/><path d="M36 42 L68 42" opacity="0.52" stroke-width="5.6"/><path d="M36 44 L74 44"/><line x1="74" y1="36" x2="74" y2="52" stroke="var(--subtext)" stroke-width="4.5"/><path d="M58 28 L80 28 M75 24 L80 28 L75 32" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_pec_deck: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="44" y="18" width="12" height="44" rx="3" stroke="var(--subtext)" stroke-width="3.6"/><line x1="20" y1="84" x2="80" y2="84" stroke="var(--subtext)" stroke-width="4"/><circle cx="50" cy="22" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 30 L50 62 M50 62 L40 82 M50 62 L60 82"/><path d="M50 38 L24 44 L34 54"/><path d="M50 38 L76 44 L66 54"/><line x1="34" y1="40" x2="34" y2="58" stroke="var(--subtext)" stroke-width="4.5"/><line x1="66" y1="40" x2="66" y2="58" stroke="var(--subtext)" stroke-width="4.5"/><path d="M22 26 Q34 22 40 30 M78 26 Q66 22 60 30" stroke="var(--accent)" stroke-width="2.6" opacity="0.9"/></svg>`,
+            gym_dumbbell_bench_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16 68 L74 68 M24 68 L24 85 M64 68 L64 85 M10 85 L90 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="24" cy="56" r="6.8" fill="var(--accent)" stroke="none"/><path d="M32 60 L66 60 L78 66 L78 83"/><path d="M44 60 L44 30" opacity="0.52" stroke-width="5.6"/><path d="M39 60 L39 28"/><rect x="29" y="21" width="20" height="7" rx="3" stroke="var(--subtext)" stroke-width="3.4" fill="var(--accent)"/><rect x="38" y="29" width="16" height="6" rx="2.5" stroke="var(--subtext)" stroke-width="3" opacity="0.7"/><path d="M74 44 L74 22 M70 27 L74 22 L78 27" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_incline_dumbbell_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M18 40 L52 70 L74 70 M28 50 L28 85 M64 70 L64 85 M10 85 L90 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="27" cy="34" r="6.8" fill="var(--accent)" stroke="none"/><path d="M33 41 L54 63 L74 63 L80 83"/><path d="M44 50 L50 22" opacity="0.52" stroke-width="5.6"/><path d="M39 48 L43 20"/><rect x="33" y="14" width="20" height="7" rx="3" stroke="var(--subtext)" stroke-width="3.2" fill="var(--accent)"/><path d="M76 42 L76 20 M72 25 L76 20 L80 25" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_barbell_bench_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16 68 L74 68 M24 68 L24 85 M64 68 L64 85 M10 85 L90 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="24" cy="56" r="6.8" fill="var(--accent)" stroke="none"/><path d="M32 60 L66 60 L78 66 L78 83"/><path d="M44 60 L44 26" opacity="0.52" stroke-width="5.6"/><path d="M38 60 L38 26"/><line x1="16" y1="26" x2="66" y2="26" stroke="var(--subtext)" stroke-width="4.2"/><rect x="18" y="15" width="7" height="22" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="57" y="15" width="7" height="22" rx="2.5" fill="var(--subtext)" stroke="none"/><path d="M80 46 L80 20 M76 25 L80 20 L84 25 M76 41 L80 46 L84 41" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_incline_barbell_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M18 42 L52 70 L74 70 M28 52 L28 85 M64 70 L64 85 M10 85 L90 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="27" cy="36" r="6.8" fill="var(--accent)" stroke="none"/><path d="M33 43 L54 63 L74 63 L80 83"/><path d="M42 49 L46 21"/><line x1="22" y1="21" x2="70" y2="21" stroke="var(--subtext)" stroke-width="4.2"/><rect x="24" y="11" width="7" height="20" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="61" y="11" width="7" height="20" rx="2.5" fill="var(--subtext)" stroke="none"/><path d="M82 42 L82 18 M78 23 L82 18 L86 23" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_weighted_chest_dip: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 48 L40 48 M60 48 L78 48 M26 48 L26 88 M74 48 L74 88" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="44" cy="24" r="6.8" fill="var(--accent)" stroke="none"/><path d="M46 32 L54 58 L46 76"/><path d="M48 38 L34 38 L34 48"/><path d="M48 38 L66 38 L66 48" opacity="0.52" stroke-width="5.6"/><line x1="54" y1="58" x2="54" y2="74" stroke="var(--subtext)" stroke-width="3"/><circle cx="54" cy="80" r="8" stroke="var(--subtext)" stroke-width="4.2" fill="none"/><circle cx="54" cy="80" r="2.2" fill="var(--accent)" stroke="none"/></svg>`,
+            gym_pause_bench_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16 70 L74 70 M24 70 L24 86 M64 70 L64 86 M10 86 L90 86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="24" cy="58" r="6.8" fill="var(--accent)" stroke="none"/><path d="M32 62 L66 62 L78 68 L78 84"/><path d="M38 62 L32 54 L41 47"/><line x1="18" y1="47" x2="64" y2="47" stroke="var(--subtext)" stroke-width="4.2"/><rect x="20" y="36" width="7" height="22" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="55" y="36" width="7" height="22" rx="2.5" fill="var(--subtext)" stroke="none"/><line x1="74" y1="22" x2="74" y2="36" stroke="var(--accent)" stroke-width="3.6"/><line x1="82" y1="22" x2="82" y2="36" stroke="var(--accent)" stroke-width="3.6"/></svg>`,
+
+            // --- DORSO (8) ---
+            gym_lat_pulldown: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M50 8 L50 28 M24 28 L76 28 M30 70 L70 70 M50 70 L50 88" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="50" cy="40" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 48 L50 68 L36 68 L36 86 M50 68 L64 68 L64 86"/><path d="M50 52 L28 42 L28 28"/><path d="M50 52 L72 42 L72 28"/><path d="M16 24 L16 50 M12 45 L16 50 L20 45" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/><path d="M84 24 L84 50 M80 45 L84 50 L88 45" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_seated_cable_row: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 16 L12 86 M12 86 L90 86 M36 74 L78 74 M12 52 L44 52" stroke="var(--subtext)" stroke-width="4"/><circle cx="68" cy="30" r="6.8" fill="var(--accent)" stroke="none"/><path d="M68 38 L66 68 L32 68 L22 76"/><path d="M66 46 L52 54 L44 52"/><path d="M66 46 L56 50 L44 52" opacity="0.52" stroke-width="5.6"/><path d="M44 36 L64 36 M59 32 L64 36 L59 40" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_dumbbell_row: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M18 62 L64 62 M24 62 L24 85 M58 62 L58 85 M10 85 L90 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="24" cy="32" r="6.8" fill="var(--accent)" stroke="none"/><path d="M31 38 L62 44 L54 60 L38 60"/><path d="M62 44 L76 83" opacity="0.52" stroke-width="5.6"/><path d="M35 40 L28 60" opacity="0.52" stroke-width="5.6"/><path d="M42 42 L48 56 L48 70"/><rect x="40" y="69" width="16" height="7" rx="3" stroke="var(--subtext)" stroke-width="3" fill="var(--accent)"/><path d="M78 68 L78 46 M74 51 L78 46 L82 51" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_tbar_row: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="86" x2="90" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><line x1="84" y1="84" x2="26" y2="54" stroke="var(--subtext)" stroke-width="4.5"/><circle cx="26" cy="54" r="9" stroke="var(--subtext)" stroke-width="4" fill="none"/><circle cx="34" cy="24" r="6.8" fill="var(--accent)" stroke="none"/><path d="M40 31 L62 48 L56 68 L62 84"/><path d="M62 48 L48 68 L52 84" opacity="0.52" stroke-width="5.6"/><path d="M44 35 L42 58"/><path d="M22 36 L34 28 M29 27 L34 28 L33 34" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_barbell_bent_row: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="86" x2="90" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="28" cy="28" r="6.8" fill="var(--accent)" stroke="none"/><path d="M35 34 L62 48 L54 68 L62 84"/><path d="M62 48 L48 68 L52 84" opacity="0.52" stroke-width="5.6"/><path d="M40 38 L36 58 L36 68"/><circle cx="36" cy="70" r="10" stroke="var(--subtext)" stroke-width="4.2" fill="none"/><circle cx="36" cy="70" r="2.5" fill="var(--accent)" stroke="none"/><path d="M18 68 L18 44 M14 49 L18 44 L22 49" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_weighted_pullup: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="14" y1="18" x2="86" y2="18" stroke="var(--subtext)" stroke-width="4.8"/><circle cx="50" cy="14" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 22 L50 54 M50 54 L42 78 M50 54 L58 78"/><path d="M50 30 L34 36 L34 18"/><path d="M50 30 L66 36 L66 18"/><line x1="50" y1="54" x2="50" y2="74" stroke="var(--subtext)" stroke-width="3"/><circle cx="50" cy="82" r="8.5" stroke="var(--subtext)" stroke-width="4" fill="none"/><circle cx="50" cy="82" r="2.2" fill="var(--accent)" stroke="none"/></svg>`,
+            gym_conventional_deadlift: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="8" y1="86" x2="92" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="50" cy="20" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 28 L50 54 M50 54 L38 72 L40 84 M50 54 L62 72 L60 84"/><path d="M50 34 L38 66 M50 34 L62 66"/><line x1="16" y1="68" x2="84" y2="68" stroke="var(--subtext)" stroke-width="4.5"/><rect x="16" y="54" width="8" height="28" rx="3" fill="var(--subtext)" stroke="none"/><rect x="76" y="54" width="8" height="28" rx="3" fill="var(--subtext)" stroke="none"/><path d="M84 44 L84 20 M80 25 L84 20 L88 25" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_pendlay_row: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="8" y1="86" x2="92" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="24" cy="40" r="6.8" fill="var(--accent)" stroke="none"/><path d="M32 42 L66 42 L62 66 L68 84"/><path d="M66 42 L56 66 L60 84" opacity="0.52" stroke-width="5.6"/><path d="M38 42 L38 73"/><circle cx="38" cy="74" r="10.5" stroke="var(--subtext)" stroke-width="4.2" fill="none"/><circle cx="38" cy="74" r="2.5" fill="var(--accent)" stroke="none"/><path d="M16 74 L16 50 M12 55 L16 50 L20 55" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+
+            // --- GAMBE (8) ---
+            gym_leg_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 85 L88 85 M18 54 L42 78 M50 78 L84 26" stroke="var(--subtext)" stroke-width="4.2"/><line x1="68" y1="16" x2="86" y2="32" stroke="var(--subtext)" stroke-width="6"/><circle cx="24" cy="46" r="6.8" fill="var(--accent)" stroke="none"/><path d="M30 52 L44 72 L60 44 L76 26"/><path d="M44 72 L64 48 L79 30" opacity="0.52" stroke-width="5.6"/><path d="M48 34 L62 20 M57 20 L62 20 L62 26" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_leg_curl: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 66 L74 66 M24 66 L24 85 M64 66 L64 85 M10 85 L90 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="22" cy="54" r="6.8" fill="var(--accent)" stroke="none"/><path d="M30 58 L64 58 L76 34"/><path d="M64 58 L80 42" opacity="0.52" stroke-width="5.6"/><circle cx="78" cy="34" r="6" stroke="var(--subtext)" stroke-width="4" fill="none"/><path d="M84 58 Q88 42 78 24 M74 28 L78 23 L83 28" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_goblet_squat: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="86" x2="90" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="48" cy="24" r="6.8" fill="var(--accent)" stroke="none"/><path d="M46 32 L40 60 L64 60 L54 84"/><path d="M40 60 L60 63 L48 84" opacity="0.52" stroke-width="5.6"/><path d="M45 38 L58 44"/><rect x="57" y="34" width="11" height="19" rx="3" stroke="var(--subtext)" stroke-width="3.2" fill="var(--accent)"/><path d="M20 34 L20 62 M16 39 L20 34 L24 39 M16 57 L20 62 L24 57" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_romanian_deadlift: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="86" x2="90" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="28" cy="28" r="6.8" fill="var(--accent)" stroke="none"/><path d="M35 34 L62 46 L60 66 L58 84"/><path d="M62 46 L54 66 L52 84" opacity="0.52" stroke-width="5.6"/><path d="M40 38 L44 68"/><circle cx="44" cy="70" r="10" stroke="var(--subtext)" stroke-width="4.2" fill="none"/><circle cx="44" cy="70" r="2.4" fill="var(--accent)" stroke="none"/><path d="M78 36 Q84 48 76 62" stroke="var(--accent)" stroke-width="2.7" stroke-dasharray="3.5 3" opacity="0.9"/></svg>`,
+            gym_hip_thrust: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="10" y="54" width="22" height="30" rx="3" stroke="var(--subtext)" stroke-width="4" fill="none"/><line x1="10" y1="85" x2="90" y2="85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="24" cy="40" r="6.8" fill="var(--accent)" stroke="none"/><path d="M31 48 L56 48 L74 52 L74 83"/><path d="M56 48 L78 56 L78 83" opacity="0.52" stroke-width="5.6"/><circle cx="56" cy="48" r="10" stroke="var(--subtext)" stroke-width="4.2" fill="none"/><path d="M56 32 L56 16 M52 21 L56 16 L60 21" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_barbell_back_squat: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="86" x2="90" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><line x1="14" y1="28" x2="86" y2="28" stroke="var(--subtext)" stroke-width="4.5"/><rect x="14" y="16" width="8" height="24" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="78" y="16" width="8" height="24" rx="2.5" fill="var(--subtext)" stroke="none"/><circle cx="50" cy="20" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 28 L50 56 M50 56 L34 62 L38 84 M50 56 L66 62 L62 84"/><path d="M50 32 L32 36 L32 28 M50 32 L68 36 L68 28"/><path d="M84 50 L84 74 M80 55 L84 50 L88 55 M80 69 L84 74 L88 69" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_bulgarian_split_dumbbell: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="10" y="60" width="18" height="25" rx="3" stroke="var(--subtext)" stroke-width="3.8" fill="none"/><line x1="10" y1="86" x2="90" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="52" cy="21" r="6.8" fill="var(--accent)" stroke="none"/><path d="M52 29 L50 56 L72 58 L72 84"/><path d="M50 56 L36 74 L24 62" opacity="0.52" stroke-width="5.6"/><path d="M51 36 L44 62 M51 36 L58 62"/><rect x="38" y="62" width="12" height="6" rx="2" fill="var(--subtext)" stroke="none"/><rect x="52" y="62" width="12" height="6" rx="2" fill="var(--subtext)" stroke="none"/></svg>`,
+            gym_barbell_front_squat: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="86" x2="90" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="48" cy="20" r="6.8" fill="var(--accent)" stroke="none"/><path d="M46 28 L44 58 L66 60 L56 84"/><path d="M44 58 L62 63 L50 84" opacity="0.52" stroke-width="5.6"/><path d="M46 34 L62 36 L54 30"/><circle cx="54" cy="30" r="9.5" stroke="var(--subtext)" stroke-width="4.2" fill="none"/><circle cx="54" cy="30" r="2.4" fill="var(--accent)" stroke="none"/><path d="M18 38 L18 66 M14 43 L18 38 L22 43 M14 61 L18 66 L22 61" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+
+            // --- SPALLE (8) ---
+            gym_lateral_raise_dumbbell: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="50" cy="20" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 28 L50 60 M50 60 L42 88 M50 60 L58 88"/><path d="M50 36 L18 36 M50 36 L82 36"/><rect x="11" y="29" width="7" height="14" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="82" y="29" width="7" height="14" rx="2.5" fill="var(--subtext)" stroke="none"/><path d="M22 58 Q18 48 22 42 M78 58 Q82 48 78 42" stroke="var(--accent)" stroke-width="2.6" opacity="0.9"/></svg>`,
+            gym_face_pull: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 14 L14 86 M14 34 L44 34" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="62" cy="26" r="6.8" fill="var(--accent)" stroke="none"/><path d="M62 34 L64 62 L54 86 M64 62 L74 86"/><path d="M62 40 L48 28 L44 34"/><path d="M62 40 L52 44 L44 34" opacity="0.52" stroke-width="5.6"/><path d="M40 20 L54 20 M49 16 L54 20 L49 24" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_seated_dumbbell_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M36 72 L64 72 M50 72 L50 88" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="50" cy="36" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 44 L50 70 M50 70 L36 70 L36 86 M50 70 L64 70 L64 86"/><path d="M50 48 L30 42 L30 22 M50 48 L70 42 L70 22"/><rect x="21" y="16" width="18" height="7" rx="3" fill="var(--subtext)" stroke="none"/><rect x="61" y="16" width="18" height="7" rx="3" fill="var(--subtext)" stroke="none"/></svg>`,
+            gym_cable_lateral_raise: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 14 L14 86 M14 74 L80 38" stroke="var(--subtext)" stroke-width="3.6"/><circle cx="50" cy="20" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 28 L50 60 M50 60 L42 86 M50 60 L58 86"/><path d="M50 36 L36 52" opacity="0.52" stroke-width="5.6"/><path d="M50 36 L80 36"/><path d="M78 58 Q84 48 80 38" stroke="var(--accent)" stroke-width="2.6" opacity="0.9"/></svg>`,
+            gym_rear_delt_row: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="86" x2="90" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="50" cy="24" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 32 L50 56 M50 56 L40 84 M50 56 L60 84"/><path d="M50 38 L22 34 L18 46 M50 38 L78 34 L82 46"/><rect x="12" y="46" width="12" height="6" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="76" y="46" width="12" height="6" rx="2.5" fill="var(--subtext)" stroke="none"/></svg>`,
+            gym_arnold_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M36 72 L64 72 M50 72 L50 88" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="50" cy="36" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 44 L50 70 M50 70 L38 86 M50 70 L62 86"/><path d="M50 48 L36 44 L36 22 M50 48 L64 44 L64 22"/><rect x="28" y="16" width="16" height="6.5" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="56" y="16" width="16" height="6.5" rx="2.5" fill="var(--subtext)" stroke="none"/><path d="M24 30 A14 8 0 0 1 76 30" stroke="var(--accent)" stroke-width="2.6" stroke-dasharray="3.5 3" opacity="0.9"/></svg>`,
+            gym_barbell_ohp: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="14" y1="16" x2="86" y2="16" stroke="var(--subtext)" stroke-width="4.4"/><rect x="15" y="7" width="7" height="18" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="78" y="7" width="7" height="18" rx="2.5" fill="var(--subtext)" stroke="none"/><circle cx="50" cy="34" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 42 L50 68 M50 68 L42 90 M50 68 L58 90"/><path d="M50 46 L34 34 L34 16 M50 46 L66 34 L66 16"/><path d="M18 52 L18 30 M14 35 L18 30 L22 35" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_push_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="14" y1="16" x2="86" y2="16" stroke="var(--subtext)" stroke-width="4.4"/><rect x="15" y="7" width="7" height="18" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="78" y="7" width="7" height="18" rx="2.5" fill="var(--subtext)" stroke="none"/><circle cx="50" cy="34" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 42 L50 64 M50 64 L38 76 L42 90 M50 64 L62 76 L58 90"/><path d="M50 46 L36 16 M50 46 L64 16"/><path d="M18 70 L18 34 M14 39 L18 34 L22 39 M82 70 L82 34 M78 39 L82 34 L86 39" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+
+            // --- BRACCIA (8) ---
+            gym_dumbbell_bicep_curl: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="46" cy="20" r="6.8" fill="var(--accent)" stroke="none"/><path d="M46 28 L46 60 M46 60 L38 88 M46 60 L54 88"/><path d="M46 36 L34 60" opacity="0.52" stroke-width="5.6"/><path d="M46 36 L52 54 L66 42"/><rect x="62" y="34" width="14" height="7" rx="3" fill="var(--subtext)" stroke="none"/><path d="M74 62 Q82 50 74 38 M70 42 L74 37 L79 42" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_tricep_pushdown: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M18 12 L18 88 M18 18 L40 18 L40 58" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="62" cy="24" r="6.8" fill="var(--accent)" stroke="none"/><path d="M62 32 L62 62 M62 62 L54 88 M62 62 L70 88"/><path d="M62 38 L52 46 L40 60"/><path d="M28 42 L28 68 M24 63 L28 68 L32 63" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_hammer_curl: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="46" cy="20" r="6.8" fill="var(--accent)" stroke="none"/><path d="M46 28 L46 60 M46 60 L38 88 M46 60 L54 88"/><path d="M46 36 L34 62" opacity="0.52" stroke-width="5.6"/><path d="M46 36 L52 54 L66 44"/><rect x="65" y="34" width="7" height="18" rx="3" fill="var(--subtext)" stroke="none"/><path d="M78 60 L78 38 M74 43 L78 38 L82 43" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_cable_overhead_ext: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 14 L14 88 M14 38 L44 26" stroke="var(--subtext)" stroke-width="4"/><circle cx="54" cy="30" r="6.8" fill="var(--accent)" stroke="none"/><path d="M52 38 L46 64 L36 86 M46 64 L62 86"/><path d="M52 42 L44 26 L76 22"/><path d="M58 14 L80 14 M75 10 L80 14 L75 18" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_barbell_bicep_curl: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="50" cy="20" r="6.8" fill="var(--accent)" stroke="none"/><path d="M50 28 L50 60 M50 60 L42 88 M50 60 L58 88"/><path d="M50 36 L36 52 L34 44 M50 36 L64 52 L66 44"/><line x1="18" y1="44" x2="82" y2="44" stroke="var(--subtext)" stroke-width="4.4"/><rect x="18" y="34" width="7" height="20" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="75" y="34" width="7" height="20" rx="2.5" fill="var(--subtext)" stroke="none"/></svg>`,
+            gym_french_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M18 68 L76 68 M26 68 L26 85 M66 68 L66 85 M10 85 L90 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="28" cy="56" r="6.8" fill="var(--accent)" stroke="none"/><path d="M36 60 L68 60 L80 66 L80 83"/><path d="M40 60 L38 36 L22 44"/><circle cx="20" cy="44" r="7.5" stroke="var(--subtext)" stroke-width="4" fill="none"/><path d="M22 28 Q32 18 46 24 M41 20 L47 24 L41 28" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_close_grip_bench: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16 68 L74 68 M24 68 L24 85 M64 68 L64 85 M10 85 L90 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="24" cy="56" r="6.8" fill="var(--accent)" stroke="none"/><path d="M32 60 L66 60 L78 66 L78 83"/><path d="M40 60 L40 28"/><path d="M44 60 L44 28" opacity="0.55" stroke-width="5.6"/><line x1="20" y1="28" x2="64" y2="28" stroke="var(--subtext)" stroke-width="4.2"/><rect x="20" y="18" width="7" height="20" rx="2.5" fill="var(--subtext)" stroke="none"/><rect x="57" y="18" width="7" height="20" rx="2.5" fill="var(--subtext)" stroke="none"/></svg>`,
+            gym_preacher_curl: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 85 L86 85 M32 42 L48 64 M40 54 L40 85 M66 68 L66 85" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="58" cy="28" r="6.8" fill="var(--accent)" stroke="none"/><path d="M58 36 L64 64 L54 68 L54 84"/><path d="M56 42 L42 54 L30 38"/><circle cx="28" cy="36" r="7.5" stroke="var(--subtext)" stroke-width="4" fill="none"/><path d="M18 52 Q16 38 24 28" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+
+            // --- CORE (8) ---
+            gym_cable_crunch: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 10 L14 86 M14 86 L90 86 M14 16 L46 42" stroke="var(--subtext)" stroke-width="4"/><circle cx="48" cy="52" r="6.8" fill="var(--accent)" stroke="none"/><path d="M52 58 Q62 66 56 82 L78 82"/><path d="M52 54 L46 42"/><path d="M32 48 Q30 62 40 70 M35 70 L41 71 L40 65" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_pallof_press: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 14 L14 86 M14 44 L80 44" stroke="var(--subtext)" stroke-width="3.8"/><circle cx="48" cy="22" r="6.8" fill="var(--accent)" stroke="none"/><path d="M48 30 L48 60 M48 60 L38 86 M48 60 L58 86"/><path d="M48 38 L78 44"/><path d="M62 30 L82 30 M77 26 L82 30 L77 34" stroke="var(--accent)" stroke-width="2.7" opacity="0.9"/></svg>`,
+            gym_weighted_decline_situp: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 85 L90 85 M20 76 L72 54 M66 56 L66 84" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="34" cy="36" r="6.8" fill="var(--accent)" stroke="none"/><path d="M39 44 L48 62 L72 52 L80 68"/><circle cx="48" cy="44" r="8" stroke="var(--subtext)" stroke-width="3.8" fill="none"/><path d="M40 48 L48 44"/></svg>`,
+            gym_russian_twist_plate: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="84" x2="88" y2="84" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="34" cy="32" r="6.8" fill="var(--accent)" stroke="none"/><path d="M38 40 L48 76 L74 58 L84 68"/><path d="M42 50 L62 46"/><circle cx="66" cy="46" r="8.5" stroke="var(--subtext)" stroke-width="4" fill="none"/><path d="M52 24 A22 9 0 0 1 82 28" stroke="var(--accent)" stroke-width="2.6" stroke-dasharray="3.5 3" opacity="0.9"/></svg>`,
+            gym_weighted_hanging_leg_raise: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="14" y1="16" x2="86" y2="16" stroke="var(--subtext)" stroke-width="4.8"/><circle cx="36" cy="34" r="6.8" fill="var(--accent)" stroke="none"/><path d="M36 42 L36 66 L76 62"/><path d="M36 46 L36 16"/><rect x="74" y="54" width="10" height="16" rx="3" fill="var(--subtext)" stroke="none"/><path d="M74 82 Q82 74 80 66" stroke="var(--accent)" stroke-width="2.6" opacity="0.9"/></svg>`,
+            gym_landmine_rotation: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="14" y1="86" x2="86" y2="86" stroke="var(--subtext)" stroke-width="4.2"/><line x1="20" y1="84" x2="72" y2="30" stroke="var(--subtext)" stroke-width="4.4"/><circle cx="72" cy="30" r="7" stroke="var(--subtext)" stroke-width="3.6" fill="none"/><circle cx="52" cy="24" r="6.8" fill="var(--accent)" stroke="none"/><path d="M52 32 L52 60 M52 60 L42 84 M52 60 L62 84"/><path d="M52 38 L70 32"/><path d="M28 24 Q50 12 74 22" stroke="var(--accent)" stroke-width="2.6" stroke-dasharray="3.5 3" opacity="0.9"/></svg>`,
+            gym_weighted_ab_wheel: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="8" y1="84" x2="92" y2="84" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="22" cy="76" r="8" stroke="var(--subtext)" stroke-width="4.2" fill="none"/><circle cx="34" cy="44" r="6.8" fill="var(--accent)" stroke="none"/><path d="M40 50 L72 64 L76 82 L88 82"/><path d="M42 52 L22 76"/><rect x="52" y="44" width="16" height="8" rx="3" fill="var(--subtext)" stroke="none" transform="rotate(22 60 48)"/></svg>`,
+            gym_barbell_rollout: `<svg viewBox="0 0 100 100" stroke="var(--accent)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="8" y1="84" x2="92" y2="84" stroke="var(--subtext)" stroke-width="4.2"/><circle cx="24" cy="72" r="12" stroke="var(--subtext)" stroke-width="4.4" fill="none"/><circle cx="24" cy="72" r="3" fill="var(--accent)" stroke="none"/><circle cx="38" cy="42" r="6.8" fill="var(--accent)" stroke="none"/><path d="M44 48 L74 64 L78 82 L90 82"/><path d="M46 50 L24 72"/></svg>`
+        };
+
         function getGymNodeVectorSvg(ex) {
-            const equip = (ex && ex.equipment) || 'bilanciere';
+            if (ex && ex.id && GYM_EXERCISE_STICKMEN[ex.id]) {
+                return GYM_EXERCISE_STICKMEN[ex.id];
+            }
+            // Fallback intelligente per esercizi personalizzati in base al nome, muscolo e attrezzo
+            const n = String((ex && ex.name) || '').toLowerCase();
+            if (/squat|hack|pressa|leg press/.test(n)) return GYM_EXERCISE_STICKMEN.gym_barbell_back_squat;
+            if (/stacco|deadlift|rdl/.test(n)) return GYM_EXERCISE_STICKMEN.gym_conventional_deadlift;
+            if (/panca|bench|chest/.test(n)) return GYM_EXERCISE_STICKMEN.gym_barbell_bench_press;
+            if (/croci|fly|pec/.test(n)) return GYM_EXERCISE_STICKMEN.gym_pec_deck;
+            if (/dip/.test(n)) return GYM_EXERCISE_STICKMEN.gym_weighted_chest_dip;
+            if (/lat|trazion|pull.?up|chin/.test(n)) return GYM_EXERCISE_STICKMEN.gym_lat_pulldown;
+            if (/remat|row|pulley/.test(n)) return GYM_EXERCISE_STICKMEN.gym_barbell_bent_row;
+            if (/curl|bicip/.test(n)) return GYM_EXERCISE_STICKMEN.gym_dumbbell_bicep_curl;
+            if (/tricip|pushdown|french/.test(n)) return GYM_EXERCISE_STICKMEN.gym_tricep_pushdown;
+            if (/alzate|lateral/.test(n)) return GYM_EXERCISE_STICKMEN.gym_lateral_raise_dumbbell;
+            if (/military|ohp|shoulder|lento|spinte.*spall/.test(n)) return GYM_EXERCISE_STICKMEN.gym_barbell_ohp;
+            if (/hip thrust|glute/.test(n)) return GYM_EXERCISE_STICKMEN.gym_hip_thrust;
+            if (/affond|split|lunge/.test(n)) return GYM_EXERCISE_STICKMEN.gym_bulgarian_split_dumbbell;
+            if (/crunch|addom|sit.?up|core|plank/.test(n)) return GYM_EXERCISE_STICKMEN.gym_cable_crunch;
             const mg = (ex && ex.muscleGroup) || '';
-            const strokeCol = 'var(--accent)';
-            if (equip === 'bilanciere') {
-                if (mg === 'Gambe') {
-                    return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="30" x2="88" y2="30"/><rect x="14" y="18" width="8" height="24" rx="2"/><rect x="78" y="18" width="8" height="24" rx="2"/><circle cx="50" cy="24" r="6" fill="${strokeCol}" stroke="none"/><path d="M50 32 L50 56 L36 74 L38 90 M50 56 L64 74 L62 90"/></svg>`;
-                }
-                if (mg === 'Dorso') {
-                    return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="74" x2="88" y2="74"/><circle cx="20" cy="74" r="10"/><circle cx="80" cy="74" r="10"/><circle cx="50" cy="24" r="7" fill="${strokeCol}" stroke="none"/><path d="M50 32 L50 54 L36 74 M50 54 L64 74 M36 44 L42 74 M64 44 L58 74"/></svg>`;
-                }
-                return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" y1="50" x2="90" y2="50"/><rect x="14" y="34" width="9" height="32" rx="3"/><rect x="25" y="26" width="9" height="48" rx="3"/><rect x="66" y="26" width="9" height="48" rx="3"/><rect x="77" y="34" width="9" height="32" rx="3"/></svg>`;
-            }
-            if (equip === 'manubri') {
-                return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="28" y1="50" x2="72" y2="50"/><rect x="16" y="32" width="12" height="36" rx="4"/><rect x="72" y="32" width="12" height="36" rx="4"/><line x1="10" y1="50" x2="16" y2="50"/><line x1="84" y1="50" x2="90" y2="50"/></svg>`;
-            }
-            if (equip === 'cavi') {
-                return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="18" y1="18" x2="82" y2="18"/><circle cx="50" cy="30" r="8"/><line x1="50" y1="38" x2="50" y2="62"/><path d="M30 74 L50 62 L70 74"/><line x1="22" y1="74" x2="38" y2="74"/><line x1="62" y1="74" x2="78" y2="74"/></svg>`;
-            }
-            if (equip === 'macchina') {
-                return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="22" y="20" width="56" height="14" rx="4"/><rect x="22" y="42" width="56" height="14" rx="4"/><rect x="22" y="64" width="56" height="14" rx="4"/><line x1="50" y1="14" x2="50" y2="86"/></svg>`;
-            }
-            // corpo_libero_zavorrato
-            return `<svg viewBox="0 0 100 100" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="16" y1="22" x2="84" y2="22"/><circle cx="50" cy="38" r="7" fill="${strokeCol}" stroke="none"/><path d="M32 22 L38 46 L62 46 L68 22 M50 46 L50 64"/><circle cx="50" cy="78" r="11"/></svg>`;
+            if (mg === 'Petto') return GYM_EXERCISE_STICKMEN.gym_dumbbell_bench_press;
+            if (mg === 'Dorso') return GYM_EXERCISE_STICKMEN.gym_dumbbell_row;
+            if (mg === 'Gambe') return GYM_EXERCISE_STICKMEN.gym_goblet_squat;
+            if (mg === 'Spalle') return GYM_EXERCISE_STICKMEN.gym_seated_dumbbell_press;
+            if (mg === 'Braccia') return GYM_EXERCISE_STICKMEN.gym_dumbbell_bicep_curl;
+            if (mg === 'Core') return GYM_EXERCISE_STICKMEN.gym_weighted_ab_wheel;
+            return GYM_EXERCISE_STICKMEN.gym_barbell_bench_press;
+        }
+        if (typeof window !== 'undefined') {
+            window.GYM_EXERCISE_STICKMEN = GYM_EXERCISE_STICKMEN;
+            window.getGymNodeVectorSvg = getGymNodeVectorSvg;
         }
 
         function isGymExerciseAvailableInTree(ex) {
@@ -19974,6 +20101,11 @@ let currentUser = null;
             syncCategorySelectForDiscipline();
 
             if (next === 'palestra') {
+                // Mantieni la stessa modalità Albero/Schede già scelta dall'utente su Calisthenics!
+                if (typeof treeViewMode !== 'undefined') {
+                    gymViewMode = (treeViewMode === 'cards') ? 'list' : 'tree';
+                    try { localStorage.setItem('naiontrackGymViewMode', gymViewMode); } catch (_) {}
+                }
                 if (caliGraph) caliGraph.style.display = 'none';
                 if (caliCards) caliCards.style.display = 'none';
                 if (gymHub) gymHub.classList.add('active');
@@ -19987,15 +20119,18 @@ let currentUser = null;
                 syncUnifiedTreeViewButtons();
                 if (gymViewMode === 'tree' && typeof setTimeout === 'function') setTimeout(() => fitGymTreeView(), 30);
             } else {
+                if (isGymTreeFullscreen) toggleGymTreeFullscreen();
                 document.body.classList.remove('gym-tree-fullscreen');
+                if (document.documentElement) document.documentElement.classList.remove('gym-tree-fullscreen');
                 if (gymHub) gymHub.classList.remove('active');
                 if (searchInp) {
                     searchInp.placeholder = 'Cerca skill (es. Planche, Pull Ups, Dip...)';
                     searchInp.value = (typeof currentSkillSearchQuery !== 'undefined' && currentSkillSearchQuery) ? currentSkillSearchQuery : '';
                 }
                 if (searchClear) searchClear.style.display = (typeof currentSkillSearchQuery !== 'undefined' && currentSkillSearchQuery) ? 'block' : 'none';
+                const targetCaliMode = (gymViewMode === 'list') ? 'cards' : 'graph';
                 if (typeof toggleSkillTreeView === 'function') {
-                    toggleSkillTreeView(typeof treeViewMode !== 'undefined' ? treeViewMode : 'graph');
+                    toggleSkillTreeView(targetCaliMode);
                 }
                 syncUnifiedTreeViewButtons();
             }
@@ -20006,7 +20141,12 @@ let currentUser = null;
         function setGymViewMode(mode) {
             const next = (mode === 'tree' || mode === 'graph') ? 'tree' : 'list';
             gymViewMode = next;
-            try { localStorage.setItem('naiontrackGymViewMode', next); } catch (_) {}
+            const sharedCaliMode = (next === 'tree') ? 'graph' : 'cards';
+            if (typeof treeViewMode !== 'undefined') treeViewMode = sharedCaliMode;
+            try {
+                localStorage.setItem('naiontrackGymViewMode', next);
+                localStorage.setItem('naiontrackTreeViewMode', sharedCaliMode);
+            } catch (_) {}
 
             const listEl = document.getElementById('gym-list-view');
             const treeEl = document.getElementById('gym-tree-view');
@@ -20015,7 +20155,7 @@ let currentUser = null;
             if (listEl) listEl.style.display = next === 'list' ? 'flex' : 'none';
             if (treeEl) treeEl.classList.toggle('active', next === 'tree');
             if (hubEl) hubEl.classList.toggle('gym-mode-tree', next === 'tree');
-            if (next !== 'tree') document.body.classList.remove('gym-tree-fullscreen');
+            if (next !== 'tree' && isGymTreeFullscreen) toggleGymTreeFullscreen();
 
             syncUnifiedTreeViewButtons();
 
@@ -20132,12 +20272,15 @@ let currentUser = null;
                     return `
                         <button type="button" class="gym-ex-card ${isVerified ? 'is-verified' : (isUnlocked ? 'is-unlocked' : '')}" onclick="openGymExerciseDetailDrawer('${escapeJsAttr(ex.id)}')">
                             <div class="gym-ex-card-top">
-                                <div style="min-width:0;">
-                                    <div class="gym-ex-card-name">${escapeHtml(ex.name)}</div>
-                                    <div class="gym-ex-card-sub">
-                                        <span>${escapeHtml(equipLabel)}</span>
-                                        ${ex.isCustom ? '<span style="color:#a855f7; font-weight:800;">· Custom</span>' : ''}
-                                        <span>· +${ex.unlockXp || 60} XP</span>
+                                <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                                    <span class="gym-ex-card-icon">${getGymNodeVectorSvg(ex)}</span>
+                                    <div style="min-width:0;">
+                                        <div class="gym-ex-card-name">${escapeHtml(ex.name)}</div>
+                                        <div class="gym-ex-card-sub">
+                                            <span>${escapeHtml(equipLabel)}</span>
+                                            ${ex.isCustom ? '<span style="color:#a855f7; font-weight:800;">· Custom</span>' : ''}
+                                            <span>· +${ex.unlockXp || 60} XP</span>
+                                        </div>
                                     </div>
                                 </div>
                                 <span class="gym-tier-badge gym-tier-${ex.tier || 1}" style="display:inline-flex; align-items:center; gap:3px;">${rarity.icon || ''}<span>T${ex.tier || 1}</span></span>
@@ -20174,38 +20317,108 @@ let currentUser = null;
         function fitGymTreeView() {
             const vp = document.getElementById('gym-tree-viewport');
             if (!vp) return;
-            const vw = vp.clientWidth || 360;
-            const vh = vp.clientHeight || 480;
+            const rect = (typeof vp.getBoundingClientRect === 'function') ? vp.getBoundingClientRect() : null;
+            const vw = Math.max(280, Math.round((rect && rect.width) || vp.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 390) || 390));
+            const vh = Math.max(280, Math.round((rect && rect.height) || vp.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 520) || 520));
             const bw = Math.max(320, gymTreeBounds.width);
             const bh = Math.max(320, gymTreeBounds.height);
-            const scaleFit = Math.min(1.05, Math.max(0.32, Math.min((vw - 24) / bw, (vh - 24) / bh)));
-            const isNarrow = vw < 560 && gymMuscleFilter === 'all';
-            const finalScale = isNarrow ? Math.max(0.62, scaleFit) : scaleFit;
-            gymTreeTransform.scale = +finalScale.toFixed(3);
-            gymTreeTransform.x = isNarrow ? 18 : Math.round((vw - bw * finalScale) / 2);
-            gymTreeTransform.y = Math.max(12, Math.round((vh - bh * finalScale) / 2));
+            const topSafe = isGymTreeFullscreen ? 66 : 14;
+            const bottomSafe = 22;
+            const availW = Math.max(220, vw - 24);
+            const availH = Math.max(220, vh - topSafe - bottomSafe);
+            const scaleFit = Math.min(1.05, Math.max(0.28, Math.min(availW / bw, availH / bh)));
+
+            // Se l'intero albero sta bene nello schermo (desktop o filtro su singolo muscolo), centralo interamente;
+            // su mobile con tutti e 6 i muscoli, zoom leggibile e centra esattamente la prima corsia muscolare!
+            if (scaleFit >= 0.48 || gymMuscleFilter !== 'all') {
+                gymTreeTransform.scale = +scaleFit.toFixed(3);
+                gymTreeTransform.x = Math.round((vw - bw * scaleFit) / 2);
+                gymTreeTransform.y = Math.round(topSafe + Math.max(0, (availH - bh * scaleFit) / 2));
+            } else {
+                const mobileScale = Math.min(0.76, Math.max(0.54, availH / bh));
+                const laneCenter = gymTreeFirstLaneCenterX || 220;
+                gymTreeTransform.scale = +mobileScale.toFixed(3);
+                gymTreeTransform.x = Math.round(vw / 2 - laneCenter * mobileScale);
+                gymTreeTransform.y = Math.round(topSafe + Math.max(0, (availH - bh * mobileScale) / 2));
+            }
             applyGymTreeTransform();
         }
         window.fitGymTreeView = fitGymTreeView;
 
         function zoomGymTree(factor) {
             const vp = document.getElementById('gym-tree-viewport');
-            const vw = (vp && vp.clientWidth) || 360;
-            const vh = (vp && vp.clientHeight) || 460;
+            const rect = (vp && typeof vp.getBoundingClientRect === 'function') ? vp.getBoundingClientRect() : null;
+            const vw = (rect && rect.width) || (vp && vp.clientWidth) || 360;
+            const vh = (rect && rect.height) || (vp && vp.clientHeight) || 460;
             const oldScale = gymTreeTransform.scale || 1;
             const nextScale = Math.min(1.85, Math.max(0.28, +(oldScale * factor).toFixed(3)));
             const cx = vw / 2;
             const cy = vh / 2;
-            gymTreeTransform.x = cx - ((cx - gymTreeTransform.x) / oldScale) * nextScale;
-            gymTreeTransform.y = cy - ((cy - gymTreeTransform.y) / oldScale) * nextScale;
+            gymTreeTransform.x = Math.round(cx - ((cx - gymTreeTransform.x) / oldScale) * nextScale);
+            gymTreeTransform.y = Math.round(cy - ((cy - gymTreeTransform.y) / oldScale) * nextScale);
             gymTreeTransform.scale = nextScale;
             applyGymTreeTransform();
         }
         window.zoomGymTree = zoomGymTree;
 
         function toggleGymTreeFullscreen() {
-            document.body.classList.toggle('gym-tree-fullscreen');
-            if (typeof setTimeout === 'function') setTimeout(() => fitGymTreeView(), 60);
+            const treeView = document.getElementById('gym-tree-view');
+            const fsBtn = document.getElementById('btn-gym-tree-fullscreen');
+            isGymTreeFullscreen = !isGymTreeFullscreen;
+
+            if (isGymTreeFullscreen) {
+                preGymFullscreenScrollY = (typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0;
+                if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                    try { window.scrollTo(0, 0); } catch (_) {}
+                }
+                if (typeof closeTreeRankSheet === 'function') closeTreeRankSheet();
+                if (typeof toggleTreeSearchBar === 'function') toggleTreeSearchBar(false);
+            }
+
+            if (treeView) treeView.classList.toggle('tree-fullscreen-mode', isGymTreeFullscreen);
+            document.body.classList.toggle('gym-tree-fullscreen', isGymTreeFullscreen);
+            document.body.classList.toggle('tree-fullscreen-active', isGymTreeFullscreen);
+            if (document.documentElement) {
+                document.documentElement.classList.toggle('gym-tree-fullscreen', isGymTreeFullscreen);
+                document.documentElement.classList.toggle('tree-fullscreen-active', isGymTreeFullscreen);
+            }
+
+            if (fsBtn) {
+                fsBtn.innerText = isGymTreeFullscreen ? '✕' : '⛶';
+                fsBtn.title = isGymTreeFullscreen ? 'Esci da Schermo Intero (Esc)' : 'Schermo Intero';
+            }
+
+            if (!isGymTreeFullscreen && typeof setTimeout === 'function') {
+                setTimeout(() => {
+                    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                        try { window.scrollTo(0, preGymFullscreenScrollY); } catch (_) {}
+                    }
+                }, 40);
+            }
+
+            const isMobile = typeof window !== 'undefined' && (window.innerWidth <= 768 || ('ontouchstart' in window));
+            if (isGymTreeFullscreen && !isMobile) {
+                try {
+                    const targetEl = document.documentElement;
+                    if (targetEl && targetEl.requestFullscreen) targetEl.requestFullscreen().catch(() => {});
+                    else if (targetEl && targetEl.webkitRequestFullscreen) targetEl.webkitRequestFullscreen();
+                } catch (_) {}
+            } else if (!isGymTreeFullscreen) {
+                try {
+                    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                } catch (_) {}
+            }
+
+            const doRecenter = () => {
+                renderGymTreeView();
+                fitGymTreeView();
+            };
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => doRecenter());
+            } else {
+                doRecenter();
+            }
+            if (typeof setTimeout === 'function') setTimeout(doRecenter, 90);
         }
         window.toggleGymTreeFullscreen = toggleGymTreeFullscreen;
 
@@ -20219,7 +20432,7 @@ let currentUser = null;
             let pinchStartDist = 0, pinchStartScale = 1;
 
             vp.addEventListener('pointerdown', (e) => {
-                if (e.target && e.target.closest('.tree-node')) return;
+                if (e.target && (e.target.closest('.tree-node') || e.target.closest('.tree-zoom-hud') || e.target.closest('.tree-hud-btn') || e.target.closest('.gym-tree-exit-fs'))) return;
                 dragging = true;
                 startX = e.clientX;
                 startY = e.clientY;
@@ -20302,7 +20515,7 @@ let currentUser = null;
             let curLaneLeft = 60;
             let maxY = TOP_Y + 3 * ROW_STEP_Y + 140;
 
-            activeGroups.forEach(g => {
+            activeGroups.forEach((g, gIdx) => {
                 const gItems = visibleItems.filter(ex => ex.muscleGroup === g);
                 const byTier = { 1: [], 2: [], 3: [], 4: [] };
                 gItems.forEach(ex => {
@@ -20312,6 +20525,7 @@ let currentUser = null;
                 const maxCols = Math.max(2, byTier[1].length, byTier[2].length, byTier[3].length, byTier[4].length);
                 const laneWidth = (maxCols - 1) * NODE_STEP_X + LANE_PAD * 2;
                 const laneCenterX = Math.round(curLaneLeft + laneWidth / 2);
+                if (gIdx === 0) gymTreeFirstLaneCenterX = laneCenterX;
 
                 const gMeta = (typeof GYM_MUSCLE_GROUP_META !== 'undefined' && GYM_MUSCLE_GROUP_META[g]) ? GYM_MUSCLE_GROUP_META[g] : { label: g };
                 headersHtml.push(`<div class="tree-category-banner" style="left:${laneCenterX - 130}px; top:30px;">${escapeHtml(gMeta.label || g)}</div>`);
@@ -20536,8 +20750,11 @@ let currentUser = null;
             titleEl.innerText = ex.name;
             bodyEl.innerHTML = `
                 <div style="display:flex; flex-direction:column; gap:11px; text-align:left;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                        <span style="font-size:0.78rem; color:var(--subtext); font-weight:700;">${escapeHtml(ex.muscleGroup)} · ${escapeHtml(equipLabel)}${ex.isCustom ? ' · Personalizzato' : ''}</span>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                            <div class="gym-ex-card-icon" style="width:42px; height:42px; border-radius:11px;">${getGymNodeVectorSvg(ex)}</div>
+                            <span style="font-size:0.78rem; color:var(--subtext); font-weight:700;">${escapeHtml(ex.muscleGroup)} · ${escapeHtml(equipLabel)}${ex.isCustom ? ' · Personalizzato' : ''}</span>
+                        </div>
                         <span class="gym-tier-badge gym-tier-${ex.tier || 1}" style="display:inline-flex; align-items:center; gap:4px;">${rarity.icon || ''}<span>${GYM_TIER_LABELS[ex.tier || 1] || 'Tier ' + (ex.tier || 1)}</span></span>
                     </div>
 
@@ -28414,10 +28631,11 @@ function updateUI() {
         }
 
         function getLiveExerciseSvg(ex) {
+            const sk = findSkillMetaByIdOrName(ex && ex.skillId, ex && ex.name);
             if (ex && (ex.discipline === 'gym' || String(ex.skillId || '').startsWith('gym_'))) {
+                if (typeof getGymNodeVectorSvg === 'function') return getGymNodeVectorSvg(sk || ex);
                 return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>`;
             }
-            const sk = findSkillMetaByIdOrName(ex && ex.skillId, ex && ex.name);
             if (sk && typeof skillStickmen !== 'undefined' && skillStickmen[sk.id]) {
                 return skillStickmen[sk.id];
             }
@@ -49032,7 +49250,13 @@ function getCalisthenicsExpertResponse(query) {
 
         function toggleSkillTreeView(mode) {
             treeViewMode = mode;
-            try { localStorage.setItem('naiontrackTreeViewMode', mode); } catch (e) {}
+            if (typeof gymViewMode !== 'undefined') {
+                gymViewMode = (mode === 'graph') ? 'tree' : 'list';
+            }
+            try {
+                localStorage.setItem('naiontrackTreeViewMode', mode);
+                localStorage.setItem('naiontrackGymViewMode', mode === 'graph' ? 'tree' : 'list');
+            } catch (e) {}
 
             const graphWrapper = document.getElementById('skill-tree-viewport-wrapper');
             const cardsContainer = document.getElementById('tree');
@@ -49604,8 +49828,12 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && isTreeFullscreen) {
-                toggleSkillTreeFullscreen();
+            if (e.key === 'Escape') {
+                if (isTreeFullscreen) {
+                    toggleSkillTreeFullscreen();
+                } else if (typeof isGymTreeFullscreen !== 'undefined' && isGymTreeFullscreen && typeof toggleGymTreeFullscreen === 'function') {
+                    toggleGymTreeFullscreen();
+                }
             }
         });
 
@@ -49637,6 +49865,22 @@ function getCalisthenicsExpertResponse(query) {
                         renderSkillTreeGraph();
                     }, 80);
                 }
+                if (typeof isGymTreeFullscreen !== 'undefined' && isGymTreeFullscreen) {
+                    isGymTreeFullscreen = false;
+                    const gView = document.getElementById('gym-tree-view');
+                    const gBtn = document.getElementById('btn-gym-tree-fullscreen');
+                    if (gView) gView.classList.remove('tree-fullscreen-mode');
+                    document.body.classList.remove('gym-tree-fullscreen', 'tree-fullscreen-active');
+                    if (document.documentElement) document.documentElement.classList.remove('gym-tree-fullscreen', 'tree-fullscreen-active');
+                    if (gBtn) {
+                        gBtn.innerText = '⛶';
+                        gBtn.title = 'Schermo Intero';
+                    }
+                    setTimeout(() => {
+                        if (typeof renderGymTreeView === 'function') renderGymTreeView();
+                        if (typeof fitGymTreeView === 'function') fitGymTreeView();
+                    }, 80);
+                }
             }
         });
 
@@ -49644,12 +49888,18 @@ function getCalisthenicsExpertResponse(query) {
             if (isTreeFullscreen) {
                 setTimeout(applyTreeTransform, 60);
             }
+            if (typeof isGymTreeFullscreen !== 'undefined' && isGymTreeFullscreen && typeof fitGymTreeView === 'function') {
+                setTimeout(fitGymTreeView, 60);
+            }
         }, { passive: true });
 
         window.addEventListener('orientationchange', () => {
             setTimeout(() => {
                 resetSkillTreeZoom();
                 renderSkillTreeGraph();
+                if (typeof activeTreeDiscipline !== 'undefined' && activeTreeDiscipline === 'palestra' && typeof fitGymTreeView === 'function') {
+                    fitGymTreeView();
+                }
             }, 150);
         });
 
