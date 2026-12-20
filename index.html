@@ -1045,6 +1045,7 @@
             gap: 10px;
             justify-content: center;
             flex-wrap: wrap;
+            margin-top: 14px;
         }
 
         .modal-actions button {
@@ -2162,6 +2163,232 @@
             object-fit: contain;
             border-radius: 12px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            -webkit-touch-callout: default;
+        }
+
+        /* ACTION SHEET MOBILE: SCELTA SALVATAGGIO FOTO (GALLERIA FOTO vs FILE) */
+        .photo-save-sheet-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100050;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 14px 12px max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px)) 12px;
+            box-sizing: border-box;
+            animation: fadeIn 0.18s ease;
+        }
+        .photo-save-sheet-overlay.active {
+            display: flex;
+        }
+        @media (min-width: 640px) {
+            .photo-save-sheet-overlay {
+                align-items: center;
+            }
+        }
+        .photo-save-sheet-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg, #131318);
+            border: 1px solid var(--line-color-light, rgba(255, 255, 255, 0.14));
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-sizing: border-box;
+            color: var(--text);
+        }
+        .photo-save-sheet-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .photo-save-sheet-title {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.01em;
+        }
+        .photo-save-sheet-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--line-color);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--subtext);
+            font-size: 0.95rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            flex-shrink: 0;
+        }
+        .photo-save-preview-row {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 9px 10px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--line-color);
+        }
+        .photo-save-preview-thumb {
+            width: 54px;
+            height: 54px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid var(--line-color);
+            flex-shrink: 0;
+            -webkit-touch-callout: default;
+            user-select: auto;
+        }
+        .photo-save-preview-meta {
+            min-width: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            text-align: left;
+        }
+        .photo-save-preview-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .photo-save-preview-status {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--subtext);
+        }
+        .photo-save-options {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .photo-save-opt-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 13px;
+            border-radius: 14px;
+            border: 1px solid var(--line-color);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            text-align: left;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+        .photo-save-opt-btn.primary {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.48);
+        }
+        .photo-save-opt-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--text);
+        }
+        .photo-save-opt-btn.primary .photo-save-opt-icon {
+            background: var(--accent);
+            color: #061310;
+        }
+        .photo-save-opt-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+        .photo-save-opt-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.2;
+        }
+        .photo-save-opt-sub {
+            font-size: 0.73rem;
+            font-weight: 600;
+            color: var(--subtext);
+            line-height: 1.3;
+        }
+        .photo-save-gallery-fallback {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 9px;
+            padding: 11px;
+            border-radius: 14px;
+            background: rgba(16, 185, 129, 0.09);
+            border: 1px solid rgba(16, 185, 129, 0.36);
+            text-align: center;
+        }
+        .photo-save-gallery-fallback.active {
+            display: flex;
+        }
+        .photo-save-gallery-fallback img {
+            max-width: 100%;
+            max-height: 220px;
+            border-radius: 10px;
+            object-fit: contain;
+            border: 1px solid var(--line-color);
+            -webkit-touch-callout: default !important;
+            user-select: auto !important;
+            pointer-events: auto !important;
+        }
+        .photo-save-gallery-fallback-tip {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.4;
+        }
+        .photo-save-cancel-btn {
+            width: 100%;
+            margin-top: 2px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--line-color);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--subtext);
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        body.theme-light .photo-save-sheet-card {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.12);
+            box-shadow: 0 18px 46px rgba(15, 23, 42, 0.22);
+        }
+        body.theme-light .photo-save-preview-row,
+        body.theme-light .photo-save-opt-btn,
+        body.theme-light .photo-save-cancel-btn {
+            background: rgba(15, 23, 42, 0.035);
+            border-color: rgba(15, 23, 42, 0.12);
+        }
+        body.theme-light .photo-save-opt-btn.primary {
+            background: rgba(16, 185, 129, 0.10);
+            border-color: rgba(16, 185, 129, 0.45);
+        }
+        body.theme-light .photo-save-opt-icon {
+            background: rgba(15, 23, 42, 0.08);
         }
 
         /* --- RETENTION DEI MEDIA (AUTO-ROTATION >90 GIORNI - STRATEGIA A) --- */
@@ -3647,7 +3874,8 @@
         }
 
         #skill-search-input::-webkit-search-cancel-button,
-        #tree-fullscreen-search-input::-webkit-search-cancel-button {
+        #tree-fullscreen-search-input::-webkit-search-cancel-button,
+        #gym-tree-fullscreen-search-input::-webkit-search-cancel-button {
             -webkit-appearance: none;
             appearance: none;
             display: none;
@@ -5471,13 +5699,13 @@
 
         .tree-fs-search-btn {
             display: none;
-            width: 24px;
-            height: 24px;
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
             border: 1px solid rgba(148, 163, 184, 0.35);
             background: rgba(255, 255, 255, 0.08);
             color: var(--text);
-            font-size: 0.75rem;
+            font-size: 0.78rem;
             font-weight: 800;
             cursor: pointer;
             align-items: center;
@@ -5485,7 +5713,14 @@
             flex-shrink: 0;
             padding: 0;
             line-height: 1;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
             transition: background 0.15s ease, color 0.15s ease;
+        }
+        .tree-fs-search-btn:active,
+        .tree-fs-search-btn.is-pressed {
+            transform: none !important;
         }
 
         .tree-fs-search-btn:hover {
@@ -5718,13 +5953,20 @@
             align-items: center;
             justify-content: center;
             box-shadow: 0 4px 14px rgba(0,0,0,0.3);
-            transition: all 0.2s ease;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: background 0.18s ease, color 0.18s ease, opacity 0.15s ease;
         }
 
         .tree-hud-btn:hover {
             background: var(--accent);
             color: #ffffff;
-            transform: scale(1.08);
+        }
+        .tree-hud-btn:active,
+        .tree-hud-btn.is-pressed {
+            transform: none !important;
+            opacity: 0.82 !important;
         }
 
         /* TREE LEGEND HUD - POSIZIONATO IN ALTO A SINISTRA (IN FULLSCREEN IN BASSO A SINISTRA) */
@@ -6533,7 +6775,10 @@
         .wizard-bmi-preview {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            text-align: center;
             padding: 10px 14px;
             background: rgba(56, 189, 248, 0.08);
             border: 1px solid rgba(56, 189, 248, 0.2);
@@ -9400,6 +9645,7 @@
             /* Evita il fastidioso auto-zoom di iOS Safari quando tocchi campi di testo */
             #skill-search-input,
             #tree-fullscreen-search-input,
+            #gym-tree-fullscreen-search-input,
             #auth-email,
             #auth-password,
             #profile-height-input,
@@ -11947,16 +12193,19 @@
         .user-profile-bmi-strip {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
             flex-wrap: wrap;
-            gap: 4px 10px;
+            gap: 6px 14px;
+            text-align: center;
             margin-top: 8px;
-            padding: 7px 11px;
+            padding: 8px 12px;
             background: var(--surface-2);
             border: 1px solid var(--line-color);
             border-radius: 11px;
             font-size: 0.76rem;
             color: var(--subtext);
+            width: 100%;
+            box-sizing: border-box;
         }
         .user-profile-skills-scroll {
             flex: 1 1 auto;
@@ -14260,8 +14509,136 @@
         .gym-tree-view.tree-fullscreen-mode .gym-tree-exit-fs {
             display: inline-flex !important;
         }
+        .gym-tree-view .tree-fullscreen-search-hud {
+            display: none !important;
+        }
+        .gym-tree-view.tree-fullscreen-mode .tree-fullscreen-search-hud,
+        body.gym-tree-fullscreen .gym-tree-view .tree-fullscreen-search-hud {
+            display: flex !important;
+            position: fixed !important;
+            top: max(60px, calc(env(safe-area-inset-top, 0px) + 56px)) !important;
+            left: 0 !important;
+            right: 0 !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            transform: none !important;
+            width: min(360px, calc(100vw - 24px)) !important;
+            background: rgba(17, 17, 20, 0.94) !important;
+            border: 1px solid var(--line-color-light) !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+            border-radius: 14px !important;
+            padding: 7px 12px !important;
+            z-index: 100003 !important;
+        }
+        body.theme-light .gym-tree-view.tree-fullscreen-mode .tree-fullscreen-search-hud,
+        body.theme-light.gym-tree-fullscreen .gym-tree-view .tree-fullscreen-search-hud {
+            background: rgba(255, 255, 255, 0.96) !important;
+            border-color: rgba(2, 132, 199, 0.45) !important;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14) !important;
+        }
+        .gym-tree-view .tree-legend-hud {
+            z-index: 30;
+        }
+        .gym-tree-view.tree-fullscreen-mode .tree-legend-hud,
+        body.gym-tree-fullscreen .gym-tree-view .tree-legend-hud {
+            position: fixed !important;
+            top: auto !important;
+            bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px)) !important;
+            left: max(12px, env(safe-area-inset-left, 0px)) !important;
+            right: auto !important;
+            max-height: 52dvh !important;
+            overflow-y: auto !important;
+            max-width: calc(100vw - 76px) !important;
+            z-index: 100002 !important;
+        }
+        .gym-tree-view.tree-fullscreen-mode .tree-legend-hud.legend-mobile-collapsed,
+        body.gym-tree-fullscreen .gym-tree-view .tree-legend-hud.legend-mobile-collapsed {
+            overflow: visible !important;
+            max-width: fit-content !important;
+        }
+        .tree-node.tree-node-search-focused .tree-node-inner {
+            box-shadow: 0 0 0 3px #38bdf8, 0 0 24px rgba(56, 189, 248, 0.85) !important;
+            border-color: #38bdf8 !important;
+        }
+        .tree-node.tree-node-search-focused {
+            z-index: 25 !important;
+        }
 
         /* Plate Calculator & Gym Detail Modal */
+        .gym-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .gym-kpi-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            min-height: 60px;
+            padding: 8px 6px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--line-color);
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .gym-kpi-label {
+            font-size: 0.68rem;
+            color: var(--subtext);
+            font-weight: 700;
+            line-height: 1.2;
+            width: 100%;
+            text-align: center;
+        }
+        .gym-kpi-val {
+            font-size: 0.88rem;
+            font-weight: 800;
+            line-height: 1.2;
+            width: 100%;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+        .gym-kpi-sub {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--subtext);
+            line-height: 1.15;
+            width: 100%;
+            text-align: center;
+        }
+        body.theme-light .gym-kpi-card {
+            background: rgba(15, 23, 42, 0.03);
+        }
+        .gym-relock-btn {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10px 14px;
+            margin-top: 6px;
+            border-radius: 10px;
+            background: rgba(239, 68, 68, 0.14) !important;
+            border: 1px solid rgba(239, 68, 68, 0.45) !important;
+            color: #f87171 !important;
+            font-size: 0.84rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+        .gym-relock-btn:hover {
+            background: rgba(239, 68, 68, 0.22) !important;
+        }
+        body.theme-light .gym-relock-btn {
+            background: rgba(220, 38, 38, 0.08) !important;
+            border-color: rgba(220, 38, 38, 0.35) !important;
+            color: #dc2626 !important;
+        }
         .gym-pr-form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -14939,16 +15316,17 @@
                     <svg class="skill-tree-svg" id="skill-tree-svg"></svg>
                     <div class="skill-tree-nodes-layer" id="skill-tree-nodes-layer"></div>
                 </div>
-                <div class="tree-zoom-hud">
+                <div class="tree-zoom-hud" onpointerdown="event.stopPropagation();" onmousedown="event.stopPropagation();" ontouchstart="event.stopPropagation();">
                     <button type="button" class="tree-hud-btn" onclick="zoomSkillTree(1.2)" title="Ingrandisci">+</button>
                     <button type="button" class="tree-hud-btn" onclick="zoomSkillTree(0.8)" title="Rimpicciolisci">−</button>
                     <button type="button" class="tree-hud-btn" id="btn-tree-fullscreen" onclick="toggleSkillTreeFullscreen()" title="Schermo Intero / Ingrandisci Albero" aria-label="Schermo Intero">⛶</button>
                 </div>
-                <button type="button" class="tree-exit-fullscreen-btn" id="btn-tree-exit-fullscreen" onclick="toggleSkillTreeFullscreen()" onpointerdown="event.stopPropagation();" title="Esci da Schermo Intero" aria-label="Esci da Schermo Intero"><span style="font-weight:900; font-size:1rem;">✕</span> <span>Esci da Schermo Intero</span></button>
-                <div class="tree-fullscreen-search-hud" id="tree-fullscreen-search-hud" onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();" onwheel="event.stopPropagation();">
+                <button type="button" class="tree-exit-fullscreen-btn" id="btn-tree-exit-fullscreen" onclick="toggleSkillTreeFullscreen()" onpointerdown="event.stopPropagation();" onmousedown="event.stopPropagation();" ontouchstart="event.stopPropagation();" title="Esci da Schermo Intero" aria-label="Esci da Schermo Intero"><span style="font-weight:900; font-size:1rem;">✕</span> <span>Esci da Schermo Intero</span></button>
+                <div class="tree-fullscreen-search-hud" id="tree-fullscreen-search-hud" onpointerdown="event.stopPropagation();" onmousedown="event.stopPropagation();" ontouchstart="event.stopPropagation();" onwheel="event.stopPropagation();">
                     <span style="display:inline-flex; align-items:center; flex-shrink:0; opacity:0.9;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="15" height="15" fill="none"><circle cx="11" cy="11" r="7" stroke="#38bdf8" stroke-width="2.2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/></svg></span>
-                    <input type="search" id="tree-fullscreen-search-input" name="tree_fs_skill_filter_q" placeholder="Cerca skill nell'albero..." oninput="handleSkillSearch(this.value, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); focusNextMatchedSkillInTree();} else if(event.key==='Escape' && this.value){event.stopPropagation(); clearSkillSearch();}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" onblur="if(!this.value)this.setAttribute('readonly','readonly')">
+                    <input type="search" id="tree-fullscreen-search-input" name="tree_fs_skill_filter_q" placeholder="Cerca skill nell'albero..." oninput="handleSkillSearch(this.value, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); if(event.shiftKey) focusPrevMatchedSkillInTree(); else focusNextMatchedSkillInTree();} else if(event.key==='Escape' && this.value){event.stopPropagation(); clearSkillSearch();}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" onblur="if(!this.value)this.setAttribute('readonly','readonly')">
                     <span id="tree-fullscreen-search-count" class="tree-fs-search-count"></span>
+                    <button type="button" id="tree-fullscreen-search-prev" class="tree-fs-search-btn" onclick="focusPrevMatchedSkillInTree()" title="Vai al risultato precedente">↑</button>
                     <button type="button" id="tree-fullscreen-search-next" class="tree-fs-search-btn" onclick="focusNextMatchedSkillInTree()" title="Vai al prossimo risultato">↓</button>
                     <button type="button" id="tree-fullscreen-search-clear" class="tree-fs-search-btn" onclick="clearSkillSearch()" title="Cancella ricerca">✕</button>
                 </div>
@@ -15006,12 +15384,46 @@
                         <div class="gym-tree-nodes-layer" id="gym-tree-nodes-layer"></div>
                     </div>
                 </div>
-                <div class="tree-zoom-hud" onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();">
+                <div class="tree-zoom-hud" onpointerdown="event.stopPropagation();" onmousedown="event.stopPropagation();" ontouchstart="event.stopPropagation();">
                     <button type="button" class="tree-hud-btn" onclick="zoomGymTree(1.2)" title="Ingrandisci">+</button>
                     <button type="button" class="tree-hud-btn" onclick="zoomGymTree(0.8)" title="Rimpicciolisci">−</button>
                     <button type="button" class="tree-hud-btn" id="btn-gym-tree-fullscreen" onclick="toggleGymTreeFullscreen()" title="Schermo Intero" aria-label="Schermo Intero">⛶</button>
                 </div>
-                <button type="button" class="gym-tree-exit-fs" id="btn-gym-tree-exit-fs" onclick="toggleGymTreeFullscreen()" onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"><span style="font-weight:900; font-size:1rem;">✕</span> <span>Esci da Schermo Intero</span></button>
+                <button type="button" class="gym-tree-exit-fs" id="btn-gym-tree-exit-fs" onclick="toggleGymTreeFullscreen()" onpointerdown="event.stopPropagation();" onmousedown="event.stopPropagation();" ontouchstart="event.stopPropagation();"><span style="font-weight:900; font-size:1rem;">✕</span> <span>Esci da Schermo Intero</span></button>
+                <div class="tree-fullscreen-search-hud" id="gym-tree-fullscreen-search-hud" onpointerdown="event.stopPropagation();" onmousedown="event.stopPropagation();" ontouchstart="event.stopPropagation();" onwheel="event.stopPropagation();">
+                    <span style="display:inline-flex; align-items:center; flex-shrink:0; opacity:0.9;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="15" height="15" fill="none"><circle cx="11" cy="11" r="7" stroke="#38bdf8" stroke-width="2.2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+                    <input type="search" id="gym-tree-fullscreen-search-input" name="gym_tree_fs_filter_q" placeholder="Cerca esercizio nell'albero..." oninput="handleGymSearch(this.value, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); if(event.shiftKey) focusPrevMatchedGymInTree(); else focusNextMatchedGymInTree();} else if(event.key==='Escape' && this.value){event.stopPropagation(); clearGymTreeSearch();}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" onblur="if(!this.value)this.setAttribute('readonly','readonly')">
+                    <span id="gym-tree-fullscreen-search-count" class="tree-fs-search-count"></span>
+                    <button type="button" id="gym-tree-fullscreen-search-prev" class="tree-fs-search-btn" onclick="focusPrevMatchedGymInTree()" title="Vai al risultato precedente">↑</button>
+                    <button type="button" id="gym-tree-fullscreen-search-next" class="tree-fs-search-btn" onclick="focusNextMatchedGymInTree()" title="Vai al prossimo risultato">↓</button>
+                    <button type="button" id="gym-tree-fullscreen-search-clear" class="tree-fs-search-btn" onclick="clearGymTreeSearch()" title="Cancella ricerca">✕</button>
+                </div>
+                <div class="tree-legend-hud legend-mobile-collapsed" id="gym-tree-legend-hud" aria-label="Legenda e filtri albero palestra" onpointerdown="event.stopPropagation();" onmousedown="event.stopPropagation();" ontouchstart="event.stopPropagation();" onwheel="event.stopPropagation();">
+                    <button type="button" class="tree-legend-mobile-toggle" id="gym-tree-legend-mobile-toggle" onclick="toggleGymTreeLegendMobileCollapse()" aria-expanded="false">
+                        <span style="display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg> <span>Filtri</span> <span class="tree-legend-mobile-badge" id="gym-tree-legend-mobile-badge"></span></span>
+                        <span id="gym-tree-legend-mobile-caret" style="font-size:0.85rem;">▾</span>
+                    </button>
+                    <div class="tree-legend-rows-wrap" id="gym-tree-legend-rows-wrap">
+                        <div class="tree-legend-row">
+                            <span class="tree-legend-row-title">Stato:</span>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-gym-filter-type="state" data-gym-filter-val="locked" onclick="toggleGymTreeLegendFilter('state','locked')" title="Filtra esercizi bloccati"><span class="legend-badge-lock"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="#f87171" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span> Bloccata</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-gym-filter-type="state" data-gym-filter-val="available" onclick="toggleGymTreeLegendFilter('state','available')" title="Filtra esercizi sbloccabili ora"><span class="legend-badge-open"></span> Sbloccabile</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-gym-filter-type="state" data-gym-filter-val="unlocked" onclick="toggleGymTreeLegendFilter('state','unlocked')" title="Filtra esercizi già sbloccati"><span class="legend-badge-check">✓</span> Sbloccata</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-gym-filter-type="state" data-gym-filter-val="verified" onclick="toggleGymTreeLegendFilter('state','verified')" title="Filtra esercizi verificati AI"><span class="legend-badge-check" style="background:#38bdf8;">★</span> Verificata</button>
+                        </div>
+                        <div class="tree-legend-row">
+                            <span class="tree-legend-row-title">Difficoltà:</span>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-gym-filter-type="rarity" data-gym-filter-val="semplice" onclick="toggleGymTreeLegendFilter('rarity','semplice')" title="Filtra Tier 1 Base"><svg class="rarity-tier-svg" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="#94a3b8" fill-rule="evenodd" clip-rule="evenodd" d="M19.6 3.5c-5.9.3-11 3.5-13.5 9-.6 1.4-.9 2.9-.9 4.4l-1.9 1.9a1 1 0 1 0 1.4 1.4l1.9-1.9c1.5 0 3-.3 4.4-.9 5.5-2.5 8.7-7.6 9-13.5a.4.4 0 0 0-.4-.4zm-10.3 11a.85.85 0 0 1 0-1.2l5.4-5.4a.85.85 0 1 1 1.2 1.2l-5.4 5.4a.85.85 0 0 1-1.2 0z"/></svg> Base</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-gym-filter-type="rarity" data-gym-filter-val="normale" onclick="toggleGymTreeLegendFilter('rarity','normale')" title="Filtra Tier 2 Intermedio"><svg class="rarity-tier-svg" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="#22c55e" d="M13.4 2L4.6 13.4h5.8L9.2 22l10.2-12.1h-6L13.4 2z"/></svg> Intermedio</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-gym-filter-type="rarity" data-gym-filter-val="difficile" onclick="toggleGymTreeLegendFilter('rarity','difficile')" title="Filtra Tier 3 Avanzato"><svg class="rarity-tier-svg" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="#38bdf8" d="M12.4 2C12.4 2 18.8 6.4 18.8 13.4c0 4.7-3 8.4-6.8 8.4S5.2 18.1 5.2 13.4c0-2.8 1.5-5.3 2.9-6.7 0 1.7.8 2.8 1.7 3.3-.4-2.9.8-5.8 2.6-8z"/><path fill="#bae6fd" d="M12.1 12.2c0 0 2.8 1.9 2.8 4.6 0 1.9-1.3 3.2-2.9 3.2s-2.9-1.3-2.9-3.2c0-1.5 1.1-3.2 3-4.6z"/></svg> Avanzato</button>
+                            <button type="button" class="tree-legend-item tree-legend-filter-btn" data-gym-filter-type="rarity" data-gym-filter-val="elite" onclick="toggleGymTreeLegendFilter('rarity','elite')" title="Filtra Tier 4 Elite"><svg class="rarity-tier-svg" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="#fbbf24" d="M3.2 17.2L1.8 7.6a.9.9 0 0 1 1.46-.83L7.8 10.6 11.2 4.3a.92.92 0 0 1 1.6 0l3.4 6.3 4.54-3.83a.9.9 0 0 1 1.46.83l-1.4 9.6H3.2z"/><rect x="3.2" y="18.6" width="17.6" height="2.6" rx="1.2" fill="#fef08a"/><circle cx="12" cy="13.6" r="1.4" fill="#fef08a"/></svg> Elite</button>
+                        </div>
+                    </div>
+                    <div class="tree-legend-filter-status" id="gym-tree-legend-filter-status">
+                        <span id="gym-tree-legend-filter-count">Filtri attivi</span>
+                        <button type="button" class="tree-legend-reset-btn" id="gym-tree-legend-reset-btn" onclick="clearGymTreeLegendFilters()">✕ Azzera filtri</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -15807,6 +16219,48 @@
         <div class="chat-lightbox-container" onclick="event.stopPropagation()" style="display:flex; flex-direction:column; align-items:center; gap:12px;">
             <img id="chat-lightbox-img" src="" alt="Foto chat ingrandita">
             <button type="button" id="chat-lightbox-save-btn" class="chat-media-save-btn" onclick="downloadCurrentLightboxImage(event)" style="padding:8px 16px; font-size:0.84rem; background:rgba(15,23,42,0.88); border-color:var(--accent);">⬇️ Salva sul dispositivo</button>
+        </div>
+    </div>
+
+    <!-- ACTION SHEET MOBILE: SCELTA SALVATAGGIO FOTO (GALLERIA FOTO vs FILE) -->
+    <div id="photo-save-choice-sheet" class="photo-save-sheet-overlay" role="dialog" aria-modal="true" aria-label="Scegli dove salvare la foto" onclick="closePhotoSaveChoiceSheet(event)">
+        <div class="photo-save-sheet-card" onclick="event.stopPropagation()">
+            <div class="photo-save-sheet-header">
+                <h3 class="photo-save-sheet-title">Dove vuoi salvare la foto?</h3>
+                <button type="button" class="photo-save-sheet-close" onclick="closePhotoSaveChoiceSheet(event)" aria-label="Chiudi">✕</button>
+            </div>
+            <div class="photo-save-preview-row" id="photo-save-preview-row">
+                <img id="photo-save-preview-thumb" class="photo-save-preview-thumb" src="" alt="Anteprima foto">
+                <div class="photo-save-preview-meta">
+                    <span id="photo-save-preview-name" class="photo-save-preview-name">Foto.jpg</span>
+                    <span id="photo-save-preview-status" class="photo-save-preview-status">Preparazione foto...</span>
+                </div>
+            </div>
+            <div id="photo-save-gallery-fallback" class="photo-save-gallery-fallback">
+                <img id="photo-save-fallback-img" src="" alt="Tieni premuto per salvare in Galleria Foto">
+                <div class="photo-save-gallery-fallback-tip">Tieni premuto sulla foto qui sopra e seleziona <strong>Salva in Foto</strong> / <strong>Aggiungi a Foto</strong> per inserirla direttamente nella Galleria.</div>
+            </div>
+            <div class="photo-save-options">
+                <button type="button" class="photo-save-opt-btn primary" id="btn-photo-save-gallery" onclick="executePhotoSaveToGallery()">
+                    <span class="photo-save-opt-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                    </span>
+                    <span class="photo-save-opt-text">
+                        <span class="photo-save-opt-title">Salva in Galleria Foto</span>
+                        <span class="photo-save-opt-sub">Apre il menu del telefono per salvarla nel Rullino / Foto</span>
+                    </span>
+                </button>
+                <button type="button" class="photo-save-opt-btn" id="btn-photo-save-file" onclick="executePhotoSaveAsFile()">
+                    <span class="photo-save-opt-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                    </span>
+                    <span class="photo-save-opt-text">
+                        <span class="photo-save-opt-title">Salva nei File</span>
+                        <span class="photo-save-opt-sub">Scarica il file .jpg puro nella cartella Download / File</span>
+                    </span>
+                </button>
+            </div>
+            <button type="button" class="photo-save-cancel-btn" onclick="closePhotoSaveChoiceSheet(event)">Annulla</button>
         </div>
     </div>
 
@@ -16853,6 +17307,12 @@ let currentUser = null;
                 treePanX = Math.round(vw / 2 - target.x * treeZoom);
                 treePanY = Math.round(vh / 2 - target.y * treeZoom);
                 if (typeof applyTreeTransform === 'function') applyTreeTransform();
+                const layer = document.getElementById('skill-tree-nodes-layer');
+                if (layer && typeof layer.querySelectorAll === 'function') {
+                    layer.querySelectorAll('.tree-node.tree-node-search-focused').forEach(n => n.classList.remove('tree-node-search-focused'));
+                    const matchedEl = layer.querySelector(`.tree-node[data-skill-id="${target.id}"]`);
+                    if (matchedEl) matchedEl.classList.add('tree-node-search-focused');
+                }
             }
             updateTreeFullscreenSearchHud();
         }
@@ -16863,8 +17323,15 @@ let currentUser = null;
         }
         window.focusNextMatchedSkillInTree = focusNextMatchedSkillInTree;
 
+        function focusPrevMatchedSkillInTree() {
+            if (!Array.isArray(lastTreeSearchMatches) || lastTreeSearchMatches.length === 0) return;
+            focusTreeSearchMatch(currentTreeSearchMatchIdx - 1);
+        }
+        window.focusPrevMatchedSkillInTree = focusPrevMatchedSkillInTree;
+
         function updateTreeFullscreenSearchHud() {
             const countEl = document.getElementById('tree-fullscreen-search-count');
+            const prevBtn = document.getElementById('tree-fullscreen-search-prev');
             const nextBtn = document.getElementById('tree-fullscreen-search-next');
             const fsClearBtn = document.getElementById('tree-fullscreen-search-clear');
             const hasQuery = !!(currentSkillSearchQuery && currentSkillSearchQuery.length > 0);
@@ -16879,9 +17346,9 @@ let currentUser = null;
                     countEl.textContent = total > 0 ? `${Math.min(currentTreeSearchMatchIdx + 1, total)}/${total}` : '0';
                 }
             }
-            if (nextBtn) {
-                nextBtn.style.display = (hasQuery && lastTreeSearchMatches.length > 1) ? 'inline-flex' : 'none';
-            }
+            const showArrows = hasQuery && lastTreeSearchMatches.length > 1;
+            if (prevBtn) prevBtn.style.display = showArrows ? 'inline-flex' : 'none';
+            if (nextBtn) nextBtn.style.display = showArrows ? 'inline-flex' : 'none';
         }
 
         function clearAutofilledSkillSearchIfNeeded() {
@@ -16949,7 +17416,7 @@ let currentUser = null;
             const clearBtn = document.getElementById('skill-search-clear');
             if (typeof activeTreeDiscipline !== 'undefined' && activeTreeDiscipline === 'palestra') {
                 if (clearBtn) clearBtn.style.display = trimmedLower ? 'block' : 'none';
-                if (typeof handleGymSearch === 'function') handleGymSearch(rawVal);
+                if (typeof handleGymSearch === 'function') handleGymSearch(rawVal, autoPanTree || (typeof gymViewMode !== 'undefined' && gymViewMode === 'tree'));
                 return;
             }
             if (clearBtn) clearBtn.style.display = currentSkillSearchQuery ? 'block' : 'none';
@@ -16973,8 +17440,8 @@ let currentUser = null;
             if (typeof activeTreeDiscipline !== 'undefined' && activeTreeDiscipline === 'palestra') {
                 const clearBtn = document.getElementById('skill-search-clear');
                 if (clearBtn) clearBtn.style.display = 'none';
-                if (typeof handleGymSearch === 'function') handleGymSearch('');
-                if (shouldFocus && input) { try { input.focus(); } catch (_) {} }
+                if (typeof clearGymTreeSearch === 'function') clearGymTreeSearch(shouldFocus);
+                else if (typeof handleGymSearch === 'function') handleGymSearch('');
                 return;
             }
             if (shouldFocus) {
@@ -20180,8 +20647,164 @@ let currentUser = null;
         }
         window.setGymMuscleFilter = setGymMuscleFilter;
 
-        function handleGymSearch(q) {
-            gymSearchQuery = String(q || '').trim().toLowerCase();
+        const activeGymTreeLegendStateFilters = new Set();
+        const activeGymTreeLegendRarityFilters = new Set();
+        let lastGymTreeSearchMatches = [];
+        let currentGymTreeSearchMatchIdx = 0;
+        let activeGymFocusedNodeId = null;
+
+        function toggleGymTreeLegendMobileCollapse() {
+            const hud = document.getElementById('gym-tree-legend-hud');
+            const btn = document.getElementById('gym-tree-legend-mobile-toggle');
+            const caret = document.getElementById('gym-tree-legend-mobile-caret');
+            if (!hud) return;
+            const collapsed = hud.classList.toggle('legend-mobile-collapsed');
+            if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            if (caret) caret.innerText = collapsed ? '▾' : '▴';
+        }
+        window.toggleGymTreeLegendMobileCollapse = toggleGymTreeLegendMobileCollapse;
+
+        function updateGymTreeLegendFilterUI(matchCount = null) {
+            const hud = document.getElementById('gym-tree-legend-hud');
+            if (hud && typeof hud.querySelectorAll === 'function') {
+                hud.querySelectorAll('.tree-legend-filter-btn[data-gym-filter-type]').forEach(btn => {
+                    const fType = btn.dataset ? btn.dataset.gymFilterType : (btn.getAttribute ? btn.getAttribute('data-gym-filter-type') : '');
+                    const fVal = btn.dataset ? btn.dataset.gymFilterVal : (btn.getAttribute ? btn.getAttribute('data-gym-filter-val') : '');
+                    const isAct = (fType === 'state' && activeGymTreeLegendStateFilters.has(fVal)) ||
+                                  (fType === 'rarity' && activeGymTreeLegendRarityFilters.has(fVal));
+                    btn.classList.toggle('active', isAct);
+                    if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+                });
+            }
+            const totalFilters = activeGymTreeLegendStateFilters.size + activeGymTreeLegendRarityFilters.size;
+            const hasFilters = totalFilters > 0;
+            const statusRow = document.getElementById('gym-tree-legend-filter-status');
+            const countEl = document.getElementById('gym-tree-legend-filter-count');
+            const mobBadge = document.getElementById('gym-tree-legend-mobile-badge');
+            if (mobBadge) {
+                mobBadge.style.display = hasFilters ? 'inline-block' : 'none';
+                mobBadge.innerText = hasFilters ? String(totalFilters) : '';
+            }
+            if (statusRow) statusRow.style.display = hasFilters ? 'flex' : 'none';
+            if (countEl && hasFilters) {
+                countEl.innerText = matchCount !== null
+                    ? `Filtri attivi: ${matchCount} ${matchCount === 1 ? 'esercizio' : 'esercizi'}`
+                    : 'Filtri attivi';
+            }
+        }
+
+        function toggleGymTreeLegendFilter(filterType, filterVal) {
+            if (filterType === 'state') {
+                if (activeGymTreeLegendStateFilters.has(filterVal)) activeGymTreeLegendStateFilters.delete(filterVal);
+                else activeGymTreeLegendStateFilters.add(filterVal);
+            } else if (filterType === 'rarity') {
+                if (activeGymTreeLegendRarityFilters.has(filterVal)) activeGymTreeLegendRarityFilters.delete(filterVal);
+                else activeGymTreeLegendRarityFilters.add(filterVal);
+            }
+            updateGymTreeLegendFilterUI();
+            renderGymTreeView();
+        }
+        window.toggleGymTreeLegendFilter = toggleGymTreeLegendFilter;
+
+        function clearGymTreeLegendFilters() {
+            activeGymTreeLegendStateFilters.clear();
+            activeGymTreeLegendRarityFilters.clear();
+            updateGymTreeLegendFilterUI();
+            renderGymTreeView();
+        }
+        window.clearGymTreeLegendFilters = clearGymTreeLegendFilters;
+
+        function getActiveGymTreeLegendFilters() {
+            return {
+                states: Array.from(activeGymTreeLegendStateFilters),
+                rarities: Array.from(activeGymTreeLegendRarityFilters)
+            };
+        }
+        window.getActiveGymTreeLegendFilters = getActiveGymTreeLegendFilters;
+
+        function updateGymTreeFullscreenSearchHud() {
+            const countEl = document.getElementById('gym-tree-fullscreen-search-count');
+            const prevBtn = document.getElementById('gym-tree-fullscreen-search-prev');
+            const nextBtn = document.getElementById('gym-tree-fullscreen-search-next');
+            const clearBtn = document.getElementById('gym-tree-fullscreen-search-clear');
+            const hasQuery = !!(gymSearchQuery && gymSearchQuery.length > 0);
+            if (clearBtn) clearBtn.style.display = hasQuery ? 'inline-flex' : 'none';
+            if (countEl) {
+                if (!hasQuery) {
+                    countEl.style.display = 'none';
+                    countEl.textContent = '';
+                } else {
+                    const total = lastGymTreeSearchMatches.length;
+                    countEl.style.display = 'inline-block';
+                    countEl.textContent = total > 0 ? `${Math.min(currentGymTreeSearchMatchIdx + 1, total)}/${total}` : '0';
+                }
+            }
+            const showArrows = hasQuery && lastGymTreeSearchMatches.length > 1;
+            if (prevBtn) prevBtn.style.display = showArrows ? 'inline-flex' : 'none';
+            if (nextBtn) nextBtn.style.display = showArrows ? 'inline-flex' : 'none';
+        }
+        window.updateGymTreeFullscreenSearchHud = updateGymTreeFullscreenSearchHud;
+
+        function focusGymTreeSearchMatch(index = 0) {
+            if (!Array.isArray(lastGymTreeSearchMatches) || lastGymTreeSearchMatches.length === 0) return;
+            const safeIdx = ((index % lastGymTreeSearchMatches.length) + lastGymTreeSearchMatches.length) % lastGymTreeSearchMatches.length;
+            currentGymTreeSearchMatchIdx = safeIdx;
+            const target = lastGymTreeSearchMatches[safeIdx];
+            activeGymFocusedNodeId = target ? target.id : null;
+            const vp = document.getElementById('gym-tree-viewport');
+            if (vp && target && typeof target.x === 'number' && typeof target.y === 'number') {
+                const rect = (typeof vp.getBoundingClientRect === 'function') ? vp.getBoundingClientRect() : null;
+                const vw = (rect && rect.width) || vp.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 390) || 390;
+                const vh = (rect && rect.height) || vp.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 520) || 520;
+                if (!gymTreeTransform.scale || gymTreeTransform.scale < 0.85) {
+                    gymTreeTransform.scale = 0.92;
+                }
+                const cy = isGymTreeFullscreen ? Math.round((vh + 76) / 2) : Math.round(vh / 2);
+                gymTreeTransform.x = Math.round(vw / 2 - target.x * gymTreeTransform.scale);
+                gymTreeTransform.y = Math.round(cy - target.y * gymTreeTransform.scale);
+                applyGymTreeTransform();
+                const layer = document.getElementById('gym-tree-nodes-layer');
+                if (layer && typeof layer.querySelectorAll === 'function') {
+                    layer.querySelectorAll('.tree-node.tree-node-search-focused').forEach(n => n.classList.remove('tree-node-search-focused'));
+                    const el = layer.querySelector(`.tree-node[data-gym-node-id="${target.id}"]`);
+                    if (el) el.classList.add('tree-node-search-focused');
+                }
+            }
+            updateGymTreeFullscreenSearchHud();
+        }
+        window.focusGymTreeSearchMatch = focusGymTreeSearchMatch;
+
+        function focusNextMatchedGymInTree() {
+            if (!Array.isArray(lastGymTreeSearchMatches) || lastGymTreeSearchMatches.length === 0) return;
+            focusGymTreeSearchMatch(currentGymTreeSearchMatchIdx + 1);
+        }
+        window.focusNextMatchedGymInTree = focusNextMatchedGymInTree;
+
+        function focusPrevMatchedGymInTree() {
+            if (!Array.isArray(lastGymTreeSearchMatches) || lastGymTreeSearchMatches.length === 0) return;
+            focusGymTreeSearchMatch(currentGymTreeSearchMatchIdx - 1);
+        }
+        window.focusPrevMatchedGymInTree = focusPrevMatchedGymInTree;
+
+        function handleGymSearch(q, autoPanTree = false) {
+            const rawVal = String(q || '');
+            gymSearchQuery = rawVal.trim().toLowerCase();
+            currentGymTreeSearchMatchIdx = 0;
+            activeGymFocusedNodeId = null;
+
+            const mainInput = document.getElementById('skill-search-input');
+            const fsInput = document.getElementById('gym-tree-fullscreen-search-input');
+            if (mainInput && document.activeElement !== mainInput && mainInput.value !== rawVal) {
+                mainInput.value = rawVal;
+            }
+            if (fsInput && document.activeElement !== fsInput && fsInput.value !== rawVal) {
+                fsInput.value = rawVal;
+            }
+            const clearBtn = document.getElementById('skill-search-clear');
+            if (clearBtn && activeTreeDiscipline === 'palestra') {
+                clearBtn.style.display = gymSearchQuery ? 'block' : 'none';
+            }
+
             const searchCount = document.getElementById('skill-search-count');
             const filtered = getFilteredGymExercises();
             if (searchCount && activeTreeDiscipline === 'palestra') {
@@ -20190,8 +20813,40 @@ let currentUser = null;
                     : '';
             }
             renderGymSection();
+            if (gymViewMode === 'tree' && gymSearchQuery && (autoPanTree || isGymTreeFullscreen) && lastGymTreeSearchMatches.length > 0) {
+                focusGymTreeSearchMatch(0);
+            } else {
+                updateGymTreeFullscreenSearchHud();
+            }
         }
         window.handleGymSearch = handleGymSearch;
+
+        function clearGymTreeSearch(shouldFocus = true) {
+            gymSearchQuery = '';
+            lastGymTreeSearchMatches = [];
+            currentGymTreeSearchMatchIdx = 0;
+            activeGymFocusedNodeId = null;
+            const mainInput = document.getElementById('skill-search-input');
+            const fsInput = document.getElementById('gym-tree-fullscreen-search-input');
+            if (mainInput) mainInput.value = '';
+            if (fsInput) fsInput.value = '';
+            const clearBtn = document.getElementById('skill-search-clear');
+            if (clearBtn) clearBtn.style.display = 'none';
+            const searchCount = document.getElementById('skill-search-count');
+            if (searchCount) searchCount.innerText = '';
+            renderGymSection();
+            updateGymTreeFullscreenSearchHud();
+            if (shouldFocus) {
+                const targetInput = (isGymTreeFullscreen && fsInput) ? fsInput : mainInput;
+                if (targetInput && typeof targetInput.focus === 'function') {
+                    try { targetInput.focus(); } catch (_) {}
+                }
+            } else {
+                if (mainInput && typeof mainInput.blur === 'function') { try { mainInput.blur(); } catch (_) {} }
+                if (fsInput && typeof fsInput.blur === 'function') { try { fsInput.blur(); } catch (_) {} }
+            }
+        }
+        window.clearGymTreeSearch = clearGymTreeSearch;
 
         function getFilteredGymExercises() {
             const all = getAllGymExercises();
@@ -20322,40 +20977,44 @@ let currentUser = null;
             const vh = Math.max(280, Math.round((rect && rect.height) || vp.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 520) || 520));
             const bw = Math.max(320, gymTreeBounds.width);
             const bh = Math.max(320, gymTreeBounds.height);
-            const topSafe = isGymTreeFullscreen ? 66 : 14;
-            const bottomSafe = 22;
+            const topSafe = isGymTreeFullscreen ? 112 : 16;
+            const bottomSafe = isGymTreeFullscreen ? 58 : 26;
             const availW = Math.max(220, vw - 24);
             const availH = Math.max(220, vh - topSafe - bottomSafe);
-            const scaleFit = Math.min(1.05, Math.max(0.28, Math.min(availW / bw, availH / bh)));
+            const scaleFit = Math.min(1.05, Math.max(0.30, Math.min(availW / bw, availH / bh)));
 
-            // Se l'intero albero sta bene nello schermo (desktop o filtro su singolo muscolo), centralo interamente;
-            // su mobile con tutti e 6 i muscoli, zoom leggibile e centra esattamente la prima corsia muscolare!
+            // Albero dal basso verso l'alto (come Calisthenics):
+            // se sta bene tutto nello schermo (desktop o singolo muscolo), centralo interamente;
+            // su mobile con tutti i muscoli, parti ancorato in basso sul Tier 1 della prima corsia così sali verso l'alto!
             if (scaleFit >= 0.48 || gymMuscleFilter !== 'all') {
                 gymTreeTransform.scale = +scaleFit.toFixed(3);
                 gymTreeTransform.x = Math.round((vw - bw * scaleFit) / 2);
                 gymTreeTransform.y = Math.round(topSafe + Math.max(0, (availH - bh * scaleFit) / 2));
             } else {
-                const mobileScale = Math.min(0.76, Math.max(0.54, availH / bh));
+                const mobileScale = Math.min(0.76, Math.max(0.56, availH / bh));
                 const laneCenter = gymTreeFirstLaneCenterX || 220;
+                const bottomAnchorY = Math.max(320, bh - 76);
                 gymTreeTransform.scale = +mobileScale.toFixed(3);
                 gymTreeTransform.x = Math.round(vw / 2 - laneCenter * mobileScale);
-                gymTreeTransform.y = Math.round(topSafe + Math.max(0, (availH - bh * mobileScale) / 2));
+                gymTreeTransform.y = Math.round(Math.min(topSafe, vh - bottomSafe - bottomAnchorY * mobileScale));
             }
             applyGymTreeTransform();
         }
         window.fitGymTreeView = fitGymTreeView;
 
-        function zoomGymTree(factor) {
+        function zoomGymTree(factor, focalX = null, focalY = null) {
             const vp = document.getElementById('gym-tree-viewport');
             const rect = (vp && typeof vp.getBoundingClientRect === 'function') ? vp.getBoundingClientRect() : null;
-            const vw = (rect && rect.width) || (vp && vp.clientWidth) || 360;
-            const vh = (rect && rect.height) || (vp && vp.clientHeight) || 460;
-            const oldScale = gymTreeTransform.scale || 1;
-            const nextScale = Math.min(1.85, Math.max(0.28, +(oldScale * factor).toFixed(3)));
-            const cx = vw / 2;
-            const cy = vh / 2;
-            gymTreeTransform.x = Math.round(cx - ((cx - gymTreeTransform.x) / oldScale) * nextScale);
-            gymTreeTransform.y = Math.round(cy - ((cy - gymTreeTransform.y) / oldScale) * nextScale);
+            const vw = (rect && rect.width) || (vp && vp.clientWidth) || (typeof window !== 'undefined' ? window.innerWidth : 360) || 360;
+            const vh = (rect && rect.height) || (vp && vp.clientHeight) || (typeof window !== 'undefined' ? window.innerHeight : 460) || 460;
+            const oldScale = (Number.isFinite(gymTreeTransform.scale) && gymTreeTransform.scale > 0) ? gymTreeTransform.scale : 1;
+            const nextScale = Math.min(2.2, Math.max(0.30, oldScale * factor));
+            if (Math.abs(nextScale - oldScale) < 0.0001) return;
+            const cx = (typeof focalX === 'number' && Number.isFinite(focalX)) ? focalX : vw / 2;
+            const cy = (typeof focalY === 'number' && Number.isFinite(focalY)) ? focalY : vh / 2;
+            const ratio = nextScale / oldScale;
+            gymTreeTransform.x = cx - (cx - gymTreeTransform.x) * ratio;
+            gymTreeTransform.y = cy - (cy - gymTreeTransform.y) * ratio;
             gymTreeTransform.scale = nextScale;
             applyGymTreeTransform();
         }
@@ -20388,6 +21047,12 @@ let currentUser = null;
                 fsBtn.title = isGymTreeFullscreen ? 'Esci da Schermo Intero (Esc)' : 'Schermo Intero';
             }
 
+            const fsInput = document.getElementById('gym-tree-fullscreen-search-input');
+            const mainInput = document.getElementById('skill-search-input');
+            if (fsInput && isGymTreeFullscreen) {
+                fsInput.value = (mainInput && mainInput.value) || gymSearchQuery || '';
+            }
+
             if (!isGymTreeFullscreen && typeof setTimeout === 'function') {
                 setTimeout(() => {
                     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -20412,6 +21077,11 @@ let currentUser = null;
             const doRecenter = () => {
                 renderGymTreeView();
                 fitGymTreeView();
+                if (isGymTreeFullscreen && gymSearchQuery && lastGymTreeSearchMatches.length > 0) {
+                    focusGymTreeSearchMatch(currentGymTreeSearchMatchIdx || 0);
+                } else {
+                    updateGymTreeFullscreenSearchHud();
+                }
             };
             if (typeof requestAnimationFrame === 'function') {
                 requestAnimationFrame(() => doRecenter());
@@ -20428,48 +21098,148 @@ let currentUser = null;
             if (!vp) return;
             gymTreePanInitialized = true;
 
-            let dragging = false, startX = 0, startY = 0, baseX = 0, baseY = 0;
-            let pinchStartDist = 0, pinchStartScale = 1;
+            const isHudTarget = (t) => !!(t && typeof t.closest === 'function' && (
+                t.closest('.tree-zoom-hud') ||
+                t.closest('.tree-hud-btn') ||
+                t.closest('.tree-legend-hud') ||
+                t.closest('.tree-fullscreen-search-hud') ||
+                t.closest('.gym-tree-exit-fs')
+            ));
 
-            vp.addEventListener('pointerdown', (e) => {
-                if (e.target && (e.target.closest('.tree-node') || e.target.closest('.tree-zoom-hud') || e.target.closest('.tree-hud-btn') || e.target.closest('.gym-tree-exit-fs'))) return;
-                dragging = true;
-                startX = e.clientX;
-                startY = e.clientY;
-                baseX = gymTreeTransform.x;
-                baseY = gymTreeTransform.y;
-                try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+            // Desktop mouse pan (nessun conflitto con eventi touch/pinch!)
+            let isMousePanning = false, startPanX = 0, startPanY = 0;
+            vp.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                if (isHudTarget(e.target) || (e.target && typeof e.target.closest === 'function' && e.target.closest('.tree-node'))) return;
+                isMousePanning = true;
+                startPanX = e.clientX - gymTreeTransform.x;
+                startPanY = e.clientY - gymTreeTransform.y;
             });
-            vp.addEventListener('pointermove', (e) => {
-                if (!dragging) return;
-                gymTreeTransform.x = baseX + (e.clientX - startX);
-                gymTreeTransform.y = baseY + (e.clientY - startY);
-                applyGymTreeTransform();
-            });
-            const endDrag = () => { dragging = false; };
-            vp.addEventListener('pointerup', endDrag);
-            vp.addEventListener('pointercancel', endDrag);
+            if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                window.addEventListener('mousemove', (e) => {
+                    if (!isMousePanning) return;
+                    gymTreeTransform.x = e.clientX - startPanX;
+                    gymTreeTransform.y = e.clientY - startPanY;
+                    applyGymTreeTransform();
+                });
+                window.addEventListener('mouseup', () => { isMousePanning = false; });
+            }
+
+            // Desktop wheel zoom centrato esattamente sul cursore
             vp.addEventListener('wheel', (e) => {
+                if (isHudTarget(e.target)) return;
                 e.preventDefault();
-                zoomGymTree(e.deltaY < 0 ? 1.12 : 0.89);
+                const rect = vp.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                zoomGymTree(e.deltaY < 0 ? 1.12 : 0.89, mouseX, mouseY);
             }, { passive: false });
+
+            // Mobile Touch Pan & 2-Finger Pinch-Zoom (stesso motore fluido di Calisthenics)
+            let isTouchPanning = false;
+            let touchStartPanX = 0, touchStartPanY = 0;
+            let touchTargetNode = null;
+            let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+            let lastTouchDist = 0, lastPinchMidX = 0, lastPinchMidY = 0;
+
             vp.addEventListener('touchstart', (e) => {
+                if (isHudTarget(e.target)) return;
                 if (e.touches && e.touches.length === 2) {
-                    const dx = e.touches[0].clientX - e.touches[1].clientX;
-                    const dy = e.touches[0].clientY - e.touches[1].clientY;
-                    pinchStartDist = Math.hypot(dx, dy) || 1;
-                    pinchStartScale = gymTreeTransform.scale || 1;
+                    isTouchPanning = false;
+                    touchTargetNode = null;
+                    lastTouchDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    lastPinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                    lastPinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                    return;
                 }
+                if (!e.touches || e.touches.length !== 1) return;
+                const node = (e.target && typeof e.target.closest === 'function') ? e.target.closest('.tree-node') : null;
+                if (node) {
+                    touchTargetNode = node;
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                    touchStartTime = Date.now();
+                    isTouchPanning = false;
+                    return;
+                }
+                touchTargetNode = null;
+                isTouchPanning = true;
+                touchStartPanX = e.touches[0].clientX - gymTreeTransform.x;
+                touchStartPanY = e.touches[0].clientY - gymTreeTransform.y;
             }, { passive: true });
+
             vp.addEventListener('touchmove', (e) => {
-                if (e.touches && e.touches.length === 2 && pinchStartDist > 0) {
-                    const dx = e.touches[0].clientX - e.touches[1].clientX;
-                    const dy = e.touches[0].clientY - e.touches[1].clientY;
-                    const dist = Math.hypot(dx, dy) || 1;
-                    gymTreeTransform.scale = Math.min(1.85, Math.max(0.28, +(pinchStartScale * (dist / pinchStartDist)).toFixed(3)));
+                if (!e.touches) return;
+                if (e.touches.length === 2) {
+                    e.preventDefault();
+                    isTouchPanning = false;
+                    touchTargetNode = null;
+                    const dist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                    const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                    if (lastTouchDist > 0 && dist > 0) {
+                        gymTreeTransform.x += (midX - lastPinchMidX);
+                        gymTreeTransform.y += (midY - lastPinchMidY);
+                        const factor = dist / lastTouchDist;
+                        const rect = vp.getBoundingClientRect();
+                        zoomGymTree(factor, midX - rect.left, midY - rect.top);
+                    }
+                    lastTouchDist = dist;
+                    lastPinchMidX = midX;
+                    lastPinchMidY = midY;
+                    return;
+                }
+                if (touchTargetNode && e.touches.length === 1) {
+                    const dist = Math.hypot(e.touches[0].clientX - touchStartX, e.touches[0].clientY - touchStartY);
+                    if (dist > 10) {
+                        isTouchPanning = true;
+                        touchStartPanX = e.touches[0].clientX - gymTreeTransform.x;
+                        touchStartPanY = e.touches[0].clientY - gymTreeTransform.y;
+                        touchTargetNode = null;
+                    }
+                }
+                if (isTouchPanning && e.touches.length === 1) {
+                    e.preventDefault();
+                    gymTreeTransform.x = e.touches[0].clientX - touchStartPanX;
+                    gymTreeTransform.y = e.touches[0].clientY - touchStartPanY;
                     applyGymTreeTransform();
                 }
-            }, { passive: true });
+            }, { passive: false });
+
+            const handleTouchEnd = (e) => {
+                if (touchTargetNode && (!e.touches || e.touches.length === 0)) {
+                    const duration = Date.now() - touchStartTime;
+                    const targetNode = touchTargetNode;
+                    touchTargetNode = null;
+                    if (duration < 500) {
+                        const nodeId = targetNode.dataset ? targetNode.dataset.gymNodeId : (targetNode.getAttribute ? targetNode.getAttribute('data-gym-node-id') : '');
+                        if (nodeId) openGymExerciseDetailDrawer(nodeId);
+                        else if (typeof targetNode.click === 'function') targetNode.click();
+                    }
+                }
+                if (e.touches && e.touches.length === 1) {
+                    // Transizione fluida da pinch a 2 dita -> pan a 1 dito senza scatti
+                    lastTouchDist = 0;
+                    isTouchPanning = true;
+                    touchStartPanX = e.touches[0].clientX - gymTreeTransform.x;
+                    touchStartPanY = e.touches[0].clientY - gymTreeTransform.y;
+                } else {
+                    isTouchPanning = false;
+                    lastTouchDist = 0;
+                }
+            };
+            vp.addEventListener('touchend', handleTouchEnd);
+            vp.addEventListener('touchcancel', () => {
+                isTouchPanning = false;
+                touchTargetNode = null;
+                lastTouchDist = 0;
+            });
         }
 
         function renderGymTreeView() {
@@ -20493,27 +21263,27 @@ let currentUser = null;
                 : ['Petto', 'Dorso', 'Gambe', 'Spalle', 'Braccia', 'Core'];
             const activeGroups = groupsOrder.filter(g => visibleItems.some(ex => ex.muscleGroup === g));
 
-            // Layout dinamico matematicamente privo di sovrapposizioni (stesso linguaggio visivo di Calisthenics)
+            // Layout dal BASSO verso l'ALTO (identico all'Albero Calisthenics: Tier 1 in basso -> Tier 4 Elite in alto)
             const NODE_STEP_X = 184;
             const ROW_STEP_Y = 200;
-            const TOP_Y = 140;
+            const TOP_Y = 150;
+            const BOTTOM_PAD = 160;
             const LANE_PAD = 72;
             const LANE_GUTTER = 110;
             const posById = {};
             const bwInfo = getUserBodyweightAndGender();
             const searchQ = gymSearchQuery || '';
+            const hasLegendFilter = activeGymTreeLegendStateFilters.size > 0 || activeGymTreeLegendRarityFilters.size > 0;
+            const isAnyFilterActive = !!searchQ || hasLegendFilter;
+
             const matchingIds = new Set();
-            if (searchQ) {
-                visibleItems.forEach(ex => {
-                    const hay = `${ex.name} ${ex.muscleGroup} ${GYM_EQUIP_LABELS[ex.equipment] || ex.equipment || ''}`.toLowerCase();
-                    if (hay.includes(searchQ)) matchingIds.add(ex.id);
-                });
-            }
+            const searchMatchedNodesList = [];
+            let legendMatchedCount = 0;
 
             const headersHtml = [];
             const nodesHtml = [];
             let curLaneLeft = 60;
-            let maxY = TOP_Y + 3 * ROW_STEP_Y + 140;
+            const totalHeight = TOP_Y + 3 * ROW_STEP_Y + BOTTOM_PAD;
 
             activeGroups.forEach((g, gIdx) => {
                 const gItems = visibleItems.filter(ex => ex.muscleGroup === g);
@@ -20530,10 +21300,10 @@ let currentUser = null;
                 const gMeta = (typeof GYM_MUSCLE_GROUP_META !== 'undefined' && GYM_MUSCLE_GROUP_META[g]) ? GYM_MUSCLE_GROUP_META[g] : { label: g };
                 headersHtml.push(`<div class="tree-category-banner" style="left:${laneCenterX - 130}px; top:30px;">${escapeHtml(gMeta.label || g)}</div>`);
 
+                // Elabora da Tier 1 (in basso) a Tier 4 (in alto) così i prerequisiti sono già posizionati
                 for (let tier = 1; tier <= 4; tier++) {
                     const tierItems = byTier[tier].slice();
                     if (tierItems.length === 0) continue;
-                    // Ordina per baricentro X dei prerequisiti per evitare incroci inutili tra i rami
                     if (tier > 1) {
                         tierItems.sort((a, b) => {
                             const avgX = (item) => {
@@ -20544,24 +21314,59 @@ let currentUser = null;
                             return avgX(a) - avgX(b);
                         });
                     }
-                    const y = TOP_Y + (tier - 1) * ROW_STEP_Y;
+                    const y = TOP_Y + (4 - tier) * ROW_STEP_Y;
                     const rowSpan = (tierItems.length - 1) * NODE_STEP_X;
                     const startX = laneCenterX - rowSpan / 2;
 
                     tierItems.forEach((ex, idx) => {
                         const x = Math.round(startX + idx * NODE_STEP_X);
                         posById[ex.id] = { x, y, ex };
-                        if (y + 130 > maxY) maxY = y + 130;
 
                         const st = (gymState && gymState[ex.id]) || {};
                         const isUnlocked = !!st.unlocked;
                         const isVerified = isGymExerciseCurrentlyVerified(ex.id, st);
                         const isAvail = !isUnlocked && isGymExerciseAvailableInTree(ex);
                         const rarity = getGymTierRarity(ex.tier || 1);
+                        const stateKeys = new Set();
+                        if (isVerified) { stateKeys.add('verified'); stateKeys.add('unlocked'); }
+                        else if (isUnlocked) stateKeys.add('unlocked');
+                        else if (isAvail) stateKeys.add('available');
+                        else stateKeys.add('locked');
+
+                        let matchesSearch = true;
+                        if (searchQ) {
+                            const hay = `${ex.name} ${ex.muscleGroup} ${GYM_EQUIP_LABELS[ex.equipment] || ex.equipment || ''}`.toLowerCase();
+                            matchesSearch = hay.includes(searchQ);
+                        }
+                        let matchesLegend = true;
+                        if (hasLegendFilter) {
+                            if (activeGymTreeLegendStateFilters.size > 0) {
+                                let stateHit = false;
+                                activeGymTreeLegendStateFilters.forEach(sv => { if (stateKeys.has(sv)) stateHit = true; });
+                                if (!stateHit) matchesLegend = false;
+                            }
+                            if (activeGymTreeLegendRarityFilters.size > 0 && !activeGymTreeLegendRarityFilters.has(rarity.id)) {
+                                matchesLegend = false;
+                            }
+                        }
+
+                        if (matchesSearch && matchesLegend) {
+                            if (isAnyFilterActive) matchingIds.add(ex.id);
+                            if (searchQ) searchMatchedNodesList.push({ id: ex.id, name: ex.name, x, y });
+                            if (hasLegendFilter) legendMatchedCount++;
+                        }
+
                         let nodeClass = isVerified ? 'mastered' : (isUnlocked ? 'unlocked' : (isAvail ? 'available' : 'locked'));
                         nodeClass += ' node-rarity-' + rarity.id;
-                        if (searchQ) {
-                            nodeClass += matchingIds.has(ex.id) ? ' tree-node-search-match' : ' tree-node-search-dim';
+                        if (isAnyFilterActive) {
+                            if (matchingIds.has(ex.id)) {
+                                nodeClass += searchQ ? ' tree-node-search-match' : ' tree-node-filter-match';
+                            } else {
+                                nodeClass += ' tree-node-search-dim';
+                            }
+                        }
+                        if (activeGymFocusedNodeId && activeGymFocusedNodeId === ex.id && searchQ && matchingIds.has(ex.id)) {
+                            nodeClass += ' tree-node-search-focused';
                         }
 
                         const best1Rm = Number(st.best1Rm) || 0;
@@ -20590,6 +21395,11 @@ let currentUser = null;
                 curLaneLeft += laneWidth + LANE_GUTTER;
             });
 
+            lastGymTreeSearchMatches = searchMatchedNodesList;
+            if (currentGymTreeSearchMatchIdx >= lastGymTreeSearchMatches.length) currentGymTreeSearchMatchIdx = 0;
+            updateGymTreeFullscreenSearchHud();
+            updateGymTreeLegendFilterUI(hasLegendFilter ? legendMatchedCount : null);
+
             const totalWidth = Math.max(460, curLaneLeft - LANE_GUTTER + 60);
             const pathsHtml = [];
             Object.values(posById).forEach(({ x, y, ex }) => {
@@ -20601,12 +21411,12 @@ let currentUser = null;
                     const parentUnlocked = !!(gymState && gymState[pid] && gymState[pid].unlocked);
                     const isActivePath = parentUnlocked && childUnlocked;
                     const midY = Math.round((p.y + y) / 2);
-                    const dimCls = (searchQ && !matchingIds.has(ex.id) && !matchingIds.has(pid)) ? 'tree-branch-search-dim' : '';
+                    const dimCls = (isAnyFilterActive && !matchingIds.has(ex.id) && !matchingIds.has(pid)) ? 'tree-branch-search-dim' : '';
                     pathsHtml.push(`<path d="M ${p.x} ${p.y} C ${p.x} ${midY}, ${x} ${midY}, ${x} ${y}" class="tree-branch-line ${isActivePath ? 'active' : 'locked'} ${dimCls}" />`);
                 });
             });
 
-            gymTreeBounds = { width: totalWidth, height: maxY };
+            gymTreeBounds = { width: totalWidth, height: totalHeight };
             if (typeof window !== 'undefined') window._lastGymTreeNodeCoords = posById;
             canvasEl.style.width = gymTreeBounds.width + 'px';
             canvasEl.style.height = gymTreeBounds.height + 'px';
@@ -20716,7 +21526,7 @@ let currentUser = null;
             if (!modal || !titleEl || !bodyEl || !actionsEl) return;
 
             const mb = modal.querySelector('.modal-box');
-            if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard');
+            if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard', 'modal-challenge', 'modal-challenge-showcase');
             titleEl.style.display = '';
 
             const st = (gymState && gymState[exId]) || {};
@@ -20760,18 +21570,19 @@ let currentUser = null;
 
                     ${prereqsHtml}
 
-                    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">
-                        <div style="padding:8px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--line-color); text-align:center;">
-                            <div style="font-size:0.68rem; color:var(--subtext); font-weight:700;">PR Locale</div>
-                            <div style="font-size:0.9rem; font-weight:800; color:var(--accent);">${prLoad > 0 ? `${prLoad}kg×${prReps}` : '—'}</div>
+                    <div class="gym-kpi-grid">
+                        <div class="gym-kpi-card">
+                            <div class="gym-kpi-label">PR Locale</div>
+                            <div class="gym-kpi-val" style="color:var(--accent);">${prLoad > 0 ? `${prLoad}kg×${prReps}` : '—'}</div>
                         </div>
-                        <div style="padding:8px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--line-color); text-align:center;">
-                            <div style="font-size:0.68rem; color:var(--subtext); font-weight:700;">1RM Epley</div>
-                            <div style="font-size:0.9rem; font-weight:800; color:var(--text);">${best1Rm > 0 ? `${best1Rm} kg` : '—'}</div>
+                        <div class="gym-kpi-card">
+                            <div class="gym-kpi-label">1RM Epley</div>
+                            <div class="gym-kpi-val" style="color:var(--text);">${best1Rm > 0 ? `${best1Rm} kg` : '—'}</div>
                         </div>
-                        <div style="padding:8px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--line-color); text-align:center;">
-                            <div style="font-size:0.68rem; color:var(--subtext); font-weight:700;">Rapporto BW</div>
-                            <div style="font-size:0.86rem; font-weight:800; color:#fbbf24;">${bwRatio !== null ? `${bwRatio}× · ${escapeHtml(lvl.label)}` : (best1Rm > 0 ? 'Peso mancante' : '—')}</div>
+                        <div class="gym-kpi-card">
+                            <div class="gym-kpi-label">Rapporto BW</div>
+                            <div class="gym-kpi-val" style="color:#fbbf24;">${bwRatio !== null ? `${bwRatio}× BW` : (best1Rm > 0 ? 'Peso n/d' : '—')}</div>
+                            ${bwRatio !== null && lvl ? `<div class="gym-kpi-sub">${escapeHtml(lvl.label)}</div>` : ''}
                         </div>
                     </div>
 
@@ -20791,12 +21602,12 @@ let currentUser = null;
                     <div style="padding:10px; border-radius:11px; background:rgba(255,255,255,0.025); border:1px solid var(--line-color); display:flex; flex-direction:column; gap:8px;">
                         <div style="font-size:0.78rem; font-weight:800; color:var(--text); display:inline-flex; align-items:center; gap:5px;">${GYM_SVG_ICONS.barbell}<span>Registra Carico Locale (Privato)</span></div>
                         <div class="gym-pr-form-grid">
-                            <div>
-                                <label style="font-size:0.7rem; color:var(--subtext); display:block; margin-bottom:3px;">Carico (kg)</label>
+                            <div class="auth-form-group" style="margin:0;">
+                                <label style="font-size:0.72rem; color:var(--subtext);">Carico (kg)</label>
                                 <input type="number" id="gym-drawer-kg-input" min="0.5" max="1000" step="0.5" value="${prLoad > 0 ? prLoad : 40}" style="width:100%; box-sizing:border-box;">
                             </div>
-                            <div>
-                                <label style="font-size:0.7rem; color:var(--subtext); display:block; margin-bottom:3px;">Ripetizioni</label>
+                            <div class="auth-form-group" style="margin:0;">
+                                <label style="font-size:0.72rem; color:var(--subtext);">Ripetizioni</label>
                                 <input type="number" id="gym-drawer-reps-input" min="1" max="200" step="1" value="${prReps > 0 ? prReps : 8}" style="width:100%; box-sizing:border-box;">
                             </div>
                         </div>
@@ -20821,7 +21632,7 @@ let currentUser = null;
                     </div>` : ''}
 
                     ${isUnlocked ? `
-                    <button type="button" class="relock-btn" id="btn-gym-relock" onclick="askRelockGymExercise('${escapeJsAttr(exId)}')" style="width:100%; justify-content:center; padding:8px 12px; display:inline-flex; align-items:center; gap:6px;">
+                    <button type="button" class="relock-btn gym-relock-btn" id="btn-gym-relock" onclick="askRelockGymExercise('${escapeJsAttr(exId)}')">
                         ${GYM_SVG_ICONS.lock}<span>Riblocca Esercizio (-${earnedXp} XP)</span>
                     </button>` : ''}
                 </div>
@@ -20875,7 +21686,7 @@ let currentUser = null;
             const actionsEl = document.getElementById('modal-actions-box');
             if (!modal || !titleEl || !bodyEl || !actionsEl) return;
             const mb = modal.querySelector('.modal-box');
-            if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard');
+            if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard', 'modal-challenge', 'modal-challenge-showcase');
             titleEl.style.display = '';
 
             titleEl.innerText = 'Nuovo Esercizio Palestra';
@@ -20958,7 +21769,7 @@ let currentUser = null;
             const actionsEl = document.getElementById('modal-actions-box');
             if (!modal || !titleEl || !bodyEl || !actionsEl) return;
             const mb = modal.querySelector('.modal-box');
-            if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard');
+            if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard', 'modal-challenge', 'modal-challenge-showcase');
             titleEl.style.display = '';
 
             const initVal = isFinite(Number(initialTargetKg)) && Number(initialTargetKg) > 0 ? Number(initialTargetKg) : 80;
@@ -20980,7 +21791,7 @@ let currentUser = null;
                             </select>
                         </div>
                     </div>
-                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center;">
                         ${[40, 60, 80, 100, 120, 140].map(w => `<button type="button" class="gym-muscle-chip" onclick="const i=document.getElementById('plate-calc-target'); if(i){i.value=${w}; updateBarbellPlateCalculatorView();}">${w} kg</button>`).join('')}
                     </div>
                     <div id="plate-calc-result-box"></div>
@@ -39711,23 +40522,265 @@ function getCalisthenicsExpertResponse(query) {
             return clean;
         }
 
-        async function downloadChatMedia(url, mediaType, customName) {
+        let _photoSaveState = {
+            url: '',
+            fileName: '',
+            blob: null,
+            file: null,
+            promise: null
+        };
+
+        function isMobilePhoneEnvironment() {
+            try {
+                const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+                if (/(iPhone|iPad|iPod|Android|Mobile|Silk|Kindle|Opera Mini|IEMobile)/i.test(ua)) return true;
+                const w = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 1280;
+                const maxTouch = (typeof navigator !== 'undefined' && navigator.maxTouchPoints) ? navigator.maxTouchPoints : 0;
+                if (maxTouch > 1 && w <= 1024) return true;
+                if (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches && w <= 1024) return true;
+            } catch (_) {}
+            return false;
+        }
+        window.isMobilePhoneEnvironment = isMobilePhoneEnvironment;
+
+        function getCloudinaryJpgPhotoUrl(url) {
+            if (!url || typeof url !== 'string') return url;
+            const clean = url.trim();
+            if (clean.includes('/image/upload/') && !clean.includes('f_jpg')) {
+                return clean.replace('/image/upload/', '/image/upload/f_jpg,q_auto:best/');
+            }
+            return clean;
+        }
+
+        function dataUrlToPhotoBlob(dataUrl) {
+            const parts = String(dataUrl || '').split(',');
+            const mimeMatch = parts[0] && parts[0].match(/:(.*?);/);
+            const mime = (mimeMatch && mimeMatch[1]) ? mimeMatch[1] : 'image/jpeg';
+            const bin = atob(parts[1] || '');
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new Blob([bytes], { type: mime });
+        }
+
+        function convertPhotoBlobToJpeg(blob) {
+            return new Promise((resolve) => {
+                if (!blob || blob.type === 'image/jpeg' || blob.type === 'image/png') {
+                    resolve(blob);
+                    return;
+                }
+                if (typeof document === 'undefined' || typeof Image === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+                    resolve(new Blob([blob], { type: 'image/jpeg' }));
+                    return;
+                }
+                const objUrl = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.naturalWidth || img.width || 1080;
+                        canvas.height = img.naturalHeight || img.height || 1080;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+                        canvas.toBlob((jpgBlob) => {
+                            try { URL.revokeObjectURL(objUrl); } catch (_) {}
+                            resolve(jpgBlob || new Blob([blob], { type: 'image/jpeg' }));
+                        }, 'image/jpeg', 0.94);
+                    } catch (_) {
+                        try { URL.revokeObjectURL(objUrl); } catch (_) {}
+                        resolve(new Blob([blob], { type: 'image/jpeg' }));
+                    }
+                };
+                img.onerror = () => {
+                    try { URL.revokeObjectURL(objUrl); } catch (_) {}
+                    resolve(new Blob([blob], { type: 'image/jpeg' }));
+                };
+                img.src = objUrl;
+            });
+        }
+
+        function preparePhotoFileForSave(url, customName) {
+            const fileName = customName || `calisthenics_foto_${Date.now()}.jpg`;
+            if (_photoSaveState.url === url && (_photoSaveState.file || _photoSaveState.promise)) {
+                if (customName) _photoSaveState.fileName = customName;
+                return _photoSaveState.promise || Promise.resolve({ blob: _photoSaveState.blob, file: _photoSaveState.file });
+            }
+            const stateRef = { url, fileName, blob: null, file: null, promise: null };
+            _photoSaveState = stateRef;
+
+            const setStatus = (txt) => {
+                const stEl = document.getElementById('photo-save-preview-status');
+                if (stEl && _photoSaveState === stateRef) stEl.innerText = txt;
+            };
+
+            const buildResult = async () => {
+                let rawBlob = null;
+                if (String(url).startsWith('data:')) {
+                    rawBlob = dataUrlToPhotoBlob(url);
+                } else {
+                    const jpgUrl = getCloudinaryJpgPhotoUrl(url);
+                    let resp = await fetch(jpgUrl, { mode: 'cors' });
+                    if (!resp.ok && jpgUrl !== url) {
+                        resp = await fetch(url, { mode: 'cors' });
+                    }
+                    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                    rawBlob = await resp.blob();
+                }
+                const cleanBlob = await convertPhotoBlobToJpeg(rawBlob);
+                const mime = (cleanBlob && cleanBlob.type) ? cleanBlob.type : 'image/jpeg';
+                const ext = mime === 'image/png' ? 'png' : 'jpg';
+                const finalName = stateRef.fileName.replace(/\.(jpg|jpeg|png|webp|avif)$/i, '') + '.' + ext;
+                stateRef.fileName = finalName;
+                stateRef.blob = cleanBlob;
+                stateRef.file = (typeof File !== 'undefined') ? new File([cleanBlob], finalName, { type: mime }) : null;
+                setStatus('Pronta per Galleria Foto o File');
+                return { blob: stateRef.blob, file: stateRef.file, fileName: finalName };
+            };
+
+            stateRef.promise = buildResult().catch((err) => {
+                console.warn('Pre-caricamento foto non riuscito:', err);
+                setStatus('Scegli dove salvare la foto');
+                return { blob: null, file: null, fileName: stateRef.fileName, error: err };
+            });
+            return stateRef.promise;
+        }
+
+        function openPhotoSaveChoiceSheet(url, customName) {
+            const sheet = document.getElementById('photo-save-choice-sheet');
+            if (!sheet) {
+                return downloadChatMediaFileDirect(url, 'image', customName);
+            }
+            const fileName = customName || `calisthenics_foto_${Date.now()}.jpg`;
+            const thumbEl = document.getElementById('photo-save-preview-thumb');
+            const nameEl = document.getElementById('photo-save-preview-name');
+            const statusEl = document.getElementById('photo-save-preview-status');
+            const fallbackBox = document.getElementById('photo-save-gallery-fallback');
+            const fallbackImg = document.getElementById('photo-save-fallback-img');
+
+            if (thumbEl) thumbEl.src = url;
+            if (fallbackImg) fallbackImg.src = getCloudinaryJpgPhotoUrl(url);
+            if (fallbackBox) fallbackBox.classList.remove('active');
+            if (nameEl) nameEl.innerText = fileName;
+            if (statusEl) {
+                statusEl.innerText = (_photoSaveState.url === url && _photoSaveState.file)
+                    ? 'Pronta per Galleria Foto o File'
+                    : 'Preparazione foto...';
+            }
+
+            preparePhotoFileForSave(url, fileName);
+            sheet.classList.add('active');
+        }
+        window.openPhotoSaveChoiceSheet = openPhotoSaveChoiceSheet;
+
+        function closePhotoSaveChoiceSheet(e) {
+            if (e) e.stopPropagation();
+            const sheet = document.getElementById('photo-save-choice-sheet');
+            if (sheet) sheet.classList.remove('active');
+            const fallbackBox = document.getElementById('photo-save-gallery-fallback');
+            if (fallbackBox) fallbackBox.classList.remove('active');
+        }
+        window.closePhotoSaveChoiceSheet = closePhotoSaveChoiceSheet;
+
+        function showPhotoGalleryLongPressFallback() {
+            const fallbackBox = document.getElementById('photo-save-gallery-fallback');
+            const fallbackImg = document.getElementById('photo-save-fallback-img');
+            if (fallbackImg && _photoSaveState.url) {
+                fallbackImg.src = _photoSaveState.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+                    ? URL.createObjectURL(_photoSaveState.blob)
+                    : getCloudinaryJpgPhotoUrl(_photoSaveState.url);
+            }
+            if (fallbackBox) fallbackBox.classList.add('active');
+            if (typeof showAppToast === 'function') {
+                showAppToast('Tieni premuto sulla foto e tocca "Salva in Foto" per salvarla in Galleria.', 'info');
+            }
+        }
+
+        async function executePhotoSaveToGallery() {
+            const url = _photoSaveState.url;
+            if (!url) return;
+
+            // Se il File JPEG è già precaricato in RAM, chiama navigator.share() in modo SINCRONO nel tick del tap
+            // (essenziale su iOS Safari/PWA per mantenere l'attivazione utente e mostrare "Salva immagine"!)
+            let fileToShare = _photoSaveState.file;
+            const canShareFileNow = (f) => {
+                if (!f || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false;
+                if (typeof navigator.canShare === 'function') {
+                    try { return !!navigator.canShare({ files: [f] }); } catch (_) { return false; }
+                }
+                return true;
+            };
+
+            if (fileToShare && canShareFileNow(fileToShare)) {
+                try {
+                    await navigator.share({ files: [fileToShare], title: 'Foto Calisthenics' });
+                    closePhotoSaveChoiceSheet();
+                    if (typeof showAppToast === 'function') {
+                        showAppToast('Foto pronta nella Galleria del dispositivo!', 'success');
+                    }
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    console.warn('Share Galleria fallback:', err);
+                }
+            }
+
+            // Se non era ancora pronto, attendi il pre-caricamento in corso e riprova
+            if (!fileToShare && _photoSaveState.promise) {
+                const prepared = await _photoSaveState.promise;
+                fileToShare = prepared && prepared.file ? prepared.file : null;
+                if (fileToShare && canShareFileNow(fileToShare)) {
+                    try {
+                        await navigator.share({ files: [fileToShare], title: 'Foto Calisthenics' });
+                        closePhotoSaveChoiceSheet();
+                        if (typeof showAppToast === 'function') {
+                            showAppToast('Foto pronta nella Galleria del dispositivo!', 'success');
+                        }
+                        return;
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                        console.warn('Share Galleria dopo preload fallback:', err);
+                    }
+                }
+            }
+
+            // Fallback universale: anteprima nitida con pressione prolungata -> "Salva in Foto"
+            showPhotoGalleryLongPressFallback();
+        }
+        window.executePhotoSaveToGallery = executePhotoSaveToGallery;
+
+        async function executePhotoSaveAsFile() {
+            const url = _photoSaveState.url;
+            const fileName = _photoSaveState.fileName;
+            const cachedBlob = _photoSaveState.blob;
+            closePhotoSaveChoiceSheet();
+            if (!url) return;
+            await downloadChatMediaFileDirect(url, 'image', fileName, cachedBlob);
+        }
+        window.executePhotoSaveAsFile = executePhotoSaveAsFile;
+
+        async function downloadChatMediaFileDirect(url, mediaType, customName, preloadedBlob = null) {
             if (!url) return;
             const isVideo = mediaType === 'video';
             const ext = isVideo ? 'mp4' : 'jpg';
             const fileName = customName || `calisthenics_${isVideo ? 'video' : 'foto'}_${Date.now()}.${ext}`;
             const fetchUrl = isVideo && typeof getPlayableCloudinaryVideoUrl === 'function'
                 ? getPlayableCloudinaryVideoUrl(url)
-                : url;
+                : (isVideo ? url : getCloudinaryJpgPhotoUrl(url));
 
             if (typeof showAppToast === 'function') {
-                showAppToast(isVideo ? "⬇️ Salvataggio video in corso..." : "⬇️ Salvataggio foto in corso...", "info");
+                showAppToast(isVideo ? "⬇️ Salvataggio video in corso..." : "⬇️ Salvataggio foto nei File...", "info");
             }
 
             try {
-                const resp = await fetch(fetchUrl, { mode: 'cors' });
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                const blob = await resp.blob();
+                let blob = preloadedBlob;
+                if (!blob) {
+                    if (!isVideo && String(url).startsWith('data:')) {
+                        blob = dataUrlToPhotoBlob(url);
+                    } else {
+                        const resp = await fetch(fetchUrl, { mode: 'cors' });
+                        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                        blob = await resp.blob();
+                    }
+                }
                 const typedBlob = blob.type ? blob : new Blob([blob], { type: isVideo ? 'video/mp4' : 'image/jpeg' });
                 const blobUrl = URL.createObjectURL(typedBlob);
                 const a = document.createElement('a');
@@ -39742,7 +40795,7 @@ function getCalisthenicsExpertResponse(query) {
                     try { URL.revokeObjectURL(blobUrl); } catch (e) {}
                 }, 4000);
                 if (typeof showAppToast === 'function') {
-                    showAppToast(isVideo ? "✅ Video salvato sul dispositivo!" : "✅ Foto salvata sul dispositivo!", "success");
+                    showAppToast(isVideo ? "✅ Video salvato sul dispositivo!" : "✅ Foto scaricata nei File!", "success");
                 }
             } catch (err) {
                 console.warn("Fallback download diretto:", err);
@@ -39756,6 +40809,26 @@ function getCalisthenicsExpertResponse(query) {
                 a.click();
                 setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} }, 1000);
             }
+        }
+        window.downloadChatMediaFileDirect = downloadChatMediaFileDirect;
+
+        async function downloadChatMedia(url, mediaType, customName, forceMode = null) {
+            if (!url) return;
+            const isVideo = mediaType === 'video';
+            if (!isVideo) {
+                if (forceMode === 'gallery') {
+                    await preparePhotoFileForSave(url, customName);
+                    return executePhotoSaveToGallery();
+                }
+                if (forceMode === 'file') {
+                    return downloadChatMediaFileDirect(url, 'image', customName);
+                }
+                if (forceMode === 'ask' || isMobilePhoneEnvironment()) {
+                    openPhotoSaveChoiceSheet(url, customName);
+                    return;
+                }
+            }
+            return downloadChatMediaFileDirect(url, mediaType, customName);
         }
         window.downloadChatMedia = downloadChatMedia;
 
@@ -39774,10 +40847,15 @@ function getCalisthenicsExpertResponse(query) {
             currentLightboxMediaUrl = url || '';
             img.src = url;
             lightbox.style.display = 'flex';
+            // Precarica silenziosamente il JPEG su mobile così "Salva in Galleria Foto" risponde all'istante nel tap
+            if (url && isMobilePhoneEnvironment()) {
+                preparePhotoFileForSave(url);
+            }
         }
 
         function closeChatMediaLightbox(e) {
             if (e) e.stopPropagation();
+            closePhotoSaveChoiceSheet();
             const lightbox = document.getElementById('chat-media-lightbox');
             const img = document.getElementById('chat-lightbox-img');
             if (lightbox) lightbox.style.display = 'none';
@@ -39787,6 +40865,11 @@ function getCalisthenicsExpertResponse(query) {
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                const saveSheet = document.getElementById('photo-save-choice-sheet');
+                if (saveSheet && saveSheet.classList.contains('active')) {
+                    closePhotoSaveChoiceSheet();
+                    return;
+                }
                 const lightbox = document.getElementById('chat-media-lightbox');
                 if (lightbox && lightbox.style.display !== 'none') {
                     closeChatMediaLightbox();
@@ -49984,8 +51067,21 @@ function getCalisthenicsExpertResponse(query) {
             // Touch support for Mobile
             let touchTargetNode = null;
             let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+            let lastPinchMidX = 0, lastPinchMidY = 0;
 
             viewport.addEventListener('touchstart', e => {
+                if (e.target.closest('.tree-zoom-hud') || e.target.closest('.tree-legend-hud') || e.target.closest('.tree-exit-fullscreen-btn') || e.target.closest('.tree-fullscreen-search-hud')) return;
+                if (e.touches.length === 2) {
+                    isTreePanning = false;
+                    touchTargetNode = null;
+                    lastTouchDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    lastPinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                    lastPinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                    return;
+                }
                 const node = e.target.closest('.tree-node');
                 if (node) {
                     touchTargetNode = node;
@@ -49996,21 +51092,43 @@ function getCalisthenicsExpertResponse(query) {
                     return;
                 }
                 touchTargetNode = null;
-                if (e.target.closest('.tree-zoom-hud') || e.target.closest('.tree-legend-hud') || e.target.closest('.tree-exit-fullscreen-btn') || e.target.closest('.tree-fullscreen-search-hud')) return;
                 if (e.touches.length === 1) {
                     isTreePanning = true;
                     startPanX = e.touches[0].clientX - treePanX;
                     startPanY = e.touches[0].clientY - treePanY;
-                } else if (e.touches.length === 2) {
-                    isTreePanning = false;
-                    lastTouchDist = Math.hypot(
-                        e.touches[0].clientX - e.touches[1].clientX,
-                        e.touches[0].clientY - e.touches[1].clientY
-                    );
                 }
             }, { passive: true });
 
             viewport.addEventListener('touchmove', e => {
+                if (e.touches.length === 2) {
+                    e.preventDefault();
+                    isTreePanning = false;
+                    touchTargetNode = null;
+                    const dist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                    const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                    if (lastTouchDist > 0 && dist > 0) {
+                        treePanX += (midX - lastPinchMidX);
+                        treePanY += (midY - lastPinchMidY);
+                        const factor = dist / lastTouchDist;
+                        const newZoom = Math.max(0.35, Math.min(2.2, treeZoom * factor));
+                        const rect = viewport.getBoundingClientRect();
+                        const cx = midX - rect.left;
+                        const cy = midY - rect.top;
+
+                        treePanX = cx - (cx - treePanX) * (newZoom / treeZoom);
+                        treePanY = cy - (cy - treePanY) * (newZoom / treeZoom);
+                        treeZoom = newZoom;
+                        applyTreeTransform();
+                    }
+                    lastTouchDist = dist;
+                    lastPinchMidX = midX;
+                    lastPinchMidY = midY;
+                    return;
+                }
                 if (touchTargetNode && e.touches.length === 1) {
                     const dist = Math.hypot(e.touches[0].clientX - touchStartX, e.touches[0].clientY - touchStartY);
                     if (dist > 10) {
@@ -50022,34 +51140,15 @@ function getCalisthenicsExpertResponse(query) {
                     }
                 }
                 if (isTreePanning && e.touches.length === 1) {
+                    e.preventDefault();
                     treePanX = e.touches[0].clientX - startPanX;
                     treePanY = e.touches[0].clientY - startPanY;
                     applyTreeTransform();
-                } else if (e.touches.length === 2) {
-                    const dist = Math.hypot(
-                        e.touches[0].clientX - e.touches[1].clientX,
-                        e.touches[0].clientY - e.touches[1].clientY
-                    );
-                    if (lastTouchDist > 0) {
-                        const factor = dist / lastTouchDist;
-                        const newZoom = Math.max(0.35, Math.min(2.2, treeZoom * factor));
-                        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-                        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-                        const rect = viewport.getBoundingClientRect();
-                        const cx = midX - rect.left;
-                        const cy = midY - rect.top;
-
-                        treePanX = cx - (cx - treePanX) * (newZoom / treeZoom);
-                        treePanY = cy - (cy - treePanY) * (newZoom / treeZoom);
-                        treeZoom = newZoom;
-                        applyTreeTransform();
-                    }
-                    lastTouchDist = dist;
                 }
-            }, { passive: true });
+            }, { passive: false });
 
-            viewport.addEventListener('touchend', () => {
-                if (touchTargetNode) {
+            viewport.addEventListener('touchend', e => {
+                if (touchTargetNode && (!e.touches || e.touches.length === 0)) {
                     const duration = Date.now() - touchStartTime;
                     if (duration < 500) {
                         const targetNode = touchTargetNode;
@@ -50064,8 +51163,15 @@ function getCalisthenicsExpertResponse(query) {
                     }
                     touchTargetNode = null;
                 }
-                isTreePanning = false;
-                lastTouchDist = 0;
+                if (e.touches && e.touches.length === 1) {
+                    lastTouchDist = 0;
+                    isTreePanning = true;
+                    startPanX = e.touches[0].clientX - treePanX;
+                    startPanY = e.touches[0].clientY - treePanY;
+                } else {
+                    isTreePanning = false;
+                    lastTouchDist = 0;
+                }
             });
 
             applyTreeTransform();
