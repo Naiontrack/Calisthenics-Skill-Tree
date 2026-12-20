@@ -26279,7 +26279,7 @@ function updateUI() {
                 dock: 'bottom',
                 targetSelectors: ['#profile-subpanel-privacy', '#profile-push-toggle'],
                 interactivePrompt: false,
-                body: 'Rimani aggiornato anche ad <strong>app chiusa</strong> senza mai farti disturbare:<ul class="app-tour-bullets"><li>Attiva <strong>Notifiche Telefono</strong>, suono/vibrazione in-app e scegli quali sezioni ricevere (Chat, Sondaggi, Duelli, Raid, Scala...).</li><li>Puoi riaprire questa guida quando vuoi da <strong>Profilo → Privacy & Guida</strong>.</li></ul>',
+                body: 'Rimani aggiornato anche ad <strong>app chiusa</strong> senza mai farti disturbare:<ul class="app-tour-bullets"><li>Attiva <strong>Notifiche Telefono</strong>, suono/vibrazione in-app e scegli quali sezioni ricevere (Chat, Sondaggi, Duelli, Raid, Scala...).</li><li>Puoi riaprire questa guida quando vuoi premendo <strong>Apri Guida</strong> in <strong>Profilo → Privacy, Notifiche & Guida</strong>.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
@@ -28295,7 +28295,22 @@ function updateUI() {
                 </div>
 
                 <div class="profile-settings-subsection" id="profile-subpanel-privacy">
-                    <div class="profile-settings-subhead">Privacy & Notifiche</div>
+                    <div class="profile-settings-subhead">Privacy, Notifiche & Guida</div>
+                    <div id="profile-guide-launcher-card" style="margin-bottom: 14px; padding: 12px 13px; border-radius: 13px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.34); display: flex; flex-direction: column; gap: 9px;">
+                        <div style="display: flex; align-items: center; gap: 9px;">
+                            <span style="width: 34px; height: 34px; border-radius: 10px; background: rgba(16, 185, 129, 0.18); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                            </span>
+                            <div style="min-width: 0; flex: 1; text-align: left;">
+                                <div style="font-size: 0.88rem; font-weight: 800; color: var(--text);">Guida Interattiva dell'App</div>
+                                <div style="font-size: 0.74rem; color: var(--subtext); line-height: 1.35;">Scopri passo dopo passo Calisthenics, Palestra, Allenamenti Live, Arena, Chat e Notifiche.</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-confirm" id="btn-replay-app-tour" onclick="if(typeof closeProfileHubPanel==='function') closeProfileHubPanel(); startAppOnboardingTour(0);" style="width: 100%; padding: 10px 14px; font-size: 0.86rem; font-weight: 800; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 7px;">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                            <span>Apri Guida</span>
+                        </button>
+                    </div>
                     <div class="privacy-toggle-row">
                         <label class="switch">
                             <input type="checkbox" id="profile-public-toggle" ${isPublic ? 'checked' : ''} onchange="onPrivacyToggleChange(); if(typeof updateProfileHubSubtitles==='function') updateProfileHubSubtitles();">
@@ -28358,9 +28373,6 @@ function updateUI() {
                     <p class="auth-error" id="profile-settings-error" style="min-height: 16px; margin: 2px 0 4px 0;"></p>
                     <div class="profile-settings-actions-row">
                         <button class="btn-confirm" id="btn-save-profile-settings" style="width: 100%; padding: 12px 14px; font-weight: 700; border-radius: 12px;" onclick="saveProfileSettings()">Salva Profilo</button>
-                        <button type="button" class="btn-auth-secondary" id="btn-replay-app-tour" onclick="startAppOnboardingTour(0)" style="width: 100%; padding: 11px 14px; font-size: 0.84rem; font-weight: 600; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 7px;">
-                            Apri Guida Completa dell'App
-                        </button>
                     </div>
                 </div>
 
@@ -28416,7 +28428,6 @@ function updateUI() {
                 if (idBox) idBox.style.display = 'block';
                 if (privBox) privBox.style.display = 'none';
                 if (saveWrap) saveWrap.style.display = 'block';
-                if (tourBtn) tourBtn.style.display = 'none';
                 if (pwdBox) pwdBox.style.display = 'none';
                 if (titleTxt) titleTxt.innerText = 'Dati Account & Fisico (BMI)';
             } else if (activeProfileHubPanel === 'privacy') {
@@ -28470,6 +28481,9 @@ function updateUI() {
             if (panelKey === 'identity' || panelKey === 'privacy' || panelKey === 'security') {
                 const coll = document.getElementById('profile-collapsible-content');
                 if (coll) coll.style.display = 'block';
+                if (!document.getElementById('profile-subpanel-privacy') && typeof renderProfileSettings === 'function') {
+                    renderProfileSettings();
+                }
                 applyProfileSettingsSubpanelFilter();
             } else if (panelKey === 'share') {
                 if (typeof renderShareSection === 'function') renderShareSection();
@@ -53295,9 +53309,6 @@ function getCalisthenicsExpertResponse(query) {
                     <button type="button" class="admin-tab-btn ${adminActiveTab === 'storage' ? 'active' : ''}" onclick="switchAdminTab('storage')">
                         ${getSvgDatabase(14, '#38bdf8')} Monitor Storage & Pulizia <span style="font-size:0.7rem; color:#fbbf24;">(Founder)</span>
                     </button>
-                    <button type="button" class="admin-tab-btn" id="btn-founder-test-guide" onclick="founderTestOnboardingTour()" style="border-color:rgba(16,185,129,0.45); color:#34d399;" title="Avvia subito la guida interattiva da Step 1 per testarla">
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg> Test Guida <span style="font-size:0.7rem; color:#fbbf24;">(Founder)</span>
-                    </button>
                     ` : ''}
                 </div>
             `;
@@ -53352,17 +53363,6 @@ function getCalisthenicsExpertResponse(query) {
                 loadAdminStorageData();
             }
         }
-
-        function founderTestOnboardingTour() {
-            const activeUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
-            if (typeof isSuperAdminUser !== 'function' || !isSuperAdminUser(activeUser)) {
-                if (typeof showAppToast === 'function') showAppToast("Funzione riservata solo al Founder.", "error");
-                return;
-            }
-            if (typeof closeProfileHubPanel === 'function') closeProfileHubPanel();
-            if (typeof startAppOnboardingTour === 'function') startAppOnboardingTour(0);
-        }
-        window.founderTestOnboardingTour = founderTestOnboardingTour;
 
         let cachedAdminVerifications = [];
 
