@@ -1537,6 +1537,8 @@
         .chat-msg-text {
             font-size: 0.88rem;
             word-break: break-word;
+            white-space: pre-wrap;
+            line-height: 1.42;
         }
 
         .chat-msg-edited {
@@ -1847,8 +1849,10 @@
             animation: fadeIn 0.2s ease;
         }
 
-        [data-theme="light"] .chat-pending-media-bar {
-            background: rgba(241, 245, 249, 0.95);
+        [data-theme="light"] .chat-pending-media-bar,
+        body.theme-light .chat-pending-media-bar {
+            background: #f1f5f9;
+            border-color: rgba(16, 185, 129, 0.42);
         }
 
         @keyframes aiSpin {
@@ -10809,6 +10813,297 @@
         .chat-input-box {
             background: var(--surface-1) !important;
             border-top: 1px solid var(--line-color) !important;
+            padding: 8px 10px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 6px !important;
+            box-sizing: border-box !important;
+        }
+        /* ===================================================================== */
+        /* MODERN NATIVE CHAT COMPOSER (MULTI-LINE + ATTACH TRAY + ANTI-SLIP)    */
+        /* ===================================================================== */
+        #tab-view-chat .chat-input-row.chat-composer-row {
+            display: flex !important;
+            align-items: flex-end !important;
+            gap: 8px !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+        }
+        #tab-view-chat .chat-input-row.chat-composer-row.is-hidden-for-voice {
+            display: none !important;
+        }
+        .chat-composer-plus-btn {
+            width: 40px !important;
+            height: 40px !important;
+            min-width: 40px !important;
+            min-height: 40px !important;
+            border-radius: 50% !important;
+            border: 1px solid var(--line-color) !important;
+            background: var(--surface-2) !important;
+            color: var(--text) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0 !important;
+            cursor: pointer !important;
+            flex-shrink: 0 !important;
+            touch-action: manipulation !important;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
+        }
+        .chat-composer-plus-btn svg {
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            display: block;
+        }
+        .chat-composer-plus-btn.is-open {
+            background: rgba(16, 185, 129, 0.16) !important;
+            border-color: var(--accent) !important;
+            color: var(--accent) !important;
+        }
+        .chat-composer-plus-btn.is-open svg {
+            transform: rotate(45deg);
+        }
+        .chat-composer-field-wrap {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            position: relative !important;
+            display: flex !important;
+            align-items: flex-end !important;
+            background: var(--surface-2) !important;
+            border: 1px solid var(--line-color) !important;
+            border-radius: 22px !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+        }
+        .chat-composer-field-wrap:focus-within {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16) !important;
+        }
+        .chat-input-box textarea.chat-composer-textarea {
+            width: 100% !important;
+            min-width: 0 !important;
+            min-height: 40px !important;
+            max-height: 120px !important;
+            height: 40px;
+            margin: 0 !important;
+            padding: 9px 14px !important;
+            border: none !important;
+            border-radius: 22px !important;
+            background: transparent !important;
+            color: var(--text) !important;
+            font-family: inherit !important;
+            font-size: 0.94rem !important;
+            line-height: 1.38 !important;
+            resize: none !important;
+            overflow-y: hidden;
+            box-sizing: border-box !important;
+            outline: none !important;
+            -webkit-appearance: none !important;
+            appearance: none !important;
+        }
+        .chat-input-box textarea.chat-composer-textarea::placeholder {
+            color: var(--subtext) !important;
+            opacity: 0.82 !important;
+        }
+        .chat-composer-char-count {
+            display: none;
+            position: absolute;
+            right: 11px;
+            bottom: 4px;
+            font-size: 0.63rem;
+            font-weight: 700;
+            color: var(--subtext);
+            pointer-events: none;
+            font-variant-numeric: tabular-nums;
+            background: var(--surface-2);
+            padding: 0 3px;
+            border-radius: 4px;
+        }
+        .chat-composer-char-count.is-visible {
+            display: block;
+        }
+        .chat-composer-char-count.is-warn {
+            color: #f59e0b;
+        }
+        .chat-composer-right-slot {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+            width: 40px !important;
+            height: 40px !important;
+        }
+        #tab-view-chat .chat-composer-right-slot .chat-mic-btn {
+            width: 40px !important;
+            height: 40px !important;
+            min-width: 40px !important;
+            min-height: 40px !important;
+            border-radius: 50% !important;
+            border: 1px solid var(--line-color) !important;
+            background: var(--surface-2) !important;
+            color: var(--text) !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            touch-action: manipulation !important;
+        }
+        #tab-view-chat .chat-composer-right-slot .chat-mic-btn:active {
+            transform: scale(0.93);
+        }
+        #tab-view-chat .chat-composer-right-slot .chat-send-btn {
+            width: 40px !important;
+            height: 40px !important;
+            min-width: 40px !important;
+            min-height: 40px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border-radius: 50% !important;
+            border: none !important;
+            background: var(--accent) !important;
+            color: #052e16 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            flex-shrink: 0 !important;
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28) !important;
+            touch-action: manipulation !important;
+            transition: transform 0.16s ease, opacity 0.18s ease, background-color 0.18s ease !important;
+        }
+        #tab-view-chat .chat-composer-right-slot .chat-send-btn:active:not(:disabled) {
+            transform: scale(0.92);
+        }
+        #tab-view-chat .chat-composer-right-slot .chat-send-btn:disabled,
+        #tab-view-chat .chat-composer-right-slot .chat-send-btn.is-empty-disabled {
+            background: var(--surface-2) !important;
+            color: var(--subtext) !important;
+            border: 1px solid var(--line-color) !important;
+            opacity: 0.45 !important;
+            box-shadow: none !important;
+            cursor: default !important;
+        }
+        .chat-attach-tray {
+            display: none;
+            grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 6px 2px 4px 2px;
+            animation: chatTraySlideIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .chat-attach-tray.is-open {
+            display: grid;
+        }
+        @keyframes chatTraySlideIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chat-attach-tray-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 40px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 1px solid var(--line-color);
+            background: var(--surface-2);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-sizing: border-box;
+            touch-action: manipulation;
+            transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+        }
+        .chat-attach-tray-btn:active {
+            transform: scale(0.97);
+        }
+        .chat-attach-tray-btn svg {
+            flex-shrink: 0;
+            color: var(--accent);
+        }
+        .chat-voice-recording-bar {
+            background: var(--surface-2);
+            border: 1px solid rgba(239, 68, 68, 0.36);
+            border-radius: 20px;
+            padding: 6px 8px;
+            gap: 8px;
+        }
+        .chat-voice-recording-bar .voice-rec-cancel-btn,
+        .chat-voice-recording-bar .voice-rec-send-btn {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            cursor: pointer;
+            border: none;
+            flex-shrink: 0;
+        }
+        .chat-voice-recording-bar .voice-rec-cancel-btn {
+            background: rgba(239, 68, 68, 0.14);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+        .chat-voice-recording-bar .voice-rec-send-btn {
+            background: var(--accent);
+            color: #052e16;
+        }
+        @media (max-width: 680px) {
+            .chat-input-box textarea.chat-composer-textarea {
+                font-size: 16px !important;
+                padding: 8px 13px !important;
+            }
+        }
+        body.theme-light .chat-composer-plus-btn,
+        body.theme-light .chat-composer-field-wrap,
+        body.theme-light .chat-attach-tray-btn,
+        body.theme-light #tab-view-chat .chat-composer-right-slot .chat-mic-btn {
+            background: #f1f5f9 !important;
+            border-color: rgba(15, 23, 42, 0.14) !important;
+            color: #09090b !important;
+        }
+        body.theme-light .chat-composer-char-count {
+            background: #f1f5f9;
+            color: #475569;
+        }
+        body.theme-light .chat-composer-plus-btn.is-open {
+            background: rgba(5, 150, 105, 0.12) !important;
+            border-color: #059669 !important;
+            color: #059669 !important;
+        }
+        body.theme-light .chat-attach-tray-btn svg {
+            color: #059669;
+        }
+        body.theme-light #tab-view-chat .chat-composer-right-slot .chat-send-btn {
+            background: #059669 !important;
+            color: #ffffff !important;
+            box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28) !important;
+        }
+        body.theme-light #tab-view-chat .chat-composer-right-slot .chat-send-btn:disabled,
+        body.theme-light #tab-view-chat .chat-composer-right-slot .chat-send-btn.is-empty-disabled {
+            background: #e2e8f0 !important;
+            color: #64748b !important;
+            border-color: rgba(15, 23, 42, 0.12) !important;
+            box-shadow: none !important;
+        }
+        body.theme-light .chat-voice-recording-bar {
+            background: #fef2f2;
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+        body.theme-light .chat-voice-recording-bar .voice-rec-send-btn {
+            background: #059669;
+            color: #ffffff;
         }
         .chat-input-box input,
         .chat-input-box textarea {
@@ -10816,6 +11111,10 @@
             border: 1px solid var(--line-color) !important;
             border-radius: 20px !important;
             color: var(--text) !important;
+        }
+        .chat-input-box textarea.chat-composer-textarea {
+            background: transparent !important;
+            border: none !important;
         }
         .chat-bubble,
         .ai-bubble-ai {
@@ -37663,19 +37962,21 @@ function getCalisthenicsExpertResponse(query) {
             if (!container) return;
             if (!pendingAiMedia) {
                 container.innerHTML = '';
+                if (typeof syncAiComposerActionState === 'function') syncAiComposerActionState();
                 return;
             }
             const sizeStr = (typeof formatFileSize === 'function') ? formatFileSize(pendingAiMedia.file.size) : '';
             container.innerHTML = `
-                <div class="chat-pending-media-bar" style="margin-bottom:8px; display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; background:rgba(56, 189, 248, 0.12); border:1px solid rgba(56, 189, 248, 0.35);">
+                <div class="chat-pending-media-bar" style="margin-bottom:4px; display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:10px; background:rgba(56, 189, 248, 0.12); border:1px solid rgba(56, 189, 248, 0.35);">
                     <img src="${pendingAiMedia.previewUrl}" class="chat-pending-thumb" alt="Anteprima Postura" style="width:40px; height:40px; border-radius:6px; object-fit:cover; border:1px solid rgba(255,255,255,0.2);">
                     <div class="chat-pending-info" style="flex:1; overflow:hidden;">
-                        <span class="chat-pending-name" style="font-weight:700; color:#38bdf8; display:block; font-size:0.8rem;">📸 Foto Form Check Pronta</span>
-                        <span class="chat-pending-size" style="font-size:0.75rem; color:var(--subtext);">${sizeStr} (Tocca Invia per analizzare)</span>
+                        <span class="chat-pending-name" style="font-weight:700; color:#38bdf8; display:block; font-size:0.8rem;">Foto Form Check Pronta</span>
+                        <span class="chat-pending-size" style="font-size:0.75rem; color:var(--subtext);">${sizeStr} · Tocca Invia per analizzare</span>
                     </div>
-                    <button type="button" class="chat-pending-remove-btn" onclick="removePendingAiMedia()" title="Rimuovi foto" aria-label="Rimuovi" style="background:none; border:none; color:var(--subtext); cursor:pointer; font-size:1.1rem; padding:4px 8px;">✕</button>
+                    <button type="button" class="chat-pending-remove-btn" onclick="removePendingAiMedia()" title="Rimuovi foto" aria-label="Rimuovi">✕</button>
                 </div>
             `;
+            if (typeof syncAiComposerActionState === 'function') syncAiComposerActionState();
         }
 
         function removePendingAiMedia() {
@@ -38010,7 +38311,12 @@ function getCalisthenicsExpertResponse(query) {
                 return;
             }
 
-            if (input) input.value = "";
+            if (input) {
+                input.value = "";
+                if (typeof autoResizeChatTextarea === 'function') autoResizeChatTextarea(input);
+                if (typeof syncAiComposerActionState === 'function') syncAiComposerActionState();
+                if (typeof closeChatAttachTray === 'function') closeChatAttachTray('ai');
+            }
             loadAiChatHistory();
 
             aiThinkingState.isThinking = true;
@@ -42752,6 +43058,7 @@ function getCalisthenicsExpertResponse(query) {
                         </span>
                     </div>
                 `;
+                if (typeof syncChatComposerActionState === 'function') syncChatComposerActionState();
                 return;
             }
 
@@ -42762,11 +43069,13 @@ function getCalisthenicsExpertResponse(query) {
                         <button type="button" class="chat-pending-remove-btn" onclick="clearChatMediaError()" title="Chiudi avviso" aria-label="Chiudi">✕</button>
                     </div>
                 `;
+                if (typeof syncChatComposerActionState === 'function') syncChatComposerActionState();
                 return;
             }
 
             if (!pendingChatMedia) {
                 container.innerHTML = '';
+                if (typeof syncChatComposerActionState === 'function') syncChatComposerActionState();
                 return;
             }
 
@@ -42787,6 +43096,7 @@ function getCalisthenicsExpertResponse(query) {
                     <button type="button" class="chat-pending-remove-btn" onclick="removePendingChatMedia()" title="Rimuovi allegato" aria-label="Rimuovi">✕</button>
                 </div>
             `;
+            if (typeof syncChatComposerActionState === 'function') syncChatComposerActionState();
         }
 
         function removePendingChatMedia() {
@@ -43023,7 +43333,11 @@ function getCalisthenicsExpertResponse(query) {
 
             const normalRow = document.getElementById('chat-normal-input-row');
             const recBar = document.getElementById('chat-voice-recording-bar');
-            if (normalRow) normalRow.style.display = 'none';
+            if (typeof closeChatAttachTray === 'function') closeChatAttachTray('chat');
+            if (normalRow) {
+                normalRow.classList.add('is-hidden-for-voice');
+                normalRow.style.setProperty('display', 'none', 'important');
+            }
             if (recBar) {
                 recBar.style.display = 'flex';
                 const timerEl = document.getElementById('voice-rec-timer');
@@ -43061,7 +43375,10 @@ function getCalisthenicsExpertResponse(query) {
             voiceRecordingSeconds = 0;
             const normalRow = document.getElementById('chat-normal-input-row');
             const recBar = document.getElementById('chat-voice-recording-bar');
-            if (normalRow) normalRow.style.display = 'flex';
+            if (normalRow) {
+                normalRow.classList.remove('is-hidden-for-voice');
+                normalRow.style.removeProperty('display');
+            }
             if (recBar) recBar.style.display = 'none';
         }
 
@@ -43090,6 +43407,8 @@ function getCalisthenicsExpertResponse(query) {
 
                 if (voiceAudioChunks.length === 0) {
                     showAppToast("Registrazione vuota.", "warning");
+                    const b0 = document.getElementById('chat-input-box');
+                    if (b0) b0.dataset.chatViewKey = '';
                     renderChatInputState();
                     return;
                 }
@@ -43124,6 +43443,8 @@ function getCalisthenicsExpertResponse(query) {
                 const MAX_CHAT_MEDIA_BYTES = 10 * 1024 * 1024;
                 if (audioFile.size > MAX_CHAT_MEDIA_BYTES) {
                     showAppToast("La nota vocale supera il limite di 10 MB.", "warning");
+                    const b1 = document.getElementById('chat-input-box');
+                    if (b1) b1.dataset.chatViewKey = '';
                     renderChatInputState();
                     return;
                 }
@@ -43145,6 +43466,8 @@ function getCalisthenicsExpertResponse(query) {
                     console.error("Errore invio vocale:", err);
                     showAppToast("Errore caricamento nota vocale: " + err.message, "error");
                 } finally {
+                    const b2 = document.getElementById('chat-input-box');
+                    if (b2) b2.dataset.chatViewKey = '';
                     renderChatInputState();
                 }
             };
@@ -43649,6 +43972,114 @@ function getCalisthenicsExpertResponse(query) {
             }
         }
 
+        const CHAT_COMPOSER_SVGS = {
+            plus: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+            camera: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+            gallery: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+            poll: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="4" width="3.5" height="16" rx="1"/><rect x="16.5" y="8.5" width="3.5" height="11.5" rx="1"/></svg>`,
+            mic: `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><line x1="12" y1="17.5" x2="12" y2="21.5"/><line x1="9" y1="21.5" x2="15" y2="21.5"/></svg>`,
+            send: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg>`,
+            trash: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`
+        };
+
+        function isMobileTouchComposer() {
+            try {
+                if (typeof window !== 'undefined') {
+                    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
+                    if (window.innerWidth && window.innerWidth <= 768) return true;
+                }
+            } catch (_) {}
+            return false;
+        }
+        window.isMobileTouchComposer = isMobileTouchComposer;
+
+        function autoResizeChatTextarea(el) {
+            if (!el) return;
+            el.style.height = '40px';
+            const nextH = Math.min(120, Math.max(40, el.scrollHeight || 40));
+            el.style.height = nextH + 'px';
+            el.style.overflowY = (el.scrollHeight > 120) ? 'auto' : 'hidden';
+        }
+        window.autoResizeChatTextarea = autoResizeChatTextarea;
+
+        function toggleChatAttachTray(scope = 'chat') {
+            const trayId = scope === 'ai' ? 'ai-attach-tray' : 'chat-attach-tray';
+            const btnId = scope === 'ai' ? 'ai-composer-plus-btn' : 'chat-composer-plus-btn';
+            const tray = document.getElementById(trayId);
+            const btn = document.getElementById(btnId);
+            if (!tray) return;
+            const willOpen = !tray.classList.contains('is-open');
+            tray.classList.toggle('is-open', willOpen);
+            if (btn) {
+                btn.classList.toggle('is-open', willOpen);
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            }
+        }
+        window.toggleChatAttachTray = toggleChatAttachTray;
+
+        function closeChatAttachTray(scope = 'chat') {
+            const trayId = scope === 'ai' ? 'ai-attach-tray' : 'chat-attach-tray';
+            const btnId = scope === 'ai' ? 'ai-composer-plus-btn' : 'chat-composer-plus-btn';
+            const tray = document.getElementById(trayId);
+            const btn = document.getElementById(btnId);
+            if (tray) tray.classList.remove('is-open');
+            if (btn) {
+                btn.classList.remove('is-open');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        }
+        window.closeChatAttachTray = closeChatAttachTray;
+
+        function syncChatComposerActionState() {
+            const input = document.getElementById('chat-input');
+            const sendBtn = document.getElementById('chat-send-btn');
+            const micBtn = document.getElementById('chat-mic-btn');
+            const countEl = document.getElementById('chat-char-count');
+            const val = input ? String(input.value || '') : '';
+            const hasContent = val.trim().length > 0 || !!(typeof pendingChatMedia !== 'undefined' && pendingChatMedia);
+
+            if (sendBtn && micBtn) {
+                if (hasContent) {
+                    micBtn.style.setProperty('display', 'none', 'important');
+                    sendBtn.style.setProperty('display', 'inline-flex', 'important');
+                    sendBtn.classList.remove('is-empty-disabled');
+                    sendBtn.disabled = !!(typeof chatMediaProcessingState !== 'undefined' && chatMediaProcessingState);
+                } else {
+                    sendBtn.style.setProperty('display', 'none', 'important');
+                    micBtn.style.setProperty('display', 'inline-flex', 'important');
+                }
+            }
+            if (countEl) {
+                const maxLen = 500;
+                const len = val.length;
+                countEl.textContent = `${len}/${maxLen}`;
+                countEl.classList.toggle('is-visible', len >= 400);
+                countEl.classList.toggle('is-warn', len >= 470);
+            }
+        }
+        window.syncChatComposerActionState = syncChatComposerActionState;
+
+        function syncAiComposerActionState() {
+            const input = document.getElementById('ai-chat-input');
+            const sendBtn = document.getElementById('ai-chat-send-btn');
+            const countEl = document.getElementById('ai-char-count');
+            const val = input ? String(input.value || '') : '';
+            const hasContent = val.trim().length > 0 || !!(typeof pendingAiMedia !== 'undefined' && pendingAiMedia);
+
+            if (sendBtn) {
+                sendBtn.disabled = !hasContent;
+                sendBtn.classList.toggle('is-empty-disabled', !hasContent);
+            }
+            if (countEl) {
+                const maxLen = 350;
+                const len = val.length;
+                countEl.textContent = `${len}/${maxLen}`;
+                countEl.classList.toggle('is-visible', len >= 280);
+                countEl.classList.toggle('is-warn', len >= 330);
+            }
+        }
+        window.syncAiComposerActionState = syncAiComposerActionState;
+
         function renderChatInputState() {
             renderEventsFooter();
             const box = document.getElementById('chat-input-box');
@@ -43657,6 +44088,7 @@ function getCalisthenicsExpertResponse(query) {
             if (activeChatView === 'ai') {
                 if (box.dataset.chatViewKey === 'ai' && document.getElementById('ai-chat-input')) {
                     renderAiPendingMediaBar();
+                    syncAiComposerActionState();
                     return;
                 }
                 box.dataset.chatViewKey = 'ai';
@@ -43664,18 +44096,32 @@ function getCalisthenicsExpertResponse(query) {
                     <input type="file" id="ai-chat-camera-input" accept="image/*" capture="environment" style="display:none;" onchange="handleAiMediaSelected(event, 'camera')">
                     <input type="file" id="ai-chat-file-input" accept="image/*" style="display:none;" onchange="handleAiMediaSelected(event, 'file')">
                     <div id="ai-pending-media-container" style="width:100%;"></div>
-                    <div class="chat-input-row" style="display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box;">
-                        <button type="button" class="chat-icon-action-btn" onclick="triggerAiCameraInput()" title="Scatta foto postura per Form Check" aria-label="Scatta foto" style="font-size:1.1rem; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid var(--line-color); cursor:pointer;">📷</button>
-                        <button type="button" class="chat-icon-action-btn" onclick="triggerAiFileInput()" title="Allega foto skill / postura per Form Check" aria-label="Allega foto" style="font-size:1.1rem; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid var(--line-color); cursor:pointer;">📎</button>
-                        <input type="text" id="ai-chat-input" placeholder="Chiedi al Coach o allega foto per Form Check (Planche, Lever...)" maxlength="350" style="flex:1; min-width:0; padding:8px 12px; border-radius:8px; border:1px solid var(--line-color); background:var(--bg-color); color:var(--text); font-size:0.88rem;">
-                        <button class="chat-send-btn" onclick="sendAiHelperMessage()" id="ai-chat-send-btn" style="flex-shrink:0;">➤</button>
+                    <div class="chat-attach-tray" id="ai-attach-tray">
+                        <button type="button" class="chat-attach-tray-btn" onclick="closeChatAttachTray('ai'); triggerAiCameraInput()">${CHAT_COMPOSER_SVGS.camera}<span>Fotocamera</span></button>
+                        <button type="button" class="chat-attach-tray-btn" onclick="closeChatAttachTray('ai'); triggerAiFileInput()">${CHAT_COMPOSER_SVGS.gallery}<span>Galleria Form</span></button>
+                    </div>
+                    <div class="chat-input-row chat-composer-row">
+                        <button type="button" class="chat-composer-plus-btn" id="ai-composer-plus-btn" onclick="toggleChatAttachTray('ai')" title="Allega foto per Form Check" aria-label="Apri allegati" aria-expanded="false">${CHAT_COMPOSER_SVGS.plus}</button>
+                        <div class="chat-composer-field-wrap">
+                            <textarea id="ai-chat-input" class="chat-composer-textarea" rows="1" placeholder="Chiedi a Coach Ares..." maxlength="350" enterkeyhint="enter"></textarea>
+                            <span class="chat-composer-char-count" id="ai-char-count">0/350</span>
+                        </div>
+                        <div class="chat-composer-right-slot">
+                            <button type="button" class="chat-send-btn is-empty-disabled" onclick="sendAiHelperMessage()" id="ai-chat-send-btn" title="Invia messaggio a Coach Ares" aria-label="Invia messaggio" disabled>${CHAT_COMPOSER_SVGS.send}</button>
+                        </div>
                     </div>
                 `;
                 renderAiPendingMediaBar();
+                syncAiComposerActionState();
                 const aiInput = document.getElementById('ai-chat-input');
                 if (aiInput) {
+                    aiInput.addEventListener('input', () => {
+                        autoResizeChatTextarea(aiInput);
+                        syncAiComposerActionState();
+                        closeChatAttachTray('ai');
+                    });
                     aiInput.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter') {
+                        if (e.key === 'Enter' && !e.shiftKey && !isMobileTouchComposer()) {
                             e.preventDefault();
                             sendAiHelperMessage();
                         }
@@ -43711,6 +44157,7 @@ function getCalisthenicsExpertResponse(query) {
             // Evita di ricreare l'HTML e cancellare testo/allegati/compressione in corso su ogni snapshot Firestore (es. activeViewers / lastRead)
             if (box.dataset.chatViewKey === desiredViewKey && document.getElementById('chat-input') && document.getElementById('chat-pending-media-container')) {
                 renderChatPendingMediaBar();
+                syncChatComposerActionState();
                 return;
             }
             box.dataset.chatViewKey = desiredViewKey;
@@ -43719,34 +44166,47 @@ function getCalisthenicsExpertResponse(query) {
                 <input type="file" id="chat-camera-input" accept="image/*" capture="environment" style="display:none;" onchange="handleChatMediaSelected(event, 'camera')">
                 <input type="file" id="chat-file-input" accept="image/*,video/*" style="display:none;" onchange="handleChatMediaSelected(event, 'file')">
                 <div id="chat-pending-media-container"></div>
-                <div class="chat-input-row" id="chat-normal-input-row">
-                    ${isGroup ? `
-                        <button type="button" class="chat-poll-circle-btn" onclick="openCreateEventModal('${activeConversationId}')" title="Crea sondaggio per il gruppo" aria-label="Crea sondaggio">
-                            📊
-                        </button>
-                    ` : ''}
-                    <button type="button" class="chat-icon-action-btn chat-camera-btn" onclick="triggerChatCameraInput()" title="Scatta foto con la fotocamera" aria-label="Scatta foto">📷</button>
-                    <button type="button" class="chat-icon-action-btn chat-attach-btn" onclick="triggerChatFileInput()" title="Allega foto o video dalla galleria" aria-label="Allega file">📎</button>
-                    <input type="text" id="chat-input" placeholder="Scrivi un messaggio..." maxlength="500">
-                    <button type="button" class="chat-icon-action-btn chat-mic-btn" id="chat-mic-btn" onclick="startVoiceRecording()" title="Registra nota vocale" aria-label="Registra nota vocale">🎤</button>
-                    <button type="button" class="chat-send-btn" id="chat-send-btn" onclick="sendChatMessage()">Invia</button>
+                <div class="chat-attach-tray" id="chat-attach-tray">
+                    <button type="button" class="chat-attach-tray-btn" onclick="closeChatAttachTray('chat'); triggerChatCameraInput()">${CHAT_COMPOSER_SVGS.camera}<span>Fotocamera</span></button>
+                    <button type="button" class="chat-attach-tray-btn" onclick="closeChatAttachTray('chat'); triggerChatFileInput()">${CHAT_COMPOSER_SVGS.gallery}<span>Galleria</span></button>
+                    ${isGroup ? `<button type="button" class="chat-attach-tray-btn" onclick="closeChatAttachTray('chat'); openCreateEventModal('${escapeJsAttr(activeConversationId || '')}')">${CHAT_COMPOSER_SVGS.poll}<span>Sondaggio</span></button>` : ''}
+                </div>
+                <div class="chat-input-row chat-composer-row" id="chat-normal-input-row">
+                    <button type="button" class="chat-composer-plus-btn" id="chat-composer-plus-btn" onclick="toggleChatAttachTray('chat')" title="Allega foto, video${isGroup ? ' o sondaggio' : ''}" aria-label="Apri allegati" aria-expanded="false">${CHAT_COMPOSER_SVGS.plus}</button>
+                    <div class="chat-composer-field-wrap">
+                        <textarea id="chat-input" class="chat-composer-textarea" rows="1" placeholder="Scrivi un messaggio..." maxlength="500" enterkeyhint="enter"></textarea>
+                        <span class="chat-composer-char-count" id="chat-char-count">0/500</span>
+                    </div>
+                    <div class="chat-composer-right-slot">
+                        <button type="button" class="chat-icon-action-btn chat-mic-btn" id="chat-mic-btn" onclick="closeChatAttachTray('chat'); startVoiceRecording()" title="Registra nota vocale" aria-label="Registra nota vocale">${CHAT_COMPOSER_SVGS.mic}</button>
+                        <button type="button" class="chat-send-btn" id="chat-send-btn" onclick="sendChatMessage()" title="Invia messaggio" aria-label="Invia messaggio" style="display:none !important;">${CHAT_COMPOSER_SVGS.send}</button>
+                    </div>
                 </div>
                 <div class="chat-voice-recording-bar" id="chat-voice-recording-bar" style="display:none;">
                     <div class="voice-rec-indicator">
                         <span class="voice-rec-dot"></span>
-                        <span id="voice-rec-timer">0:00</span>
+                        <span id="voice-rec-timer" style="font-variant-numeric:tabular-nums;">0:00</span>
                     </div>
-                    <span class="voice-rec-hint" style="flex:1; font-size:0.78rem; color:var(--subtext); text-align:center;">Registrazione vocale in corso...</span>
-                    <button type="button" class="voice-rec-cancel-btn" onclick="cancelVoiceRecording()" title="Annulla registrazione" aria-label="Annulla">🗑️</button>
-                    <button type="button" class="voice-rec-send-btn" onclick="stopAndSendVoiceRecording()" title="Invia nota vocale" aria-label="Invia vocale">➤</button>
+                    <span class="voice-rec-hint" style="flex:1; font-size:0.78rem; color:var(--subtext); text-align:center;">Registrazione vocale...</span>
+                    <button type="button" class="voice-rec-cancel-btn" onclick="cancelVoiceRecording()" title="Annulla registrazione" aria-label="Annulla">${CHAT_COMPOSER_SVGS.trash}</button>
+                    <button type="button" class="voice-rec-send-btn" onclick="stopAndSendVoiceRecording()" title="Invia nota vocale" aria-label="Invia vocale">${CHAT_COMPOSER_SVGS.send}</button>
                 </div>
             `;
             renderChatPendingMediaBar();
+            syncChatComposerActionState();
             const input = document.getElementById('chat-input');
             if (input) {
-                input.onkeypress = (e) => {
-                    if (e.key === 'Enter') sendChatMessage();
-                };
+                input.addEventListener('input', () => {
+                    autoResizeChatTextarea(input);
+                    syncChatComposerActionState();
+                    closeChatAttachTray('chat');
+                });
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !isMobileTouchComposer()) {
+                        e.preventDefault();
+                        sendChatMessage();
+                    }
+                });
             }
         }
 
@@ -45059,13 +45519,13 @@ function getCalisthenicsExpertResponse(query) {
             if (input) input.disabled = true;
             if (sendBtn) {
                 sendBtn.disabled = true;
-                sendBtn.innerText = '...';
+                sendBtn.innerHTML = `<span class="chat-loading-spinner" style="width:16px; height:16px; border-width:2px; border-top-color:currentColor;"></span>`;
             }
 
             try {
                 let mediaBytes = 0;
                 if (mediaToSend) {
-                    if (sendBtn) sendBtn.innerText = '📤';
+                    if (sendBtn) sendBtn.innerHTML = `<span class="chat-loading-spinner" style="width:16px; height:16px; border-width:2px; border-top-color:currentColor;"></span>`;
                     chatMediaProcessingState = {
                         type: mediaToSend.type,
                         label: mediaToSend.type === 'video' ? '📤 Caricamento video...' : '📤 Caricamento foto...',
@@ -45105,7 +45565,9 @@ function getCalisthenicsExpertResponse(query) {
 
                 if (input) {
                     input.value = '';
-                    input.focus();
+                    if (typeof autoResizeChatTextarea === 'function') autoResizeChatTextarea(input);
+                    if (typeof closeChatAttachTray === 'function') closeChatAttachTray('chat');
+                    if (!isMobileTouchComposer()) input.focus();
                 }
             } catch (err) {
                 console.error("Errore durante l'invio del messaggio:", err);
@@ -45117,8 +45579,9 @@ function getCalisthenicsExpertResponse(query) {
                 if (input) input.disabled = false;
                 if (sendBtn) {
                     sendBtn.disabled = false;
-                    sendBtn.innerText = 'Invia';
+                    sendBtn.innerHTML = (typeof CHAT_COMPOSER_SVGS !== 'undefined' && CHAT_COMPOSER_SVGS.send) ? CHAT_COMPOSER_SVGS.send : '➤';
                 }
+                if (typeof syncChatComposerActionState === 'function') syncChatComposerActionState();
             }
         }
 
