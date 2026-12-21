@@ -2128,61 +2128,199 @@
 
         .chat-media-lightbox-overlay {
             position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.88);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            inset: 0;
+            background: rgba(4, 6, 10, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             z-index: 99999;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: space-between;
+            padding: 0;
             box-sizing: border-box;
-            animation: fadeIn 0.2s ease;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            animation: fadeIn 0.18s ease;
         }
-
-        .chat-lightbox-close-btn {
-            position: absolute;
-            top: 18px;
-            right: 18px;
-            width: 40px;
-            height: 40px;
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            color: #fff;
-            font-size: 1.25rem;
-            border-radius: 50%;
+        body.lightbox-open {
+            overflow: hidden !important;
+        }
+        .chat-lightbox-topbar {
+            position: relative;
+            z-index: 100001;
             display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 10px 14px;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 100%);
+            flex-shrink: 0;
+            box-sizing: border-box;
+        }
+        .chat-lightbox-zoom-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 999px;
+            background: rgba(20, 24, 34, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .chat-lightbox-zoom-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: #f8fafc;
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.2s ease;
-            z-index: 100000;
+            padding: 0;
+            touch-action: manipulation;
+            transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
         }
-
+        .chat-lightbox-zoom-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .chat-lightbox-zoom-btn:active:not(:disabled) {
+            transform: scale(0.92);
+        }
+        .chat-lightbox-zoom-btn:disabled {
+            opacity: 0.32;
+            cursor: default;
+        }
+        .chat-lightbox-zoom-pct {
+            min-width: 50px;
+            height: 34px;
+            padding: 0 8px;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .chat-lightbox-zoom-pct:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+        }
+        .chat-lightbox-close-btn {
+            position: static;
+            width: 40px;
+            height: 40px;
+            background: rgba(20, 24, 34, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 1.15rem;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            touch-action: manipulation;
+            transition: background-color 0.16s ease, transform 0.14s ease;
+            z-index: 100001;
+        }
         .chat-lightbox-close-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.24);
+            transform: scale(1.06);
         }
-
-        .chat-lightbox-container {
-            max-width: 92vw;
-            max-height: 90vh;
+        .chat-lightbox-stage {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
+            touch-action: none;
+            padding: 8px 12px;
+            box-sizing: border-box;
+            cursor: zoom-in;
         }
-
-        .chat-lightbox-container img {
+        .chat-lightbox-stage.is-zoomed {
+            cursor: grab;
+        }
+        .chat-lightbox-stage.is-dragging {
+            cursor: grabbing;
+        }
+        .chat-lightbox-stage img {
             max-width: 100%;
-            max-height: 88vh;
+            max-height: 100%;
+            width: auto;
+            height: auto;
             object-fit: contain;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+            transform-origin: center center;
+            will-change: transform;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-drag: none;
             -webkit-touch-callout: default;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .chat-lightbox-stage img.is-interacting {
+            transition: none !important;
+        }
+        .chat-lightbox-bottombar {
+            position: relative;
+            z-index: 100001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
+            background: linear-gradient(0deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0) 100%);
+            flex-shrink: 0;
+            box-sizing: border-box;
+        }
+        .chat-lightbox-save-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 10px 20px;
+            border-radius: 999px;
+            border: 1px solid rgba(16, 185, 129, 0.55);
+            background: rgba(12, 18, 28, 0.88);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+            transition: background-color 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+        }
+        .chat-lightbox-save-pill:hover {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: #10b981;
+        }
+        .chat-lightbox-save-pill:active {
+            transform: scale(0.96);
+        }
+        .chat-lightbox-save-pill svg {
+            color: #10b981;
+            flex-shrink: 0;
         }
 
         /* ACTION SHEET MOBILE: SCELTA SALVATAGGIO FOTO (GALLERIA FOTO vs FILE) */
@@ -18056,12 +18194,24 @@
         </div>
     </div>
 
-    <!-- MODAL LIGHTBOX FOTO CHAT A SCHERMO INTERO -->
-    <div id="chat-media-lightbox" class="chat-media-lightbox-overlay" onclick="closeChatMediaLightbox(event)" style="display:none;">
-        <button class="chat-lightbox-close-btn" onclick="closeChatMediaLightbox(event)" aria-label="Chiudi visualizzatore">✕</button>
-        <div class="chat-lightbox-container" onclick="event.stopPropagation()" style="display:flex; flex-direction:column; align-items:center; gap:12px;">
-            <img id="chat-lightbox-img" src="" alt="Foto chat ingrandita">
-            <button type="button" id="chat-lightbox-save-btn" class="chat-media-save-btn" onclick="downloadCurrentLightboxImage(event)" style="padding:8px 16px; font-size:0.84rem; background:rgba(15,23,42,0.88); border-color:var(--accent);">⬇️ Salva sul dispositivo</button>
+    <!-- MODAL LIGHTBOX FOTO CHAT A SCHERMO INTERO (CON ZOOM PINCH/DOPPIO TAP & SALVATAGGIO) -->
+    <div id="chat-media-lightbox" class="chat-media-lightbox-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Visualizzatore foto">
+        <div class="chat-lightbox-topbar" onclick="event.stopPropagation()">
+            <div class="chat-lightbox-zoom-controls" aria-label="Controlli zoom foto">
+                <button type="button" id="chat-lightbox-zoom-out" class="chat-lightbox-zoom-btn" onclick="stepChatLightboxZoom(-0.6)" aria-label="Riduci zoom" title="Riduci zoom" disabled>−</button>
+                <button type="button" id="chat-lightbox-zoom-pct" class="chat-lightbox-zoom-pct" onclick="resetChatLightboxZoom(true)" aria-label="Ripristina zoom 100%" title="Tocca per ripristinare 100%">100%</button>
+                <button type="button" id="chat-lightbox-zoom-in" class="chat-lightbox-zoom-btn" onclick="stepChatLightboxZoom(0.6)" aria-label="Aumenta zoom" title="Aumenta zoom">+</button>
+            </div>
+            <button type="button" class="chat-lightbox-close-btn" onclick="closeChatMediaLightbox(event)" aria-label="Chiudi visualizzatore">✕</button>
+        </div>
+        <div id="chat-lightbox-stage" class="chat-lightbox-stage" onclick="handleChatLightboxStageClick(event)">
+            <img id="chat-lightbox-img" src="" alt="Foto chat ingrandita" draggable="false">
+        </div>
+        <div class="chat-lightbox-bottombar" onclick="event.stopPropagation()">
+            <button type="button" id="chat-lightbox-save-btn" class="chat-lightbox-save-pill" onclick="downloadCurrentLightboxImage(event)">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Salva foto</span>
+            </button>
         </div>
     </div>
 
@@ -43810,13 +43960,281 @@ function getCalisthenicsExpertResponse(query) {
         }
         window.downloadCurrentLightboxImage = downloadCurrentLightboxImage;
 
+        // =========================================================================
+        // LIGHTBOX ZOOM & PAN ENGINE (PINCH 2 DITA, DOPPIO TAP, PAN, WHEEL & TASTI)
+        // =========================================================================
+        const LIGHTBOX_MIN_ZOOM = 1;
+        const LIGHTBOX_MAX_ZOOM = 4.5;
+        let _lbZoom = {
+            scale: 1,
+            tx: 0,
+            ty: 0,
+            isPinching: false,
+            isDragging: false,
+            didGesture: false,
+            lastGestureAt: 0,
+            lastTapAt: 0,
+            lastTapX: 0,
+            lastTapY: 0,
+            pinchStartDist: 0,
+            pinchStartScale: 1,
+            pinchMidX: 0,
+            pinchMidY: 0,
+            dragStartX: 0,
+            dragStartY: 0,
+            dragOriginTx: 0,
+            dragOriginTy: 0,
+            bound: false
+        };
+
+        function clampChatLightboxPan(scale, tx, ty) {
+            if (scale <= 1.01) return { tx: 0, ty: 0 };
+            const stage = document.getElementById('chat-lightbox-stage');
+            const img = document.getElementById('chat-lightbox-img');
+            if (!stage || !img) return { tx, ty };
+            const stageW = stage.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 375) || 375;
+            const stageH = stage.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 600) || 600;
+            const baseW = img.offsetWidth || stageW * 0.85;
+            const baseH = img.offsetHeight || stageH * 0.65;
+            const maxX = Math.max(0, (baseW * scale - stageW) / 2);
+            const maxY = Math.max(0, (baseH * scale - stageH) / 2);
+            return {
+                tx: Math.max(-maxX, Math.min(maxX, tx)),
+                ty: Math.max(-maxY, Math.min(maxY, ty))
+            };
+        }
+
+        function applyChatLightboxTransform(animate = false) {
+            const img = document.getElementById('chat-lightbox-img');
+            const stage = document.getElementById('chat-lightbox-stage');
+            const pctEl = document.getElementById('chat-lightbox-zoom-pct');
+            const outBtn = document.getElementById('chat-lightbox-zoom-out');
+            const inBtn = document.getElementById('chat-lightbox-zoom-in');
+            const clamped = clampChatLightboxPan(_lbZoom.scale, _lbZoom.tx, _lbZoom.ty);
+            _lbZoom.tx = clamped.tx;
+            _lbZoom.ty = clamped.ty;
+            if (img) {
+                if (img.classList) img.classList.toggle('is-interacting', !animate);
+                if (img.style) {
+                    img.style.transform = `translate3d(${_lbZoom.tx.toFixed(2)}px, ${_lbZoom.ty.toFixed(2)}px, 0) scale(${_lbZoom.scale.toFixed(4)})`;
+                }
+            }
+            if (stage && stage.classList) {
+                stage.classList.toggle('is-zoomed', _lbZoom.scale > 1.02);
+                stage.classList.toggle('is-dragging', _lbZoom.isDragging);
+            }
+            if (pctEl) pctEl.innerText = `${Math.round(_lbZoom.scale * 100)}%`;
+            if (outBtn) outBtn.disabled = _lbZoom.scale <= LIGHTBOX_MIN_ZOOM + 0.01;
+            if (inBtn) inBtn.disabled = _lbZoom.scale >= LIGHTBOX_MAX_ZOOM - 0.01;
+        }
+
+        function setChatLightboxZoomAtPoint(targetScale, clientX = null, clientY = null, animate = false) {
+            const nextScale = Math.max(LIGHTBOX_MIN_ZOOM, Math.min(LIGHTBOX_MAX_ZOOM, Number(targetScale) || 1));
+            const prevScale = _lbZoom.scale || 1;
+            if (nextScale <= 1.01) {
+                _lbZoom.scale = 1;
+                _lbZoom.tx = 0;
+                _lbZoom.ty = 0;
+                applyChatLightboxTransform(animate);
+                return;
+            }
+            const stage = document.getElementById('chat-lightbox-stage');
+            if (stage && typeof stage.getBoundingClientRect === 'function' && clientX !== null && clientY !== null) {
+                const rect = stage.getBoundingClientRect();
+                const cx = clientX - (rect.left + rect.width / 2);
+                const cy = clientY - (rect.top + rect.height / 2);
+                const ratio = nextScale / prevScale;
+                _lbZoom.tx = cx - (cx - _lbZoom.tx) * ratio;
+                _lbZoom.ty = cy - (cy - _lbZoom.ty) * ratio;
+            } else {
+                const ratio = nextScale / prevScale;
+                _lbZoom.tx = _lbZoom.tx * ratio;
+                _lbZoom.ty = _lbZoom.ty * ratio;
+            }
+            _lbZoom.scale = nextScale;
+            applyChatLightboxTransform(animate);
+        }
+        window.setChatLightboxZoomAtPoint = setChatLightboxZoomAtPoint;
+
+        function stepChatLightboxZoom(delta) {
+            setChatLightboxZoomAtPoint(_lbZoom.scale + Number(delta || 0), null, null, true);
+        }
+        window.stepChatLightboxZoom = stepChatLightboxZoom;
+
+        function resetChatLightboxZoom(animate = false) {
+            _lbZoom.scale = 1;
+            _lbZoom.tx = 0;
+            _lbZoom.ty = 0;
+            _lbZoom.isPinching = false;
+            _lbZoom.isDragging = false;
+            applyChatLightboxTransform(animate);
+        }
+        window.resetChatLightboxZoom = resetChatLightboxZoom;
+
+        function toggleChatLightboxDoubleTapZoom(clientX, clientY) {
+            if (_lbZoom.scale > 1.05) {
+                resetChatLightboxZoom(true);
+            } else {
+                setChatLightboxZoomAtPoint(2.5, clientX, clientY, true);
+            }
+        }
+        window.toggleChatLightboxDoubleTapZoom = toggleChatLightboxDoubleTapZoom;
+
+        function handleChatLightboxStageClick(e) {
+            if (!e) return;
+            const img = document.getElementById('chat-lightbox-img');
+            if (_lbZoom.didGesture || (Date.now() - _lbZoom.lastGestureAt) < 260) {
+                _lbZoom.didGesture = false;
+                return;
+            }
+            if (e.target !== img && _lbZoom.scale <= 1.02) {
+                closeChatMediaLightbox(e);
+            }
+        }
+        window.handleChatLightboxStageClick = handleChatLightboxStageClick;
+
+        function bindChatLightboxZoomHandlers() {
+            if (_lbZoom.bound) return;
+            const stage = document.getElementById('chat-lightbox-stage');
+            if (!stage || typeof stage.addEventListener !== 'function') return;
+            _lbZoom.bound = true;
+
+            stage.addEventListener('touchstart', (e) => {
+                if (!e.touches) return;
+                if (e.touches.length === 2) {
+                    e.preventDefault();
+                    const t0 = e.touches[0], t1 = e.touches[1];
+                    _lbZoom.isPinching = true;
+                    _lbZoom.isDragging = false;
+                    _lbZoom.didGesture = true;
+                    _lbZoom.pinchStartDist = Math.max(10, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+                    _lbZoom.pinchStartScale = _lbZoom.scale;
+                    _lbZoom.pinchMidX = (t0.clientX + t1.clientX) / 2;
+                    _lbZoom.pinchMidY = (t0.clientY + t1.clientY) / 2;
+                } else if (e.touches.length === 1) {
+                    const t = e.touches[0];
+                    const now = Date.now();
+                    const isDoubleTap = (now - _lbZoom.lastTapAt) < 300 && Math.hypot(t.clientX - _lbZoom.lastTapX, t.clientY - _lbZoom.lastTapY) < 42;
+                    if (isDoubleTap) {
+                        e.preventDefault();
+                        _lbZoom.lastTapAt = 0;
+                        _lbZoom.didGesture = true;
+                        _lbZoom.lastGestureAt = now;
+                        toggleChatLightboxDoubleTapZoom(t.clientX, t.clientY);
+                        return;
+                    }
+                    _lbZoom.lastTapAt = now;
+                    _lbZoom.lastTapX = t.clientX;
+                    _lbZoom.lastTapY = t.clientY;
+                    if (_lbZoom.scale > 1.02) {
+                        _lbZoom.isDragging = true;
+                        _lbZoom.didGesture = false;
+                        _lbZoom.dragStartX = t.clientX;
+                        _lbZoom.dragStartY = t.clientY;
+                        _lbZoom.dragOriginTx = _lbZoom.tx;
+                        _lbZoom.dragOriginTy = _lbZoom.ty;
+                    }
+                }
+            }, { passive: false });
+
+            stage.addEventListener('touchmove', (e) => {
+                if (!e.touches) return;
+                if (_lbZoom.isPinching && e.touches.length === 2) {
+                    e.preventDefault();
+                    const t0 = e.touches[0], t1 = e.touches[1];
+                    const dist = Math.max(10, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+                    const midX = (t0.clientX + t1.clientX) / 2;
+                    const midY = (t0.clientY + t1.clientY) / 2;
+                    const dxMid = midX - _lbZoom.pinchMidX;
+                    const dyMid = midY - _lbZoom.pinchMidY;
+                    _lbZoom.tx += dxMid;
+                    _lbZoom.ty += dyMid;
+                    _lbZoom.pinchMidX = midX;
+                    _lbZoom.pinchMidY = midY;
+                    const targetScale = _lbZoom.pinchStartScale * (dist / _lbZoom.pinchStartDist);
+                    setChatLightboxZoomAtPoint(targetScale, midX, midY, false);
+                    _lbZoom.didGesture = true;
+                    _lbZoom.lastGestureAt = Date.now();
+                } else if (_lbZoom.isDragging && e.touches.length === 1 && _lbZoom.scale > 1.02) {
+                    e.preventDefault();
+                    const t = e.touches[0];
+                    const dx = t.clientX - _lbZoom.dragStartX;
+                    const dy = t.clientY - _lbZoom.dragStartY;
+                    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                        _lbZoom.didGesture = true;
+                        _lbZoom.lastGestureAt = Date.now();
+                    }
+                    _lbZoom.tx = _lbZoom.dragOriginTx + dx;
+                    _lbZoom.ty = _lbZoom.dragOriginTy + dy;
+                    applyChatLightboxTransform(false);
+                }
+            }, { passive: false });
+
+            stage.addEventListener('touchend', (e) => {
+                if (!e.touches || e.touches.length < 2) _lbZoom.isPinching = false;
+                if (!e.touches || e.touches.length === 0) {
+                    _lbZoom.isDragging = false;
+                    if (_lbZoom.scale <= 1.03) resetChatLightboxZoom(true);
+                    else applyChatLightboxTransform(false);
+                }
+            }, { passive: true });
+
+            stage.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const factor = e.deltaY < 0 ? 1.18 : (1 / 1.18);
+                setChatLightboxZoomAtPoint(_lbZoom.scale * factor, e.clientX, e.clientY, false);
+            }, { passive: false });
+
+            stage.addEventListener('dblclick', (e) => {
+                e.preventDefault();
+                _lbZoom.didGesture = true;
+                _lbZoom.lastGestureAt = Date.now();
+                toggleChatLightboxDoubleTapZoom(e.clientX, e.clientY);
+            });
+
+            stage.addEventListener('mousedown', (e) => {
+                if (e.button !== 0 || _lbZoom.scale <= 1.02) return;
+                e.preventDefault();
+                _lbZoom.isDragging = true;
+                _lbZoom.didGesture = false;
+                _lbZoom.dragStartX = e.clientX;
+                _lbZoom.dragStartY = e.clientY;
+                _lbZoom.dragOriginTx = _lbZoom.tx;
+                _lbZoom.dragOriginTy = _lbZoom.ty;
+                applyChatLightboxTransform(false);
+            });
+
+            if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                window.addEventListener('mousemove', (e) => {
+                    if (!_lbZoom.isDragging) return;
+                    const dx = e.clientX - _lbZoom.dragStartX;
+                    const dy = e.clientY - _lbZoom.dragStartY;
+                    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                        _lbZoom.didGesture = true;
+                        _lbZoom.lastGestureAt = Date.now();
+                    }
+                    _lbZoom.tx = _lbZoom.dragOriginTx + dx;
+                    _lbZoom.ty = _lbZoom.dragOriginTy + dy;
+                    applyChatLightboxTransform(false);
+                });
+                window.addEventListener('mouseup', () => {
+                    if (!_lbZoom.isDragging) return;
+                    _lbZoom.isDragging = false;
+                    applyChatLightboxTransform(false);
+                });
+            }
+        }
+
         function openChatMediaLightbox(url) {
             const lightbox = document.getElementById('chat-media-lightbox');
             const img = document.getElementById('chat-lightbox-img');
             if (!lightbox || !img) return;
+            bindChatLightboxZoomHandlers();
             currentLightboxMediaUrl = url || '';
+            resetChatLightboxZoom(false);
             img.src = url;
             lightbox.style.display = 'flex';
+            if (document.body && document.body.classList) document.body.classList.add('lightbox-open');
             // Precarica silenziosamente il JPEG su mobile così "Salva in Galleria Foto" risponde all'istante nel tap
             if (url && isMobilePhoneEnvironment()) {
                 preparePhotoFileForSave(url);
@@ -43824,26 +44242,35 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         function closeChatMediaLightbox(e) {
-            if (e) e.stopPropagation();
+            if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
             closePhotoSaveChoiceSheet();
             const lightbox = document.getElementById('chat-media-lightbox');
             const img = document.getElementById('chat-lightbox-img');
+            resetChatLightboxZoom(false);
             if (lightbox) lightbox.style.display = 'none';
             if (img) img.src = '';
+            if (document.body && document.body.classList) document.body.classList.remove('lightbox-open');
             currentLightboxMediaUrl = '';
         }
 
         document.addEventListener('keydown', (e) => {
+            const lightbox = document.getElementById('chat-media-lightbox');
+            const isLbOpen = !!(lightbox && lightbox.style.display !== 'none');
             if (e.key === 'Escape') {
                 const saveSheet = document.getElementById('photo-save-choice-sheet');
                 if (saveSheet && saveSheet.classList.contains('active')) {
                     closePhotoSaveChoiceSheet();
                     return;
                 }
-                const lightbox = document.getElementById('chat-media-lightbox');
-                if (lightbox && lightbox.style.display !== 'none') {
+                if (isLbOpen) {
                     closeChatMediaLightbox();
                 }
+                return;
+            }
+            if (isLbOpen) {
+                if (e.key === '+' || e.key === '=') { e.preventDefault(); stepChatLightboxZoom(0.6); }
+                else if (e.key === '-' || e.key === '_') { e.preventDefault(); stepChatLightboxZoom(-0.6); }
+                else if (e.key === '0') { e.preventDefault(); resetChatLightboxZoom(true); }
             }
         });
 
@@ -45202,9 +45629,6 @@ function getCalisthenicsExpertResponse(query) {
                         <div style="max-width:280px; width:100%;">
                             <div class="chat-media-wrap">
                                 <img src="${escapeHtml(mediaUrl)}" class="chat-media-img" loading="lazy" alt="Foto chat" onclick="openChatMediaLightbox('${safeImgUrlJs}')" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'padding:12px; font-size:12px; color:var(--subtext); text-align:center;\\'>📷 Impossibile caricare l\\'immagine.<br><a href=\\'${safeImgUrlJs}\\' target=\\'_blank\\' rel=\\'noopener noreferrer\\' style=\\'color:var(--primary); text-decoration:underline; font-weight:600; display:inline-block; margin-top:4px;\\'>Apri foto</a></div>';">
-                            </div>
-                            <div class="chat-media-save-row">
-                                <button type="button" class="chat-media-save-btn" onclick="downloadChatMedia('${safeImgUrlJs}', 'image')" title="Salva foto sul dispositivo">⬇️ Salva foto</button>
                             </div>
                         </div>
                     `;
