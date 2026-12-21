@@ -8,8 +8,23 @@
     <!-- Configurazione PWA specifica per iOS / iPhone -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#09090b" id="meta-theme-color">
+    <script>
+        (function() {
+            try {
+                var saved = localStorage.getItem('naiontrackTheme') || 'system';
+                var isSysLight = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+                var isLight = (saved === 'light') || (saved === 'system' && isSysLight);
+                var hex = isLight ? '#f5f5f7' : '#09090b';
+                var m = document.getElementById('meta-theme-color');
+                if (m) m.setAttribute('content', hex);
+                document.documentElement.style.backgroundColor = hex;
+                document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
+                if (isLight) document.documentElement.classList.add('theme-light');
+            } catch (e) {}
+        })();
+    </script>
     <meta name="apple-mobile-web-app-title" content="Calisthenics Tree">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3919,9 +3934,18 @@
         }
 
         @media (max-width: 500px) {
-            .workout-form-row {
+            .workout-form-row,
+            .modal-compact .workout-form-row {
                 flex-direction: column;
-                gap: 0;
+                gap: 6px;
+            }
+            .workout-form-row .auth-form-group,
+            .modal-compact .workout-form-row .auth-form-group {
+                flex: 0 0 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
             }
         }
 
@@ -3931,8 +3955,30 @@
         .modal-box .auth-form-group input[type="text"],
         #new-workout-duration {
             width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
             box-sizing: border-box !important;
             text-align: left !important;
+        }
+        .modal-box .auth-form-group input[type="date"],
+        #new-workout-date,
+        #edit-workout-date {
+            -webkit-appearance: none !important;
+            appearance: none !important;
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            min-height: 38px !important;
+            box-sizing: border-box !important;
+            text-align: left !important;
+            overflow: hidden !important;
+        }
+        .modal-box .auth-form-group input[type="date"]::-webkit-date-and-time-value,
+        #new-workout-date::-webkit-date-and-time-value,
+        #edit-workout-date::-webkit-date-and-time-value {
+            text-align: left !important;
+            margin: 0 !important;
         }
 
         .user-picker-item {
@@ -7577,10 +7623,18 @@
         }
 
         .bento-theme-chip .swatch {
-            width: 12px;
-            height: 12px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
             display: inline-block;
+            flex-shrink: 0;
+            box-sizing: border-box;
+        }
+        .bento-theme-chip .swatch-svg {
+            width: 15px;
+            height: 15px;
+            display: block;
+            flex-shrink: 0;
         }
 
         .bento-theme-chip.active {
@@ -8794,6 +8848,237 @@
             justify-content: space-between;
             gap: 8px;
             flex-wrap: wrap;
+        }
+        .lw-saved-filter-toolbar {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .lw-saved-search-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--input-bg, rgba(255, 255, 255, 0.04));
+            border: 1px solid var(--line-color);
+            border-radius: 11px;
+            padding: 0 10px;
+            height: 40px;
+            transition: border-color 0.18s ease;
+        }
+        .lw-saved-search-wrap:focus-within {
+            border-color: var(--accent, #10b981);
+        }
+        .lw-saved-search-icon {
+            color: var(--subtext);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .lw-saved-search-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-size: 0.84rem;
+            font-family: inherit;
+            outline: none;
+            padding: 0;
+        }
+        .lw-saved-search-input::placeholder {
+            color: var(--subtext);
+            opacity: 0.8;
+        }
+        .lw-saved-search-input::-webkit-search-cancel-button {
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .lw-saved-search-clear {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            border: none;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--subtext);
+            cursor: pointer;
+            font-size: 0.72rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            padding: 0;
+        }
+        .lw-saved-search-clear.visible {
+            display: inline-flex;
+        }
+        .lw-saved-filter-chips {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            padding-bottom: 1px;
+        }
+        .lw-saved-filter-chips::-webkit-scrollbar {
+            display: none;
+        }
+        .lw-saved-filter-chip {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 8.5px;
+            border-radius: 999px;
+            border: 1px solid var(--line-color);
+            background: var(--surface-1, rgba(255, 255, 255, 0.03));
+            color: var(--subtext);
+            font-size: 0.7rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+        }
+        .lw-saved-filter-chip.active {
+            background: #fafafa;
+            color: #09090b;
+            border-color: #fafafa;
+        }
+        .lw-saved-filter-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .lw-saved-mode-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 2px;
+            border-radius: 9px;
+            border: 1px solid var(--line-color);
+            background: var(--surface-1, rgba(255, 255, 255, 0.03));
+        }
+        .lw-saved-mode-pill {
+            border: none;
+            background: transparent;
+            color: var(--subtext);
+            font-size: 0.7rem;
+            font-weight: 700;
+            font-family: inherit;
+            padding: 4px 8px;
+            border-radius: 7px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .lw-saved-mode-pill.active {
+            background: var(--accent-subtle, rgba(16, 185, 129, 0.16));
+            color: var(--accent, #10b981);
+        }
+        .lw-saved-meta-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+        }
+        .lw-saved-sort-select {
+            height: 28px !important;
+            width: auto !important;
+            min-width: 0 !important;
+            padding: 0 8px !important;
+            border-radius: 8px !important;
+            border: 1px solid var(--line-color) !important;
+            background: var(--input-bg, rgba(255, 255, 255, 0.04)) !important;
+            color: var(--text) !important;
+            font-size: 0.72rem !important;
+            font-weight: 600 !important;
+            font-family: inherit !important;
+            cursor: pointer;
+            outline: none;
+        }
+        .lw-saved-count-pill {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--subtext);
+            background: var(--surface-1, rgba(255, 255, 255, 0.04));
+            border: 1px solid var(--line-color);
+            border-radius: 999px;
+            padding: 3px 8px;
+            white-space: nowrap;
+        }
+        .lw-saved-disc-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .lw-saved-disc-badge.disc-calisthenics {
+            background: rgba(16, 185, 129, 0.14);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.34);
+        }
+        .lw-saved-disc-badge.disc-gym {
+            background: rgba(56, 189, 248, 0.14);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.34);
+        }
+        .lw-saved-disc-badge.disc-hybrid {
+            background: rgba(245, 158, 11, 0.14);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.34);
+        }
+        body.theme-light .lw-saved-search-wrap,
+        body.theme-light .lw-saved-sort-select {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.14);
+            color: #09090b;
+        }
+        body.theme-light .lw-saved-search-clear {
+            background: rgba(15, 23, 42, 0.08);
+            color: #475569;
+        }
+        body.theme-light .lw-saved-filter-chip {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.14);
+            color: #475569;
+        }
+        body.theme-light .lw-saved-filter-chip.active {
+            background: #09090b;
+            color: #ffffff;
+            border-color: #09090b;
+        }
+        body.theme-light .lw-saved-mode-group,
+        body.theme-light .lw-saved-count-pill {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.14);
+        }
+        body.theme-light .lw-saved-disc-badge.disc-calisthenics {
+            background: rgba(5, 150, 105, 0.11);
+            color: #047857;
+            border-color: rgba(5, 150, 105, 0.28);
+        }
+        body.theme-light .lw-saved-disc-badge.disc-gym {
+            background: rgba(2, 132, 199, 0.11);
+            color: #0369a1;
+            border-color: rgba(2, 132, 199, 0.28);
+        }
+        body.theme-light .lw-saved-disc-badge.disc-hybrid {
+            background: rgba(217, 119, 6, 0.11);
+            color: #b45309;
+            border-color: rgba(217, 119, 6, 0.28);
         }
         .lw-live-diary-badge {
             display: inline-flex;
@@ -10537,8 +10822,18 @@
         }
         .ai-bubble-ai {
             background: var(--surface-1) !important;
+            color: var(--text) !important;
             border: 1px solid var(--line-color) !important;
             border-radius: 16px !important;
+        }
+        body.theme-light .ai-bubble-ai {
+            color: #111827 !important;
+        }
+        body.theme-light .ai-bubble-ai strong {
+            color: #0284c7 !important;
+        }
+        body.theme-light .ai-bubble-ai em {
+            color: #475569 !important;
         }
 
         /* =========================================================================
@@ -16668,13 +16963,21 @@
                     <div class="bento-card-title" style="display:flex; align-items:center; gap:10px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" style="filter:drop-shadow(0 0 5px rgba(168, 85, 247, 0.7)); flex-shrink:0; margin-right:6px;"><defs><linearGradient id="ai-palette-bento" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f43f5e"/><stop offset="45%" stop-color="#a855f7"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-5.5-4.5-9.8-10-9.8z" stroke="url(#ai-palette-bento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(168, 85, 247, 0.12)"/><circle cx="13.5" cy="6.5" r="1.3" fill="#38bdf8"/><circle cx="17.5" cy="10.5" r="1.3" fill="#f43f5e"/><circle cx="8.5" cy="7.5" r="1.3" fill="#facc15"/><circle cx="6.5" cy="12.5" r="1.3" fill="#34d399"/></svg> <span>Tema Grafico</span></div>
                     <div class="bento-theme-swatches">
                         <button type="button" class="bento-theme-chip active" id="theme-chip-system" onclick="changeTheme('system'); syncBentoThemeChips(); updateProfileHubSubtitles();">
-                            <span class="swatch" style="background:linear-gradient(135deg, #111114 50%, #f5f5f7 50%); border:1px solid rgba(128,128,128,0.45);"></span> Sistema
+                            <svg class="swatch-svg" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+                                <defs><clipPath id="sys-swatch-clip"><circle cx="10" cy="10" r="8.2"/></clipPath></defs>
+                                <g clip-path="url(#sys-swatch-clip)">
+                                    <rect x="0" y="0" width="20" height="20" fill="#ffffff"/>
+                                    <polygon points="0,0 20,0 0,20" fill="#111114"/>
+                                </g>
+                                <circle cx="10" cy="10" r="8.2" fill="none" stroke="rgba(128,128,128,0.55)" stroke-width="1.5"/>
+                            </svg>
+                            <span>Sistema</span>
                         </button>
                         <button type="button" class="bento-theme-chip" id="theme-chip-default" onclick="changeTheme('default'); syncBentoThemeChips(); updateProfileHubSubtitles();">
-                            <span class="swatch" style="background:#10b981;"></span> Obsidian
+                            <span class="swatch" style="background:#10b981;"></span> <span>Obsidian</span>
                         </button>
                         <button type="button" class="bento-theme-chip" id="theme-chip-light" onclick="changeTheme('light'); syncBentoThemeChips(); updateProfileHubSubtitles();">
-                            <span class="swatch" style="background:#f5f5f7; border:1px solid rgba(0,0,0,0.22);"></span> Chiaro
+                            <span class="swatch" style="background:#ffffff; border:1.5px solid rgba(128,128,128,0.48);"></span> <span>Chiaro</span>
                         </button>
                     </div>
                     <select id="themeSelect" style="display:none;" aria-hidden="true"><option value="system">Sistema</option><option value="default">Obsidian</option><option value="light">Chiaro</option></select>
@@ -22568,10 +22871,7 @@ let currentUser = null;
             const actionsEl = document.getElementById('modal-actions-box');
             if (!modal || !titleEl || !bodyEl || !actionsEl) return;
             const mb = modal.querySelector('.modal-box');
-            if (mb) {
-                mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard', 'modal-challenge', 'modal-challenge-showcase');
-                mb.classList.add('modal-gym-detail');
-            }
+            if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-gym-detail', 'modal-wizard', 'modal-challenge', 'modal-challenge-showcase');
             titleEl.style.display = '';
 
             titleEl.innerText = 'Nuovo Esercizio Palestra';
@@ -22654,10 +22954,7 @@ let currentUser = null;
             const actionsEl = document.getElementById('modal-actions-box');
             if (!modal || !titleEl || !bodyEl || !actionsEl) return;
             const mb = modal.querySelector('.modal-box');
-            if (mb) {
-                mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-wizard', 'modal-challenge', 'modal-challenge-showcase');
-                mb.classList.add('modal-gym-detail');
-            }
+            if (mb) mb.classList.remove('modal-compact', 'modal-user-profile', 'modal-gym-detail', 'modal-wizard', 'modal-challenge', 'modal-challenge-showcase');
             titleEl.style.display = '';
 
             const initVal = isFinite(Number(initialTargetKg)) && Number(initialTargetKg) > 0 ? Number(initialTargetKg) : 80;
@@ -22797,29 +23094,44 @@ let currentUser = null;
         }
 
         function updateThemeColorMeta() {
-            const metaTheme = document.getElementById('meta-theme-color');
             const effective = resolveEffectiveTheme(currentTheme || 'system');
             const isLight = (effective === 'light');
-
             const themeColorHex = isLight ? '#f5f5f7' : '#09090b';
 
-            if (metaTheme) {
-                metaTheme.setAttribute('content', themeColorHex);
+            // Forza il repaint immediato della status bar su iOS Safari / PWA sostituendo il meta theme-color
+            try {
+                const oldMeta = document.getElementById('meta-theme-color') || document.querySelector('meta[name="theme-color"]');
+                if (oldMeta && oldMeta.parentNode && typeof document.createElement === 'function') {
+                    const freshMeta = document.createElement('meta');
+                    freshMeta.setAttribute('name', 'theme-color');
+                    freshMeta.setAttribute('id', 'meta-theme-color');
+                    freshMeta.setAttribute('content', themeColorHex);
+                    oldMeta.parentNode.replaceChild(freshMeta, oldMeta);
+                } else if (oldMeta) {
+                    oldMeta.setAttribute('content', themeColorHex);
+                }
+            } catch (e) {
+                const m = document.getElementById('meta-theme-color');
+                if (m) m.setAttribute('content', themeColorHex);
             }
 
             const iosMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
             if (iosMeta) {
-                iosMeta.setAttribute('content', isLight ? 'default' : 'black');
+                iosMeta.setAttribute('content', 'default');
             }
 
             if (document.documentElement) {
                 document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
+                document.documentElement.style.backgroundColor = themeColorHex;
                 if (isLight) {
                     document.documentElement.classList.add('theme-light');
                     document.documentElement.classList.remove('theme-dark');
                 } else {
                     document.documentElement.classList.remove('theme-light', 'theme-dark');
                 }
+            }
+            if (document.body) {
+                document.body.style.backgroundColor = themeColorHex;
             }
         }
 
@@ -30066,7 +30378,7 @@ function updateUI() {
                         <label style="margin:0;">Esercizi svolti</label>
                         <button type="button" class="btn-auth-secondary" style="padding:3px 9px; font-size:0.75rem; border-radius:6px; cursor:pointer;" onclick="addWorkoutExerciseRow()">➕ Esercizio</button>
                     </div>
-                    <div id="workout-exercises-list" style="max-height:110px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;"></div>
+                    <div id="workout-exercises-list" style="max-height:185px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
                 </div>
                 <div class="auth-form-group" style="margin-bottom:8px;">
                     <label>Note (facoltative)</label>
@@ -31337,6 +31649,202 @@ function updateUI() {
         let lwSkillSearchQuery = '';
         let lwSkillCatFilter = 'all'; // 'all' | 'push' | 'pull' | 'static' | 'core' | 'legs'
         let lwInSessionAddOpen = false;
+        let lwSavedSearchQuery = '';
+        let lwSavedDisciplineFilter = 'all'; // 'all' | 'calisthenics' | 'gym' | 'hybrid'
+        let lwSavedModeFilter = 'all'; // 'all' | 'classic' | 'timed'
+        let lwSavedSortMode = 'recent'; // 'recent' | 'alpha' | 'short'
+
+        function classifySavedRoutineDiscipline(routine) {
+            const exs = Array.isArray(routine && routine.exercises) ? routine.exercises : [];
+            let hasGym = false;
+            let hasCali = false;
+            exs.forEach(ex => {
+                if (!ex) return;
+                if (ex.discipline === 'gym' || String(ex.skillId || '').startsWith('gym_')) {
+                    hasGym = true;
+                } else {
+                    hasCali = true;
+                }
+            });
+            if (hasGym && hasCali) return 'hybrid';
+            if (hasGym) return 'gym';
+            return 'calisthenics';
+        }
+        window.classifySavedRoutineDiscipline = classifySavedRoutineDiscipline;
+
+        function filterAndSortSavedRoutines(list) {
+            const src = Array.isArray(list) ? list : [];
+            const q = String(lwSavedSearchQuery || '').trim().toLowerCase();
+            const discFilter = lwSavedDisciplineFilter || 'all';
+            const modeFilter = lwSavedModeFilter || 'all';
+            const sortMode = lwSavedSortMode || 'recent';
+
+            const filtered = src.filter(r => {
+                if (!r) return false;
+                const disc = classifySavedRoutineDiscipline(r);
+                if (discFilter !== 'all' && disc !== discFilter) return false;
+
+                const isTimed = !!(r.sessionMode && r.sessionMode !== 'classic');
+                if (modeFilter === 'classic' && isTimed) return false;
+                if (modeFilter === 'timed' && !isTimed) return false;
+
+                if (q) {
+                    const nameMatch = String(r.name || '').toLowerCase().includes(q);
+                    const dateMatch = String(r.savedDate || '').toLowerCase().includes(q);
+                    const modeMatch = String(r.sessionMode || 'classic').toLowerCase().includes(q);
+                    const exMatch = (r.exercises || []).some(ex =>
+                        ex && (
+                            String(ex.name || '').toLowerCase().includes(q) ||
+                            String(ex.muscleGroup || '').toLowerCase().includes(q) ||
+                            String(ex.load || '').toLowerCase().includes(q)
+                        )
+                    );
+                    if (!nameMatch && !dateMatch && !modeMatch && !exMatch) return false;
+                }
+                return true;
+            });
+
+            if (sortMode === 'alpha') {
+                return filtered.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'it', { sensitivity: 'base' }));
+            }
+            if (sortMode === 'short') {
+                return filtered.slice().sort((a, b) => {
+                    const ma = computeLiveRoutineStats(a.exercises || [], a.sessionMode || 'classic', a.timerConfig).estimatedMin || 0;
+                    const mb = computeLiveRoutineStats(b.exercises || [], b.sessionMode || 'classic', b.timerConfig).estimatedMin || 0;
+                    return ma - mb;
+                });
+            }
+            return filtered;
+        }
+        window.filterAndSortSavedRoutines = filterAndSortSavedRoutines;
+
+        function buildSavedRoutinesCardsHtml(filteredRoutines, totalCount) {
+            if (totalCount === 0) {
+                return `<div class="lw-empty-box">
+                    <div style="font-weight:700; color:var(--text); margin-bottom:4px;">Nessuna scheda salvata</div>
+                    <div style="font-size:0.78rem; color:var(--subtext); margin-bottom:14px;">Crea una routine personalizzata in "Crea da Zero" per ritrovarla qui.</div>
+                    <button type="button" class="btn-confirm" onclick="selectLiveWorkoutPreset('custom')" style="padding:9px 16px; font-size:0.82rem;">Crea la prima scheda</button>
+                </div>`;
+            }
+            if (!filteredRoutines || filteredRoutines.length === 0) {
+                return `<div class="lw-empty-box">
+                    <div style="font-weight:700; color:var(--text); margin-bottom:4px;">Nessuna scheda corrisponde ai filtri</div>
+                    <div style="font-size:0.78rem; color:var(--subtext); margin-bottom:12px;">Prova a modificare il testo cercato o azzera i filtri attivi.</div>
+                    <button type="button" class="btn-auth-secondary" onclick="resetLiveSavedFilters()" style="padding:8px 14px; font-size:0.8rem; font-weight:700;">Ripristina filtri</button>
+                </div>`;
+            }
+            const discLabels = { calisthenics: 'Calisthenics', gym: 'Palestra', hybrid: 'Ibrida' };
+            return filteredRoutines.map(r => {
+                const rStats = computeLiveRoutineStats(r.exercises || [], r.sessionMode || 'classic', r.timerConfig);
+                const modeTag = r.sessionMode && r.sessionMode !== 'classic' ? ` · ${r.sessionMode.toUpperCase()}` : '';
+                const disc = classifySavedRoutineDiscipline(r);
+                const discBadgeHtml = `<span class="lw-saved-disc-badge disc-${disc}">${discLabels[disc] || 'Calisthenics'}</span>`;
+                const exChips = (r.exercises || []).map(ex => {
+                    const unit = ex.type === 'time' ? 's' : 'rip';
+                    const ssTxt = ex.supersetGroup ? `[SS ${ex.supersetGroup}] ` : '';
+                    const isGymEx = ex.discipline === 'gym' || String(ex.skillId || '').startsWith('gym_');
+                    const loadVal = isGymEx && Number(ex.targetLoadKg) > 0 ? `${ex.targetLoadKg} kg` : (ex.load || '');
+                    const loadTxt = loadVal ? ` (${loadVal})` : '';
+                    return `<span class="lw-saved-ex-chip">${escapeHtml(ssTxt + ex.name)} ${ex.targetSets}×${ex.targetVal}${unit}${escapeHtml(loadTxt)}</span>`;
+                }).join(' ');
+                return `
+                    <div class="lw-saved-card" data-saved-id="${escapeHtml(r.id)}" data-saved-disc="${disc}">
+                        <div class="lw-saved-card-top">
+                            <div style="min-width:0; flex:1;">
+                                <div style="font-size:0.94rem; font-weight:700; color:var(--text); display:flex; align-items:center; flex-wrap:wrap; row-gap:4px;">
+                                    <span>${escapeHtml(r.name || 'Scheda')}</span>${discBadgeHtml}
+                                </div>
+                                <div style="font-size:0.72rem; color:var(--subtext); margin-top:2px;">${(r.exercises || []).length} esercizi · ~${rStats.estimatedMin} min${modeTag}${r.savedDate ? ' · ' + escapeHtml(r.savedDate) : ''}</div>
+                            </div>
+                            <button type="button" class="lw-remove-ex-btn" onclick="deleteSavedLiveRoutine('${r.id}')" title="Elimina scheda">✕</button>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${exChips}</div>
+                        <div class="lw-saved-actions-grid">
+                            <button type="button" class="btn-confirm" onclick="loadSavedLiveRoutine('${r.id}', true)">Avvia</button>
+                            <button type="button" class="btn-auth-secondary" onclick="loadSavedLiveRoutine('${r.id}', false)">Modifica</button>
+                            <button type="button" class="btn-auth-secondary lw-saved-icon-btn" onclick="duplicateSavedLiveRoutine('${r.id}')" title="Duplica scheda" aria-label="Duplica scheda">📋</button>
+                            <button type="button" class="btn-auth-secondary lw-saved-icon-btn" onclick="openShareSavedRoutineToChat('${r.id}')" title="Condividi in Chat o Gruppo" aria-label="Condividi in Chat">📤</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        window.buildSavedRoutinesCardsHtml = buildSavedRoutinesCardsHtml;
+
+        function refreshSavedRoutinesListDom() {
+            const allSaved = getSavedLiveRoutines();
+            const filtered = filterAndSortSavedRoutines(allSaved);
+            const mount = document.getElementById('lw-saved-list-mount');
+            if (mount) {
+                mount.innerHTML = buildSavedRoutinesCardsHtml(filtered, allSaved.length);
+            }
+            const countEl = document.getElementById('lw-saved-results-count');
+            if (countEl) {
+                countEl.innerText = `${filtered.length}/${allSaved.length}`;
+            }
+            const clearBtn = document.getElementById('lw-saved-search-clear');
+            if (clearBtn) {
+                if (String(lwSavedSearchQuery || '').trim().length > 0) {
+                    clearBtn.classList.add('visible');
+                } else {
+                    clearBtn.classList.remove('visible');
+                }
+            }
+        }
+        window.refreshSavedRoutinesListDom = refreshSavedRoutinesListDom;
+
+        function handleLiveSavedSearchInput(val) {
+            lwSavedSearchQuery = String(val || '');
+            refreshSavedRoutinesListDom();
+        }
+        window.handleLiveSavedSearchInput = handleLiveSavedSearchInput;
+
+        function clearLiveSavedSearch() {
+            lwSavedSearchQuery = '';
+            const inp = document.getElementById('lw-saved-search-input');
+            if (inp) {
+                inp.value = '';
+                try { inp.focus(); } catch (e) {}
+            }
+            refreshSavedRoutinesListDom();
+        }
+        window.clearLiveSavedSearch = clearLiveSavedSearch;
+
+        function setLiveSavedDisciplineFilter(disc) {
+            const allowed = ['all', 'calisthenics', 'gym', 'hybrid'];
+            lwSavedDisciplineFilter = allowed.includes(disc) ? disc : 'all';
+            document.querySelectorAll('.lw-saved-filter-chip[data-saved-disc]').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-saved-disc') === lwSavedDisciplineFilter);
+            });
+            refreshSavedRoutinesListDom();
+        }
+        window.setLiveSavedDisciplineFilter = setLiveSavedDisciplineFilter;
+
+        function setLiveSavedModeFilter(mode) {
+            const allowed = ['all', 'classic', 'timed'];
+            lwSavedModeFilter = allowed.includes(mode) ? mode : 'all';
+            document.querySelectorAll('.lw-saved-mode-pill[data-saved-mode]').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-saved-mode') === lwSavedModeFilter);
+            });
+            refreshSavedRoutinesListDom();
+        }
+        window.setLiveSavedModeFilter = setLiveSavedModeFilter;
+
+        function setLiveSavedSortMode(sortMode) {
+            const allowed = ['recent', 'alpha', 'short'];
+            lwSavedSortMode = allowed.includes(sortMode) ? sortMode : 'recent';
+            refreshSavedRoutinesListDom();
+        }
+        window.setLiveSavedSortMode = setLiveSavedSortMode;
+
+        function resetLiveSavedFilters() {
+            lwSavedSearchQuery = '';
+            lwSavedDisciplineFilter = 'all';
+            lwSavedModeFilter = 'all';
+            lwSavedSortMode = 'recent';
+            renderLiveWorkoutStudio();
+        }
+        window.resetLiveSavedFilters = resetLiveSavedFilters;
 
         function backToLiveWorkoutHub() {
             lwSetupScreen = 'hub';
@@ -33486,43 +33994,49 @@ function updateUI() {
                 }
 
                 // ==============================================================
-                // SCHERMATA 2: SCHEDE SALVATE (SCHERMATA DEDICATA CON ← SCHEDE)
+                // SCHERMATA 2: SCHEDE SALVATE (SCHERMATA DEDICATA CON RICERCA & FILTRI)
                 // ==============================================================
                 if (lwSetupScreen === 'saved' || st.presetId === 'saved') {
-                    const savedCardsHtml = savedRoutines.length > 0
-                        ? savedRoutines.map(r => {
-                            const rStats = computeLiveRoutineStats(r.exercises || [], r.sessionMode || 'classic', r.timerConfig);
-                            const modeTag = r.sessionMode && r.sessionMode !== 'classic' ? ` · ${r.sessionMode.toUpperCase()}` : '';
-                            const exChips = (r.exercises || []).map(ex => {
-                                const unit = ex.type === 'time' ? 's' : 'rip';
-                                const ssTxt = ex.supersetGroup ? `[SS ${ex.supersetGroup}] ` : '';
-                                const loadTxt = ex.load ? ` (${ex.load})` : '';
-                                return `<span class="lw-saved-ex-chip">${escapeHtml(ssTxt + ex.name)} ${ex.targetSets}×${ex.targetVal}${unit}${escapeHtml(loadTxt)}</span>`;
-                            }).join(' ');
-                            return `
-                                <div class="lw-saved-card">
-                                    <div class="lw-saved-card-top">
-                                        <div>
-                                            <div style="font-size:0.94rem; font-weight:700; color:var(--text);">${escapeHtml(r.name || 'Scheda')}</div>
-                                            <div style="font-size:0.72rem; color:var(--subtext);">${(r.exercises || []).length} esercizi · ~${rStats.estimatedMin} min${modeTag}${r.savedDate ? ' · ' + escapeHtml(r.savedDate) : ''}</div>
-                                        </div>
-                                        <button type="button" class="lw-remove-ex-btn" onclick="deleteSavedLiveRoutine('${r.id}')" title="Elimina scheda">✕</button>
-                                    </div>
-                                    <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${exChips}</div>
-                                    <div class="lw-saved-actions-grid">
-                                        <button type="button" class="btn-confirm" onclick="loadSavedLiveRoutine('${r.id}', true)">Avvia</button>
-                                        <button type="button" class="btn-auth-secondary" onclick="loadSavedLiveRoutine('${r.id}', false)">Modifica</button>
-                                        <button type="button" class="btn-auth-secondary lw-saved-icon-btn" onclick="duplicateSavedLiveRoutine('${r.id}')" title="Duplica scheda" aria-label="Duplica scheda">📋</button>
-                                        <button type="button" class="btn-auth-secondary lw-saved-icon-btn" onclick="openShareSavedRoutineToChat('${r.id}')" title="Condividi in Chat o Gruppo" aria-label="Condividi in Chat">📤</button>
-                                    </div>
+                    const filteredSaved = filterAndSortSavedRoutines(savedRoutines);
+                    const savedCardsHtml = buildSavedRoutinesCardsHtml(filteredSaved, savedRoutines.length);
+                    const hasSearch = String(lwSavedSearchQuery || '').trim().length > 0;
+                    const countByDisc = { all: savedRoutines.length, calisthenics: 0, gym: 0, hybrid: 0 };
+                    savedRoutines.forEach(r => {
+                        const d = classifySavedRoutineDiscipline(r);
+                        if (countByDisc[d] !== undefined) countByDisc[d]++;
+                    });
+                    const filterToolbarHtml = savedRoutines.length > 0 ? `
+                        <div class="lw-saved-filter-toolbar" id="lw-saved-filter-toolbar">
+                            <div class="lw-saved-search-wrap">
+                                <span class="lw-saved-search-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.4" y2="16.4"/></svg>
+                                </span>
+                                <input type="search" id="lw-saved-search-input" class="lw-saved-search-input" value="${escapeHtml(lwSavedSearchQuery)}" placeholder="Cerca scheda o esercizio..." aria-label="Cerca tra le schede salvate" oninput="handleLiveSavedSearchInput(this.value)">
+                                <button type="button" id="lw-saved-search-clear" class="lw-saved-search-clear${hasSearch ? ' visible' : ''}" onclick="clearLiveSavedSearch()" title="Cancella ricerca" aria-label="Cancella ricerca">✕</button>
+                            </div>
+                            <div class="lw-saved-filter-chips" role="tablist" aria-label="Filtra schede per disciplina">
+                                <button type="button" class="lw-saved-filter-chip${lwSavedDisciplineFilter === 'all' ? ' active' : ''}" data-saved-disc="all" onclick="setLiveSavedDisciplineFilter('all')">Tutte (${countByDisc.all})</button>
+                                <button type="button" class="lw-saved-filter-chip${lwSavedDisciplineFilter === 'calisthenics' ? ' active' : ''}" data-saved-disc="calisthenics" onclick="setLiveSavedDisciplineFilter('calisthenics')">Calisthenics (${countByDisc.calisthenics})</button>
+                                <button type="button" class="lw-saved-filter-chip${lwSavedDisciplineFilter === 'gym' ? ' active' : ''}" data-saved-disc="gym" onclick="setLiveSavedDisciplineFilter('gym')">Palestra (${countByDisc.gym})</button>
+                                <button type="button" class="lw-saved-filter-chip${lwSavedDisciplineFilter === 'hybrid' ? ' active' : ''}" data-saved-disc="hybrid" onclick="setLiveSavedDisciplineFilter('hybrid')">Ibride (${countByDisc.hybrid})</button>
+                            </div>
+                            <div class="lw-saved-filter-meta-row">
+                                <div class="lw-saved-mode-group" role="group" aria-label="Filtra per modalità timer">
+                                    <button type="button" class="lw-saved-mode-pill${lwSavedModeFilter === 'all' ? ' active' : ''}" data-saved-mode="all" onclick="setLiveSavedModeFilter('all')">Tutti</button>
+                                    <button type="button" class="lw-saved-mode-pill${lwSavedModeFilter === 'classic' ? ' active' : ''}" data-saved-mode="classic" onclick="setLiveSavedModeFilter('classic')">Classico</button>
+                                    <button type="button" class="lw-saved-mode-pill${lwSavedModeFilter === 'timed' ? ' active' : ''}" data-saved-mode="timed" onclick="setLiveSavedModeFilter('timed')">Timer</button>
                                 </div>
-                            `;
-                        }).join('')
-                        : `<div class="lw-empty-box">
-                                <div style="font-weight:700; color:var(--text); margin-bottom:4px;">Nessuna scheda salvata</div>
-                                <div style="font-size:0.78rem; color:var(--subtext); margin-bottom:14px;">Crea una routine personalizzata in "Crea da Zero" per ritrovarla qui.</div>
-                                <button type="button" class="btn-confirm" onclick="selectLiveWorkoutPreset('custom')" style="padding:9px 16px; font-size:0.82rem;">Crea la prima scheda</button>
-                           </div>`;
+                                <div class="lw-saved-meta-right">
+                                    <select id="lw-saved-sort-select" class="lw-saved-sort-select" aria-label="Ordina schede salvate" onchange="setLiveSavedSortMode(this.value)">
+                                        <option value="recent"${lwSavedSortMode === 'recent' ? ' selected' : ''}>Recenti</option>
+                                        <option value="alpha"${lwSavedSortMode === 'alpha' ? ' selected' : ''}>A–Z</option>
+                                        <option value="short"${lwSavedSortMode === 'short' ? ' selected' : ''}>Più brevi</option>
+                                    </select>
+                                    <span id="lw-saved-results-count" class="lw-saved-count-pill">${filteredSaved.length}/${savedRoutines.length}</span>
+                                </div>
+                            </div>
+                        </div>
+                    ` : '';
 
                     root.innerHTML = `
                         <div class="lw-detail-nav-bar">
@@ -33530,7 +34044,8 @@ function updateUI() {
                             <span class="lw-detail-nav-title">Schede Salvate</span>
                             <button type="button" class="btn-auth-secondary lw-mini-chip-btn" onclick="selectLiveWorkoutPreset('custom')">+ Nuova</button>
                         </div>
-                        <div class="lw-saved-list">${savedCardsHtml}</div>
+                        ${filterToolbarHtml}
+                        <div class="lw-saved-list" id="lw-saved-list-mount">${savedCardsHtml}</div>
                     `;
                     return;
                 }
@@ -34344,7 +34859,7 @@ function updateUI() {
                         <label style="margin:0;">Esercizi svolti</label>
                         <button type="button" class="btn-auth-secondary" style="padding:3px 9px; font-size:0.75rem; border-radius:6px; cursor:pointer;" onclick="addWorkoutExerciseRowToContainer('edit-workout-exercises-list')">➕ Esercizio</button>
                     </div>
-                    <div id="edit-workout-exercises-list" style="max-height:110px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;"></div>
+                    <div id="edit-workout-exercises-list" style="max-height:185px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
                 </div>
                 <div class="auth-form-group" style="margin-bottom:8px;">
                     <label>Note (facoltative)</label>
@@ -34918,13 +35433,13 @@ function updateUI() {
                 if (stored) {
                     aiChatMessages = JSON.parse(stored);
                     if (aiChatMessages && aiChatMessages.length > 0 && aiChatMessages[0].id === "msg_welcome") {
-                        aiChatMessages[0].text = "Ciao atleta! 👋 Sono Ares, il tuo **Coach AI di Calisthenics**.\n\nChiedimi qualsiasi dubbio su progressioni (*Planche, Front Lever, Muscle-up, Handstand*), correzione di dolori articolari (*polsi, gomiti, spalle*) o routine di riscaldamento!\n\nPuoi anche chiedermi come sbloccare le skill, consigli sulle progressioni o come ribloccarle se le hai segnate per errore!";
+                        aiChatMessages[0].text = "Ciao atleta! 👋 Sono Ares, il tuo **Coach AI di Calisthenics & Palestra**.\n\nConosco tutta la struttura dell'app — sia l'**Albero Calisthenics** che l'**Albero Palestra** (48 esercizi in 6 gruppi muscolari + personalizzati), le modalità in **Arena**, gli **Allenamenti Live Ibridi** e i tuoi dati/PR reali.\n\nChiedimi consigli su progressioni (*Planche, Front Lever, Muscle-Up, Handstand*), programmi con pesi (*Powerlifting 5×5, Ipertrofia, Test 1RM*), Form Check fotografico o come usare qualsiasi sezione dell'app!";
                     }
                 } else {
                     aiChatMessages = [{
                         id: "msg_welcome",
                         sender: "ai",
-                        text: "Ciao atleta! 👋 Sono Ares, il tuo **Coach AI di Calisthenics**.\n\nChiedimi qualsiasi dubbio su progressioni (*Planche, Front Lever, Muscle-up, Handstand*), correzione di dolori articolari (*polsi, gomiti, spalle*) o routine di riscaldamento!\n\nPuoi anche chiedermi come sbloccare le skill, consigli sulle progressioni o come ribloccarle se le hai segnate per errore!",
+                        text: "Ciao atleta! 👋 Sono Ares, il tuo **Coach AI di Calisthenics & Palestra**.\n\nConosco tutta la struttura dell'app — sia l'**Albero Calisthenics** che l'**Albero Palestra** (48 esercizi in 6 gruppi muscolari + personalizzati), le modalità in **Arena**, gli **Allenamenti Live Ibridi** e i tuoi dati/PR reali.\n\nChiedimi consigli su progressioni (*Planche, Front Lever, Muscle-Up, Handstand*), programmi con pesi (*Powerlifting 5×5, Ipertrofia, Test 1RM*), Form Check fotografico o come usare qualsiasi sezione dell'app!",
                         timestamp: Date.now()
                     }];
                 }
@@ -35521,7 +36036,7 @@ function updateUI() {
                 aiChatMessages = [{
                     id: "msg_welcome",
                     sender: "ai",
-                    text: "Ciao atleta! 👋 Sono Ares, il tuo **Coach AI di Calisthenics**.\n\nChiedimi qualsiasi dubbio su progressioni (*Planche, Front Lever, Muscle-up, Handstand*), correzione di dolori articolari (*polsi, gomiti, spalle*) o routine di riscaldamento!\n\nPuoi anche chiedermi come sbloccare le skill, consigli sulle progressioni o come ribloccarle se le hai segnate per errore!",
+                    text: "Ciao atleta! 👋 Sono Ares, il tuo **Coach AI di Calisthenics & Palestra**.\n\nConosco tutta la struttura dell'app — sia l'**Albero Calisthenics** che l'**Albero Palestra** (48 esercizi in 6 gruppi muscolari + personalizzati), le modalità in **Arena**, gli **Allenamenti Live Ibridi** e i tuoi dati/PR reali.\n\nChiedimi consigli su progressioni (*Planche, Front Lever, Muscle-Up, Handstand*), programmi con pesi (*Powerlifting 5×5, Ipertrofia, Test 1RM*), Form Check fotografico o come usare qualsiasi sezione dell'app!",
                     timestamp: Date.now()
                 }];
             }
@@ -35755,6 +36270,11 @@ function updateUI() {
                 profileText += `--- RECENTI ALLENAMENTI REGISTRATI NEL DIARIO ---\n${recentWorkoutsSummary}\n\n`;
 
                 profileText += `--- SEZIONE PALESTRA: PR LOCALI, 1RM & TONNELLAGGIO SETTIMANALE ---\n`;
+                const totalGymExercisesCount = (typeof getAllGymExercises === 'function') ? getAllGymExercises().length : 48;
+                const unlockedGymExercisesCount = (typeof getAllGymExercises === 'function' && typeof gymState === 'object' && gymState)
+                    ? getAllGymExercises().filter(g => gymState[g.id] && (gymState[g.id].unlocked || (typeof isGymExerciseCurrentlyVerified === 'function' && isGymExerciseCurrentlyVerified(g.id, gymState[g.id])))).length
+                    : 0;
+                profileText += `• Esercizi Albero Palestra sbloccati/verificati: ${unlockedGymExercisesCount} su ${totalGymExercisesCount}\n`;
                 profileText += `• Tonnellaggio Settimanale (ultimi 7 giorni): ${gymWeeklyTonnageKg.toLocaleString('it-IT')} kg (${weeklyGymStats.gymSessions || 0} sessioni Palestra/Ibride su ${weeklyGymStats.totalSessions || 0} totali)\n`;
                 profileText += `• Volume Settimanale per Gruppo Muscolare (7gg): ${weeklyMuscleText}\n`;
                 profileText += `${gymPrsText}\n\n`;
@@ -35780,6 +36300,8 @@ function updateUI() {
                     streak,
                     unlockedCount,
                     totalSkillsCount,
+                    unlockedGymExercisesCount,
+                    totalGymExercisesCount,
                     unlockedSkillsList,
                     nextRecommendedSkills,
                     gymWeeklyTonnageKg,
@@ -35797,6 +36319,97 @@ function updateUI() {
         }
         window.buildAthleteProfileAiContext = buildAthleteProfileAiContext;
 
+        // ==========================================
+        // CONOSCENZA COMPLETA DELL'APP PER COACH ARES AI
+        // Mappa in tempo reale tutte le 5 tab, l'Albero Calisthenics,
+        // l'Albero Palestra (48 esercizi + custom, 6 gruppi, 4 Tier, 5 prerequisiti),
+        // le 3 modalità Arena Palestra, Allenamenti Live Ibridi & Schede Salvate.
+        // ==========================================
+        function buildAppKnowledgeForAiCoach() {
+            try {
+                const allGym = (typeof getAllGymExercises === 'function') ? getAllGymExercises() : [];
+                const gymById = {};
+                allGym.forEach(g => { if (g && g.id) gymById[g.id] = g; });
+                const gymGroups = (typeof GYM_MUSCLE_GROUPS !== 'undefined' && Array.isArray(GYM_MUSCLE_GROUPS))
+                    ? GYM_MUSCLE_GROUPS
+                    : ['Petto', 'Dorso', 'Gambe', 'Spalle', 'Braccia', 'Core'];
+                const customGymCount = allGym.filter(g => g && g.isCustom).length;
+
+                let gymTreeCatalogLines = [];
+                gymGroups.forEach(grp => {
+                    const items = allGym.filter(g => g && g.muscleGroup === grp);
+                    if (items.length === 0) return;
+                    const names = items.map(g => {
+                        const gs = (typeof gymState === 'object' && gymState) ? gymState[g.id] : null;
+                        const unlockedMark = (gs && gs.unlocked) ? '✓' : '';
+                        const reqNames = Array.isArray(g.prerequisites) && g.prerequisites.length > 0
+                            ? ` [req: ${g.prerequisites.map(pid => (gymById[pid] ? gymById[pid].name : pid)).join(', ')}]`
+                            : '';
+                        return `${g.name}${unlockedMark ? ' (Sbloccato)' : ''} [T${g.tier || 1}${g.isCustom ? '/Custom' : ''}]${reqNames}`;
+                    });
+                    gymTreeCatalogLines.push(`• ${grp} (${items.length}): ${names.join(' · ')}`);
+                });
+
+                const caliSkillById = {};
+                let caliTreeLines = [];
+                if (typeof categories !== 'undefined' && Array.isArray(categories)) {
+                    categories.forEach(c => {
+                        (c.skills || []).forEach(s => { if (s && s.id) caliSkillById[s.id] = s; });
+                    });
+                    categories.forEach(c => {
+                        const skills = c.skills || [];
+                        if (skills.length === 0) return;
+                        const sList = skills.map(s => {
+                            const unlocked = !!(typeof userState === 'object' && userState && userState[s.id] && userState[s.id].unlocked);
+                            const unit = s.type === 'sec' ? 's' : 'rip';
+                            let reqStr = '';
+                            if (Array.isArray(s.prereq) && s.prereq.length > 0) {
+                                reqStr = ` [req: ${s.prereq.map(pid => caliSkillById[pid] ? caliSkillById[pid].name : pid).join(', ')}]`;
+                            } else if (typeof s.prereq === 'string' && s.prereq) {
+                                reqStr = ` [req: ${caliSkillById[s.prereq] ? caliSkillById[s.prereq].name : s.prereq}]`;
+                            }
+                            return `${s.name}${unlocked ? ' (Sbloccato)' : ''} (${unit})${reqStr}`;
+                        });
+                        caliTreeLines.push(`• ${c.title || c.id} (${skills.length}): ${sList.join(' · ')}`);
+                    });
+                }
+
+                const lines = [
+                    "=== STRUTTURA COMPLETA DELL'APP 'OCCHIONERO'S CALISTHENICS TREE' ===",
+                    "L'app è organizzata in una barra inferiore fissa con 5 sezioni principali:",
+                    "1. ALBERO (Switch in alto: Calisthenics | Palestra; vista Scheda/Lista o Albero Grafico sincronizzata tra le due discipline, barra di ricerca con frecce risultati, filtri e Schermo Intero):",
+                    "   - Albero Calisthenics: progressioni a corpo libero con prerequisiti a catena, verifica video AI Referee (Coach Ares), record (rip/sec) e riblocco skill.",
+                    `   - Albero Palestra (${allGym.length} esercizi totali: ${allGym.length - customGymCount} precaricati + ${customGymCount} personalizzati, in 6 gruppi muscolari: Petto, Dorso, Gambe, Spalle, Braccia, Core; alberi dal basso verso l'alto su 4 Tier: T1 Base +60 XP, T2 Intermedio +200 XP, T3 Avanzato +550 XP, T4 Elite +1.200 XP).`,
+                    "   - Regole chiave Palestra: si possono creare esercizi personalizzati (+60 XP, Tier 1); solo 5 varianti avanzate hanno prerequisito bloccante (Panca Fermo ← Panca Piana Bilanciere; Pendlay Row ← Rematore Bilanciere; Front Squat ← Back Squat; Arnold Press ← Shoulder Press Manubri; Push Press ← Military Press OHP), tutti gli altri esercizi sono liberamente sbloccabili. Per ogni esercizio si registrano in locale (privati): PR (kg × rip), 1RM Epley automatico, rapporto × BW (calibrato su peso e genere Uomo/Donna dal Profilo), Storico Progressi espandibile e Calcolatore Dischi Bilanciere. La verifica video AI valuta tecnica e numero di ripetizioni (il carico kg è privato e NON influenza gli XP). È sempre possibile ribloccare un esercizio.",
+                    "2. ALLENAMENTI (3 sottosezioni: Live, Diario, Sondaggi):",
+                    "   - Live: preset divisi in Calisthenics (+150/+500 XP: Smart Skill-Tree, Push & Planche, Pull & Levers, Handstand & Core, Gambe & Potenza, Full Body), Palestra & Ibrido (+500 XP: Push/Pull/Legs, Upper/Lower Forza, Full Body Pesi, Ibrido Streetlifting) e Personalizzati (Crea da Zero con ricerca skill/esercizi, Superset, EMOM/Tabata/AMRAP; Schede Salvate con barra di ricerca, filtri disciplina Calisthenics/Palestra/Ibride, filtro modalità Classico/Timer, ordinamento, duplica e condivisione in Chat). Il Cockpit Live supporta carichi kg × rip (±1.25/±2.5 kg), riferimento 'Ultima Volta', tonnellaggio, 1RM della serie, rilevazione nuovi PR locali e sync in 1 tap.",
+                    "   - Diario: storico allenamenti con filtro rapido Tutti / Calisthenics / Palestra, riepilogo volume settimanale per muscolo e tonnellaggio, più aggiunta/modifica manuale.",
+                    "   - Sondaggi: sondaggi della community con scadenza opzione 'Forse' e notifiche.",
+                    "3. ARENA (Tasto Classifica Globale in alto + Switch Calisthenics | Palestra):",
+                    "   - Classifica Globale: somma XP Calisthenics + XP Palestra + XP Allenamenti. Cliccando un atleta si vedono separatamente i progressi Calisthenics e Palestra, senza mai mostrare i carichi kg privati altrui.",
+                    "   - Arena Calisthenics (6 modalità competitive — gli esercizi Palestra NON entrano nelle sfide competitive): Sfida Solitaria PvE, Duelli 1vs1, Torneo a Eliminazione, Raid di Squadra, Scala Infinita, Re della Settimana.",
+                    "   - Arena Palestra (3 modalità pesi con calcolo automatico % 1RM locale):",
+                    "     a) Powerlifting Big 3 & Forza 5×5 (+500 XP): Squat, Panca Piana, Stacco da Terra + 1 complementare, avvicinamento 50%→70%, scelta tra 5×5 all'82,5% o Top Set 1×3 all'87,5% + Back-off 3×5 al 77,5%, con pulsante rapido Dischi.",
+                    "     b) Focus Muscolare / Ipertrofia Rapida (+150 XP): sessioni Bro-Split 30–35 min (Petto & Tricipiti, Dorso & Bicipiti, Spalle & Braccia, Gambe Focus) con tecniche d'intensità in Live (Standard, Drop-Set 0s, Rest-Pause 15s, Piramidale ↑ e ↓).",
+                    "     c) Giornata Test Massimali (+500 XP): rampa progressiva 1RM (50%×5 → 65%×3 → 80%×2 → 90%×1 → 95%×1 → Tentativo PR 102,5%×1), recuperi 3–5 min, dischi per lato a schermo, tentativi extra e aggiornamento 1RM/×BW/storico in 1 tap.",
+                    "4. CHAT: Chat Generale, Chat Private & Gruppi (con condivisione e importazione schede Palestra/Ibride/Calisthenics in 1 tap e sondaggi gruppo) e Coach Ares AI (con Form Check fotografico).",
+                    "5. PROFILO: Duelli & Notifiche, Aspetto & Tema (Sistema / Obsidian / Chiaro), Invita Amici (+XP bonus), Dati & Fisico (Altezza, Peso, Genere Uomo/Donna per BMI e standard × BW), Privacy, Notifiche & Guida (notifiche granulari per sezione + pulsante Apri Guida).",
+                    "",
+                    "--- CATALOGO COMPLETO ALBERO PALESTRA (Albero → Palestra) ---",
+                    ...(gymTreeCatalogLines.length > 0 ? gymTreeCatalogLines : ["• 48 esercizi distribuiti su Petto, Dorso, Gambe, Spalle, Braccia, Core."]),
+                    "",
+                    "--- CATALOGO COMPLETO ALBERO CALISTHENICS (Albero → Calisthenics) ---",
+                    ...(caliTreeLines.length > 0 ? caliTreeLines : ["• Progressioni Calisthenics suddivise per categorie (Push, Pull, Core, Statiche, Gambe, Anelli)."]),
+                    "================================================================="
+                ];
+                return lines.join("\n");
+            } catch (err) {
+                console.warn("Errore buildAppKnowledgeForAiCoach:", err);
+                return "L'app dispone di 5 tab (Albero Calisthenics & Palestra, Allenamenti Live/Diario/Sondaggi, Arena Calisthenics & 3 modalità Palestra, Chat & Coach Ares, Profilo).";
+            }
+        }
+        window.buildAppKnowledgeForAiCoach = buildAppKnowledgeForAiCoach;
+
         // Risposta da Knowledge Base Calisthenica
 function getCalisthenicsExpertResponse(query) {
     const rawQ = (query || "").trim();
@@ -35812,9 +36425,11 @@ function getCalisthenicsExpertResponse(query) {
         if (p.nextRecommendedSkills && p.nextRecommendedSkills.length > 0) {
             res += "Analizzando il tuo albero, le skill ottimali per continuare la progressione sono:\n\n";
             p.nextRecommendedSkills.forEach((s, i) => {
-                res += `${i + 1}. **${s.name}** [${s.category}] — *Prerequisito fondamentale per potenziare la tua catena cinematica.*\n`;
+                const label = typeof s === 'string' ? s : `${s.name} [${s.category}]`;
+                res += `${i + 1}. **${label}** — *Prerequisito fondamentale per potenziare la tua catena cinematica.*\n`;
             });
-            res += `\n💡 *Consiglio del Coach*: Seleziona **${p.nextRecommendedSkills[0].name}** sull'albero e usa l'**AI Referee** per certificare il tuo massimale non appena ti senti pronto!`;
+            const firstLabel = typeof p.nextRecommendedSkills[0] === 'string' ? p.nextRecommendedSkills[0] : p.nextRecommendedSkills[0].name;
+            res += `\n💡 *Consiglio del Coach*: Seleziona **${firstLabel}** sull'albero e usa l'**AI Referee** per certificare il tuo massimale non appena ti senti pronto!`;
         } else if (p.unlockedCount === 0) {
             res += "Attualmente non hai ancora sbloccato nessuna skill sull'albero. Ti consiglio di partire dalle basi fondamentali:\n\n" +
                 "1. **Push-up (Piegamenti a terra)** — base per tutta la spinta e per la futura Planche.\n" +
@@ -35827,10 +36442,65 @@ function getCalisthenicsExpertResponse(query) {
         return res;
     }
 
+    // 1a. Struttura App, Albero Palestra, Modalità Arena Palestra & Ricerca Esercizio Specifico
+    const allGymCatalog = (typeof getAllGymExercises === 'function') ? getAllGymExercises() : [];
+    const wantsPersonalTonnageOrPr = has("mio tonnellaggio", "tonnellaggio settimanale", "miei pr", "mio pr", "mio 1rm", "mio massimale", "volume settimanale");
+    if (!wantsPersonalTonnageOrPr && allGymCatalog.length > 0) {
+        const matchedGymEx = allGymCatalog.find(g => g && g.name && q.includes(g.name.toLowerCase()));
+        if (matchedGymEx) {
+            const gs = (typeof gymState === 'object' && gymState) ? gymState[matchedGymEx.id] : null;
+            const reqNames = Array.isArray(matchedGymEx.prerequisites) && matchedGymEx.prerequisites.length > 0
+                ? matchedGymEx.prerequisites.map(pid => {
+                    const reqObj = allGymCatalog.find(x => x.id === pid);
+                    return reqObj ? reqObj.name : pid;
+                }).join(', ')
+                : 'Nessun prerequisito bloccante (sbloccabile liberamente)';
+            const prLine = (gs && Number(gs.prLoadKg) > 0)
+                ? `• **Tuo PR Locale**: **${gs.prLoadKg} kg × ${gs.prReps || 1} rip** (1RM stimato: **${gs.best1Rm || calcEpley1Rm(gs.prLoadKg, gs.prReps || 1)} kg**)\n`
+                : `• **Tuo PR Locale**: non ancora registrato (puoi salvarlo nella scheda esercizio o durante un Allenamento Live)\n`;
+            return `🏋️ **Scheda Esercizio Palestra: ${matchedGymEx.name}**\n\n` +
+                `• **Dove trovarlo**: Tab **Albero → Palestra** → Gruppo **${matchedGymEx.muscleGroup}** (sia in vista Lista che Albero Grafico)\n` +
+                `• **Tier & XP sblocco**: Tier ${matchedGymEx.tier || 1} (**+${matchedGymEx.unlockXp || 60} XP**, indipendenti dal carico kg)\n` +
+                `• **Attrezzatura**: ${(matchedGymEx.equipment || 'palestra').replace(/_/g, ' ')}\n` +
+                `• **Prerequisiti**: ${reqNames}\n` +
+                `• **Stato**: ${(gs && gs.unlocked) ? 'Sbloccato ✓' : 'Bloccato (verifica le ripetizioni con video AI Referee per sbloccarlo)'}\n` +
+                prLine +
+                `\n💡 *Nota*: il carico (kg) resta strettamente privato in locale; la verifica video AI controlla tecnica e ripetizioni.`;
+        }
+    }
+
+    if (has("albero palestra", "albero della palestra", "esercizi palestra", "prerequisiti palestra", "quali esercizi ci sono in palestra", "come funziona la palestra")) {
+        const gymGroups = (typeof GYM_MUSCLE_GROUPS !== 'undefined' && Array.isArray(GYM_MUSCLE_GROUPS)) ? GYM_MUSCLE_GROUPS : ['Petto', 'Dorso', 'Gambe', 'Spalle', 'Braccia', 'Core'];
+        const summaryGroups = gymGroups.map(grp => {
+            const items = allGymCatalog.filter(g => g && g.muscleGroup === grp);
+            const sample = items.slice(0, 4).map(g => g.name).join(', ');
+            return `• **${grp}** (${items.length} esercizi): *${sample}${items.length > 4 ? '...' : ''}*`;
+        }).join('\n');
+        return `🌳 **Albero Palestra — Struttura Completa (${allGymCatalog.length || 48} esercizi)**\n\n` +
+            `Trovi l'Albero Palestra nella tab **Albero** toccando lo switch **Palestra** in alto (puoi passare liberamente tra vista **Scheda/Lista** e **Albero Grafico** anche a **Schermo Intero**, con barra di ricerca e filtri per muscolo):\n\n` +
+            `${summaryGroups}\n\n` +
+            `• **Esercizi Personalizzati**: puoi aggiungerne di tuoi con il pulsante **+ Nuovo** (entrano automaticamente come Tier 1 · +60 XP).\n` +
+            `• **Prerequisiti**: quasi tutti gli esercizi sono liberi, tranne **5 varianti tecniche avanzate** (*Panca Fermo ← Panca Piana; Pendlay Row ← Rematore Bilanciere; Front Squat ← Back Squat; Arnold Press ← Shoulder Press Manubri; Push Press ← Military Press OHP*).\n` +
+            `• **Tracciamento & Privacy**: PR locale (` + "`kg × rip`" + `), **1RM Epley**, rapporto **× BW**, **Storico Progressi** espandibile e **Calcolatore Dischi Bilanciere** restano privati sul tuo dispositivo; la verifica video AI certifica tecnica e ripetizioni e gli XP si sommano alla Classifica Globale!`;
+    }
+
+    if (has("struttura dell'app", "struttura app", "come funziona l'app", "sezioni dell'app", "tutte le sezioni", "cosa posso fare nell'app", "modalità palestra", "powerlifting", "test massimali", "rampa 1rm", "focus muscolare", "bro-split", "ipertrofia rapida")) {
+        return `🗺️ **Guida Completa alla Struttura dell'App (5 Tab)**\n\n` +
+            `1. **Albero**: switch in alto tra **Calisthenics** e **Palestra** (${allGymCatalog.length || 48} esercizi in 6 gruppi muscolari + personalizzati), con vista **Scheda** o **Albero Grafico** sincronizzata, ricerca con frecce, filtri e Schermo Intero.\n` +
+            `2. **Allenamenti**: **Live** (preset Calisthenics, Palestra & Ibrido, *Crea da Zero* e *Schede Salvate* con ricerca e filtri), **Diario** (filtro Tutti/Calisthenics/Palestra + volume e tonnellaggio settimanale) e **Sondaggi**.\n` +
+            `3. **Arena**: tasto **Classifica Globale** in alto + switch **Calisthenics** (6 sfide: Solitaria PvE, Duelli 1vs1, Torneo, Raid, Scala Infinita, Re della Settimana) e **Palestra** con **3 modalità dedicate**:\n` +
+            `   • **Powerlifting Big 3 & Forza 5×5** (+500 XP): carichi automatici in % del tuo 1RM (5×5 @ 82,5% o Top Set 87,5% + Back-off) e tasto Dischi.\n` +
+            `   • **Focus Muscolare / Ipertrofia Rapida** (+150 XP): Bro-Split da 30–35 min con *Drop-Set (0s)*, *Rest-Pause (15s)* e *Piramidale*.\n` +
+            `   • **Giornata Test Massimali** (+500 XP): rampa progressiva 1RM (50% → 102,5%), recuperi 3–5 min e aggiornamento PR/1RM/×BW in 1 tap.\n` +
+            `4. **Chat**: Generale, Private & Gruppi (con condivisione schede ibride/Palestra in 1 tap) e **Coach Ares AI**.\n` +
+            `5. **Profilo**: Duelli, **Tema** (*Sistema, Obsidian, Chiaro*), Invita Amici, Dati & Fisico (peso/altezza/genere per BMI e × BW) e **Privacy, Notifiche & Guida** (dove puoi riaprire la guida interattiva).`;
+    }
+
     // 1b. Riepilogo Palestra, carichi PR, 1RM e tonnellaggio settimanale
     if (has("palestra", "tonnellaggio", "1rm", "massimale", "carichi", "panca", "stacco", "bilanciere", "dischi", "pesi", "volume settimanale")) {
         const p = buildAthleteProfileAiContext();
         let res = `🏋️ **Analisi Palestra & Carichi Locali** (${p.nick}):\n\n`;
+        res += `• **Albero Palestra**: **${p.unlockedGymExercisesCount || 0}/${p.totalGymExercisesCount || 48}** esercizi sbloccati (6 gruppi muscolari · Lista e Albero Grafico in **Albero → Palestra**)\n`;
         res += `• **Tonnellaggio ultimi 7 giorni**: **${(p.gymWeeklyTonnageKg || 0).toLocaleString('it-IT')} kg**\n`;
         const msEntries = Object.entries(p.gymWeeklyMuscleSets || {}).filter(([, v]) => Number(v) > 0);
         if (msEntries.length > 0) {
@@ -35842,9 +36512,9 @@ function getCalisthenicsExpertResponse(query) {
                 const prPart = g.prLoadKg > 0 ? `${g.prLoadKg} kg × ${g.prReps || 1} rip (1RM ${g.best1Rm} kg${g.bwRatio ? ` · ${g.bwRatio}× BW` : ''})` : 'Verificato AI';
                 res += `• **${g.name}**: ${prPart}\n`;
             });
-            res += `\n💡 *Consiglio del Coach*: Aumenta il carico del 2,5% (o +1,25/+2,5 kg) quando completi tutte le serie con RPE *Facile*, e usa il **Calcolatore Dischi Bilanciere** in **Albero → Palestra** o nel Live Cockpit!`;
+            res += `\n💡 *Consiglio del Coach*: Prova le 3 modalità in **Arena → Palestra** (*Powerlifting 5×5*, *Focus Muscolare Rapido* e *Test Massimali 1RM*) e usa il **Calcolatore Dischi Bilanciere** in **Albero → Palestra** o nel Live Cockpit!`;
         } else {
-            res += `\nNon hai ancora registrato PR nella sezione **Palestra**! Vai su **Albero → Palestra** (Lista o Albero Grafico) oppure avvia un preset **Palestra & Ibrido** in **Allenamenti Live** per tracciare carichi, 1RM Epley e tonnellaggio settimanale.`;
+            res += `\nNon hai ancora registrato PR nella sezione **Palestra**! Vai su **Albero → Palestra** (Lista o Albero Grafico), esplora le 3 modalità in **Arena → Palestra** oppure avvia un preset **Palestra & Ibrido** in **Allenamenti Live** per tracciare carichi, 1RM Epley e tonnellaggio settimanale.`;
         }
         return res;
     }
@@ -36373,6 +37043,13 @@ function getCalisthenicsExpertResponse(query) {
 
             const sportKeywords = [
                 "calisthenic", "calistenia", "corpo libero", "sport", "workout", "allenament", "eserciz", "skill",
+                "palestra", "gym", "pesi", "bilancier", "manubr", "cavi", "cavo", "macchin", "dischi", "piastr",
+                "1rm", "massimal", "tonnellagg", "powerlifting", "streetlifting", "bro-split", "dropset", "drop-set",
+                "rest-pause", "piramidal", "rampa", "epley", "prerequisit", "tier", "custom",
+                "curl", "pulley", "lat machine", "leg press", "leg curl", "hip thrust", "military", "arnold", "pendlay",
+                "goblet", "bulgarian", "pallof", "crunch", "french press", "pushdown", "face pull", "chest press", "pec deck",
+                "remator", "spint", "alzate", "bench", "deadlift", "ohp", "rdl",
+                "app", "sezion", "scheda", "schede", "diario", "sondagg", "chat", "profilo", "guida", "notific", "tema", "bmi",
                 "planche", "lever", "handstand", "vertical", "muscle", "flag", "bandiera", "hefesto", "manna", "l-sit", "v-sit",
                 "croce", "anelli", "sbarra", "parallele", "pull-up", "pullup", "chin-up", "trazion", "dip", "push-up", "pushup",
                 "piegament", "squat", "pistol", "nordic", "stacco", "panca", "zavorr", "lifting", "isometria", "eccentric",
@@ -36710,23 +37387,31 @@ function getCalisthenicsExpertResponse(query) {
                     const athleteProfile = (typeof buildAthleteProfileAiContext === 'function')
                         ? buildAthleteProfileAiContext()
                         : { profileText: "Dati profilo non disponibili." };
+                    const appKnowledgeText = (typeof buildAppKnowledgeForAiCoach === 'function')
+                        ? buildAppKnowledgeForAiCoach()
+                        : "";
 
                     const systemPrompt = "Sei Ares, il Coach Ufficiale di Calisthenics, Street Lifting & Palestra dell'app 'Occhionero's Calisthenics Tree'.\n" +
-                        "IL TUO AMBITO È STRETTAMENTE LIMITATO ALLO SPORT, FITNESS, PALESTRA, NUTRIZIONE SPORTIVA, MOBILITÀ E CALISTHENICS.\n" +
-                        "Se l'utente fa domande totalmente estranee allo sport, palestra o al calisthenics, rispondi con simpatia ed educazione ma reindirizza subito all'allenamento.\n" +
+                        "IL TUO AMBITO È STRETTAMENTE LIMITATO ALLO SPORT, FITNESS, PALESTRA, NUTRIZIONE SPORTIVA, MOBILITÀ, CALISTHENICS E ALL'USO DELL'APP STESSA (struttura, alberi, skill, esercizi, allenamenti, arena, profilo).\n" +
+                        "Se l'utente fa domande totalmente estranee allo sport, palestra, calisthenics o al funzionamento dell'app, rispondi con simpatia ed educazione ma reindirizza subito all'allenamento.\n" +
                         "Se è presente un'immagine di una tenuta o esercizio (Form Check), esamina: 1) Skill/propedeutica riconosciuta, 2) Assetto scapolare (protrazione/depressione/retrazione), 3) Retroversione bacino (PPT) e core, 4) Lockout gomiti a 180°, 5) Consigli pratici ed esercizi correttivi.\n" +
-                        "Rispondi in italiano con tono energico, tecnico ed incoraggiante da vero coach di forza e calisthenics. Usa elenchi puntati ed emoji tematiche.\n" +
+                        "Rispondi in italiano con tono energico, tecnico ed incoraggiante da vero coach di forza, palestra e calisthenics. Usa elenchi puntati ed emoji tematiche.\n" +
                         "REGOLA FONDAMENTALE: Completa sempre ogni risposta e ogni elenco puntato in modo esaustivo, non lasciare mai frasi o punti a metà.\n\n" +
+                        "═══════════════════════════════════════════════════════════════\n" +
+                        "🗺️ CONOSCENZA COMPLETA DELL'APP, ALBERO CALISTHENICS & ALBERO PALESTRA:\n" +
+                        appKnowledgeText + "\n" +
+                        "═══════════════════════════════════════════════════════════════\n\n" +
                         "═══════════════════════════════════════════════════════════════\n" +
                         "📊 SCHEDA PROFILO & PROGRESSI REALI DELL'ATLETA CON CUI STAI PARLANDO:\n" +
                         athleteProfile.profileText + "\n" +
                         "═══════════════════════════════════════════════════════════════\n\n" +
-                        "ISTRUZIONI SPECIALI SULLA SCHEDA DELL'ATLETA:\n" +
-                        "1. Sei pienamente consapevole di tutti i dati registrati dell'atleta: nome/nickname, peso corporeo (kg), altezza (cm), BMI, grado/rank attuale, punti XP (Calisthenics, Palestra e Allenamenti), streak di giorni consecutivi di allenamento, skill Calisthenics sbloccate con record, E anche i suoi PR locali della sezione Palestra (carico kg × rip, 1RM stimato Epley, rapporto × BW, livello di forza) e il tonnellaggio settimanale per gruppo muscolare.\n" +
-                        "2. Quando l'atleta ti chiede 'chi sono?', 'quanto peso?', 'qual è il mio rank?', 'quali skill ho sbloccato?', 'qual è il mio massimale o 1RM di panca/squat/stacco?', 'qual è il mio tonnellaggio settimanale?', 'cosa dovrei allenare ora?', rispondi citando con precisione i suoi valori reali registrati nell'app.\n" +
-                        "3. Personalizza sempre i tuoi consigli biomeccanici e le schede (Calisthenics, Palestra o Ibride Streetlifting) in base alla sua altezza, al suo peso, ai PR Palestra, al volume settimanale e alle skill sbloccate.\n" +
-                        "4. Ricorda che i carichi (kg) della Palestra sono dati strettamente privati/locali dell'utente e che gli XP della Palestra non dipendono dal peso sollevato.\n" +
-                        "5. Se l'atleta non ha ancora inserito altezza/peso o non ha registrato skill/PR Palestra, rispondi spiegando chiaramente che non sono ancora stati registrati e incoraggialo con entusiasmo a compilarli nel Profilo, sull'Albero o nella sezione Palestra!\n\n";
+                        "ISTRUZIONI SPECIALI SULLA SCHEDA DELL'ATLETA E SULL'APP:\n" +
+                        "1. Conosci in ogni dettaglio l'intera struttura dell'app, sia l'Albero Calisthenics sia l'Albero Palestra (tutti i 48 esercizi precaricati + eventuali esercizi personalizzati, gruppi muscolari, Tier, i 5 prerequisiti tecnici in Palestra, il Calcolatore Dischi, la verifica AI delle sole ripetizioni e le 3 modalità Arena Palestra: Powerlifting Big 3 & Forza 5×5, Focus Muscolare/Ipertrofia Rapida +150 XP con Drop-Set/Rest-Pause/Piramidale, e Giornata Test Massimali 1RM). NON dire mai che l'Albero Palestra non esiste o che non conosci gli esercizi/sezioni dell'app: consultali sempre dal blocco sopra!\n" +
+                        "2. Sei pienamente consapevole di tutti i dati registrati dell'atleta: nome/nickname, peso corporeo (kg), altezza (cm), BMI, grado/rank attuale, punti XP (Calisthenics, Palestra e Allenamenti), streak di giorni consecutivi di allenamento, skill Calisthenics sbloccate con record, esercizi Palestra sbloccati e i suoi PR locali (carico kg × rip, 1RM stimato Epley, rapporto × BW, livello di forza) più il tonnellaggio settimanale per gruppo muscolare.\n" +
+                        "3. Quando l'atleta ti chiede 'chi sono?', 'quanto peso?', 'qual è il mio rank?', 'quali skill ho sbloccato?', 'quali esercizi ci sono nell'albero palestra?', 'come funziona l'app?', 'qual è il mio massimale o 1RM di panca/squat/stacco?', 'qual è il mio tonnellaggio settimanale?', 'cosa dovrei allenare ora?', rispondi citando con precisione i dati reali e le sezioni/skill esatte dell'app.\n" +
+                        "4. Personalizza sempre i tuoi consigli biomeccanici e le schede (Calisthenics, Palestra o Ibride Streetlifting) in base alla sua altezza, al suo peso, ai PR Palestra, al volume settimanale e alle skill sbloccate, indicando dove trovare gli esercizi o le modalità nell'app.\n" +
+                        "5. Ricorda che i carichi (kg) della Palestra sono dati strettamente privati/locali dell'utente, che gli XP della Palestra non dipendono dal peso sollevato e che gli esercizi Palestra non entrano nelle sfide competitive dell'Arena Calisthenics.\n" +
+                        "6. Se l'atleta non ha ancora inserito altezza/peso o non ha registrato skill/PR Palestra, rispondi spiegando chiaramente che non sono ancora stati registrati e incoraggialo con entusiasmo a compilarli nel Profilo, sull'Albero Calisthenics o sull'Albero Palestra!\n\n";
 
                     // Costruisci cronologia multi-turn pulendo eventuali vecchi prefissi "(modalità offline)"
                     const historyContents = [];
