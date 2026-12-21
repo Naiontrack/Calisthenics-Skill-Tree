@@ -270,8 +270,8 @@
             transition: background-color 0.3s ease;
         }
 
-        body.galaxy-bg-active .header,
-        html.galaxy-bg-active .header {
+        body.galaxy-bg-active .header:not(.tree-rank-sheet),
+        html.galaxy-bg-active .header:not(.tree-rank-sheet) {
             background: transparent !important;
             padding-bottom: 0 !important;
         }
@@ -10329,7 +10329,7 @@
         /* =========================================================================
            TAB 1: ALBERO DELLE SKILL — WHOOP TELEMETRY HEADER & ARCHITECTURAL GRID
            ========================================================================= */
-        #tab-view-tree .header {
+        #tab-view-tree .header:not(.tree-rank-sheet) {
             width: 100% !important;
             max-width: 960px !important;
             margin: 0 auto 10px auto !important;
@@ -11246,30 +11246,41 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.62);
-            z-index: 9900;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(0, 0, 0, 0.84);
+            z-index: 10050;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        body.theme-light .tree-rank-sheet-backdrop {
+            background: rgba(9, 9, 11, 0.56);
         }
         .tree-rank-sheet-backdrop.open {
             display: block;
         }
-        .tree-rank-sheet {
+        #tree-rank-sheet.tree-rank-sheet {
             display: none !important;
-            position: fixed;
-            top: max(14px, env(safe-area-inset-top, 14px));
-            left: 50%;
-            transform: translateX(-50%);
+            position: fixed !important;
+            top: max(14px, env(safe-area-inset-top, 14px)) !important;
+            left: 50% !important;
+            transform: translateX(-50%) !important;
             width: min(460px, calc(100vw - 24px)) !important;
-            background: var(--surface-1) !important;
-            border: 1px solid var(--line-color-light) !important;
+            max-width: calc(100vw - 24px) !important;
+            margin: 0 !important;
+            background: #141418 !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
             border-radius: 20px !important;
             padding: 16px !important;
-            z-index: 9910;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72) !important;
-            box-sizing: border-box;
+            z-index: 10060 !important;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85) !important;
+            box-sizing: border-box !important;
+            isolation: isolate;
         }
-        .tree-rank-sheet.open {
+        body.theme-light #tree-rank-sheet.tree-rank-sheet {
+            background: #ffffff !important;
+            border-color: rgba(15, 23, 42, 0.14) !important;
+            box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24) !important;
+        }
+        #tree-rank-sheet.tree-rank-sheet.open {
             display: block !important;
         }
         .tree-rank-sheet-head {
@@ -17880,6 +17891,37 @@
         }
 
         // =========================================================================
+        // PRESERVAZIONE POSIZIONE SCROLL AL RITORNO DA ELENCHI A SCORRIMENTO
+        // =========================================================================
+        function captureWindowScrollY() {
+            try {
+                if (typeof window === 'undefined') return 0;
+                return Math.max(0, Number(window.scrollY || window.pageYOffset || (typeof document !== 'undefined' && document.documentElement ? document.documentElement.scrollTop : 0)) || 0);
+            } catch (e) { return 0; }
+        }
+        function restoreWindowScrollY(targetY) {
+            const y = Math.max(0, Number(targetY) || 0);
+            const apply = () => {
+                try {
+                    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                        window.scrollTo({ top: y, left: 0, behavior: 'auto' });
+                    }
+                } catch (e) {
+                    try { window.scrollTo(0, y); } catch (_) {}
+                }
+            };
+            apply();
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => {
+                    apply();
+                    requestAnimationFrame(apply);
+                });
+            }
+        }
+        window.captureWindowScrollY = captureWindowScrollY;
+        window.restoreWindowScrollY = restoreWindowScrollY;
+
+        // =========================================================================
         // PREFERENZE NOTIFICHE GRANULARI PER SEZIONE (TUTTE LE SEZIONI DELL'APP)
         // =========================================================================
         const NOTIF_PREF_SECTIONS = [
@@ -22643,10 +22685,25 @@ let currentUser = null;
         }
         window.askRelockGymExercise = askRelockGymExercise;
 
+        let preGymDetailScrollY = 0;
+        function closeGymExerciseDetailModal() {
+            const modal = document.getElementById('custom-modal');
+            if (modal) modal.classList.remove('active');
+            const mBox = modal && typeof modal.querySelector === 'function' ? modal.querySelector('.modal-box') : null;
+            if (mBox && mBox.classList) mBox.classList.remove('modal-gym-detail');
+            if (typeof isGymTreeFullscreen === 'undefined' || !isGymTreeFullscreen) {
+                if (typeof restoreWindowScrollY === 'function') restoreWindowScrollY(preGymDetailScrollY);
+            }
+        }
+        window.closeGymExerciseDetailModal = closeGymExerciseDetailModal;
+
         function openGymExerciseDetailDrawer(exId) {
             const ex = getGymExerciseById(exId);
             if (!ex) return;
             const modal = document.getElementById('custom-modal');
+            if (modal && (!modal.classList || !modal.classList.contains('active'))) {
+                preGymDetailScrollY = (typeof captureWindowScrollY === 'function') ? captureWindowScrollY() : ((typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0);
+            }
             const titleEl = document.getElementById('modal-title');
             const bodyEl = document.getElementById('modal-body-content');
             const actionsEl = document.getElementById('modal-actions-box');
@@ -22798,7 +22855,7 @@ let currentUser = null;
 
             actionsEl.innerHTML = `
                 ${ex.isCustom ? `<button type="button" class="btn-danger-confirm" onclick="confirmDeleteCustomGymExercise('${escapeJsAttr(exId)}')" style="flex:1; display:inline-flex; align-items:center; justify-content:center; gap:5px;">${GYM_SVG_ICONS.trash}<span>Elimina</span></button>` : ''}
-                <button type="button" class="btn-cancel" onclick="document.getElementById('custom-modal').classList.remove('active')" style="flex:1;">Chiudi</button>
+                <button type="button" class="btn-cancel" onclick="closeGymExerciseDetailModal()" style="flex:1;">Chiudi</button>
             `;
             modal.classList.add('active');
             if (typeof notifyAppTourGymOpened === 'function') notifyAppTourGymOpened();
@@ -29548,6 +29605,7 @@ function updateUI() {
         // PROFILE HUB CONTROLLER (GRANDI PULSANTI CATEGORIE COMODI DA TELEFONO)
         // =========================================================================
         let activeProfileHubPanel = null; // null | 'duels' | 'theme' | 'share' | 'identity' | 'privacy' | 'security' | 'admin'
+        let profileHubScrollY = 0;
 
         const PROFILE_HUB_LABELS = {
             duels: 'Statistiche Duelli 1vs1',
@@ -29598,6 +29656,11 @@ function updateUI() {
         window.applyProfileSettingsSubpanelFilter = applyProfileSettingsSubpanelFilter;
 
         function openProfileHubPanel(panelKey) {
+            if (!activeProfileHubPanel) {
+                profileHubScrollY = (typeof captureWindowScrollY === 'function')
+                    ? captureWindowScrollY()
+                    : ((typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0);
+            }
             activeProfileHubPanel = panelKey;
             const hubMenu = document.getElementById('profile-hub-menu');
             const backBar = document.getElementById('profile-hub-back-bar');
@@ -29644,7 +29707,8 @@ function updateUI() {
         }
         window.openProfileHubPanel = openProfileHubPanel;
 
-        function closeProfileHubPanel() {
+        function closeProfileHubPanel(resetScroll = false) {
+            const wasInPanel = !!activeProfileHubPanel;
             activeProfileHubPanel = null;
             const hubMenu = document.getElementById('profile-hub-menu');
             const backBar = document.getElementById('profile-hub-back-bar');
@@ -29659,6 +29723,15 @@ function updateUI() {
                 if (el) el.classList.remove('active');
             });
             updateProfileHubSubtitles();
+            if (resetScroll) {
+                profileHubScrollY = 0;
+            } else if (wasInPanel) {
+                if (typeof restoreWindowScrollY === 'function') {
+                    restoreWindowScrollY(profileHubScrollY);
+                } else {
+                    try { window.scrollTo({ top: profileHubScrollY, behavior: 'auto' }); } catch (e) {}
+                }
+            }
         }
         window.closeProfileHubPanel = closeProfileHubPanel;
 
@@ -31846,13 +31919,24 @@ function updateUI() {
         }
         window.resetLiveSavedFilters = resetLiveSavedFilters;
 
-        function backToLiveWorkoutHub() {
-            lwSetupScreen = 'hub';
+        let lwHubScrollY = 0;
+        let lwSavedScrollY = 0;
+        let lwDetailReturnScreen = 'hub'; // 'hub' | 'saved'
+
+        function backToLiveWorkoutHub(forceHub = false) {
+            const goingBackToSaved = (!forceHub && lwSetupScreen === 'detail' && lwDetailReturnScreen === 'saved');
+            lwSetupScreen = goingBackToSaved ? 'saved' : 'hub';
+            lwDetailReturnScreen = 'hub';
             lwExpandedExUid = null;
             lwShowAddExercise = false;
             lwSkillSearchQuery = '';
             renderLiveWorkoutStudio();
-            try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
+            const restoreY = forceHub ? 0 : (goingBackToSaved ? lwSavedScrollY : lwHubScrollY);
+            if (typeof restoreWindowScrollY === 'function') {
+                restoreWindowScrollY(restoreY);
+            } else {
+                try { window.scrollTo({ top: restoreY, behavior: 'auto' }); } catch (e) {}
+            }
         }
         window.backToLiveWorkoutHub = backToLiveWorkoutHub;
 
@@ -32101,11 +32185,19 @@ function updateUI() {
         window.clearLiveSkillSearch = clearLiveSkillSearch;
 
         function selectLiveWorkoutPreset(presetId) {
+            const curScrollY = (typeof captureWindowScrollY === 'function')
+                ? captureWindowScrollY()
+                : ((typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0);
+            if (lwSetupScreen === 'hub') lwHubScrollY = curScrollY;
+            else if (lwSetupScreen === 'saved') lwSavedScrollY = curScrollY;
+            const prevScreen = lwSetupScreen;
+
             const st = loadLiveWorkoutState();
             st.presetId = presetId;
             lwExpandedExUid = null;
             if (presetId === 'saved') {
                 lwSetupScreen = 'saved';
+                lwDetailReturnScreen = 'hub';
                 lwShowAddExercise = false;
                 st.editingSavedRoutineId = null;
                 saveLiveWorkoutState();
@@ -32121,6 +32213,7 @@ function updateUI() {
             st.activeExIdx = 0;
             st.currentInputVal = preset.exercises[0] ? preset.exercises[0].targetVal : 8;
             st.currentLoadKg = preset.exercises[0] ? (Number(preset.exercises[0].targetLoadKg) || 0) : 0;
+            lwDetailReturnScreen = (prevScreen === 'saved') ? 'saved' : 'hub';
             lwSetupScreen = 'detail';
             lwShowAddExercise = (presetId === 'custom' || !preset.exercises || preset.exercises.length === 0);
             saveLiveWorkoutState();
@@ -32754,6 +32847,11 @@ function updateUI() {
             const list = getSavedLiveRoutines();
             const found = list.find(r => r.id === routineId);
             if (!found) return;
+            if (lwSetupScreen === 'saved') {
+                lwSavedScrollY = (typeof captureWindowScrollY === 'function')
+                    ? captureWindowScrollY()
+                    : ((typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0);
+            }
             const st = loadLiveWorkoutState();
             st.phase = 'setup';
             st.presetId = 'custom';
@@ -32783,6 +32881,7 @@ function updateUI() {
             st.activeExIdx = 0;
             st.currentInputVal = st.exercises[0] ? st.exercises[0].targetVal : 8;
             st.currentLoadKg = st.exercises[0] ? (Number(st.exercises[0].targetLoadKg) || 0) : 0;
+            lwDetailReturnScreen = 'saved';
             lwSetupScreen = 'detail';
             lwExpandedExUid = null;
             lwShowAddExercise = false;
@@ -32790,6 +32889,8 @@ function updateUI() {
             renderLiveWorkoutStudio();
             if (autoStart) {
                 startLiveWorkoutSession();
+            } else {
+                try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
             }
         }
         window.loadSavedLiveRoutine = loadSavedLiveRoutine;
@@ -34231,7 +34332,7 @@ function updateUI() {
 
                 root.innerHTML = `
                     <div class="lw-detail-nav-bar">
-                        <button type="button" class="profile-hub-back-btn" onclick="backToLiveWorkoutHub()">← Schede</button>
+                        <button type="button" class="profile-hub-back-btn" onclick="backToLiveWorkoutHub()">${lwDetailReturnScreen === 'saved' ? '← Salvate' : '← Schede'}</button>
                         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
                             <button type="button" onclick="openShareCurrentLiveRoutineToChat()" class="btn-auth-secondary lw-mini-chip-btn" title="Condividi scheda in Chat o Gruppo">Condividi</button>
                             <button type="button" onclick="toggleLiveAddExerciseBox()" class="btn-auth-secondary lw-mini-chip-btn">${lwShowAddExercise ? 'Chiudi' : '+ Esercizio'}</button>
@@ -35033,6 +35134,12 @@ function updateUI() {
             const bodyContent = document.getElementById('modal-body-content');
             const actionsBox = document.getElementById('modal-actions-box');
 
+            const preProfileScrollY = (typeof captureWindowScrollY === 'function')
+                ? captureWindowScrollY()
+                : ((typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0);
+            const lbContainerEl = document.getElementById('leaderboard-container');
+            const preLbScrollTop = lbContainerEl ? (lbContainerEl.scrollTop || 0) : 0;
+
             if (mBox) {
                 mBox.classList.remove('modal-compact', 'modal-challenge', 'modal-challenge-showcase');
                 mBox.classList.add('modal-user-profile');
@@ -35040,6 +35147,13 @@ function updateUI() {
             const closeProfileModal = () => {
                 modal.classList.remove('active');
                 if (mBox) mBox.classList.remove('modal-user-profile');
+                if (typeof restoreWindowScrollY === 'function') restoreWindowScrollY(preProfileScrollY);
+                if (lbContainerEl && preLbScrollTop > 0) {
+                    lbContainerEl.scrollTop = preLbScrollTop;
+                    if (typeof requestAnimationFrame === 'function') {
+                        requestAnimationFrame(() => { lbContainerEl.scrollTop = preLbScrollTop; });
+                    }
+                }
             };
 
             titleEl.innerText = "Profilo Atleta";
@@ -36376,24 +36490,42 @@ function updateUI() {
 
                 const lines = [
                     "=== STRUTTURA COMPLETA DELL'APP 'OCCHIONERO'S CALISTHENICS TREE' ===",
-                    "L'app è organizzata in una barra inferiore fissa con 5 sezioni principali:",
-                    "1. ALBERO (Switch in alto: Calisthenics | Palestra; vista Scheda/Lista o Albero Grafico sincronizzata tra le due discipline, barra di ricerca con frecce risultati, filtri e Schermo Intero):",
-                    "   - Albero Calisthenics: progressioni a corpo libero con prerequisiti a catena, verifica video AI Referee (Coach Ares), record (rip/sec) e riblocco skill.",
-                    `   - Albero Palestra (${allGym.length} esercizi totali: ${allGym.length - customGymCount} precaricati + ${customGymCount} personalizzati, in 6 gruppi muscolari: Petto, Dorso, Gambe, Spalle, Braccia, Core; alberi dal basso verso l'alto su 4 Tier: T1 Base +60 XP, T2 Intermedio +200 XP, T3 Avanzato +550 XP, T4 Elite +1.200 XP).`,
-                    "   - Regole chiave Palestra: si possono creare esercizi personalizzati (+60 XP, Tier 1); solo 5 varianti avanzate hanno prerequisito bloccante (Panca Fermo ← Panca Piana Bilanciere; Pendlay Row ← Rematore Bilanciere; Front Squat ← Back Squat; Arnold Press ← Shoulder Press Manubri; Push Press ← Military Press OHP), tutti gli altri esercizi sono liberamente sbloccabili. Per ogni esercizio si registrano in locale (privati): PR (kg × rip), 1RM Epley automatico, rapporto × BW (calibrato su peso e genere Uomo/Donna dal Profilo), Storico Progressi espandibile e Calcolatore Dischi Bilanciere. La verifica video AI valuta tecnica e numero di ripetizioni (il carico kg è privato e NON influenza gli XP). È sempre possibile ribloccare un esercizio.",
+                    "L'app è organizzata in una barra inferiore fissa con 5 sezioni principali (Albero, Allenamenti, Arena, Chat, Profilo):",
+                    "1. ALBERO (Topbar compatta + Switch in alto Calisthenics | Palestra):",
+                    "   - Topbar compatta: pillola del Grado/XP in alto a sinistra (toccandola si espande la scheda Grado/Account con nome, Streak, barra XP, Esci/Accedi e switch rapido vista Albero | Schede sincronizzato tra Calisthenics e Palestra), menu filtro categoria/muscolo, icona lente per barra ricerca e pulsante rapido vista Albero/Schede.",
+                    "   - Albero Calisthenics: progressioni a corpo libero dal basso verso l'alto con prerequisiti a catena, filtri stato/difficoltà (Semplice, Normale, Difficile, Molto Difficile, Elite), Schermo Intero con ricerca e frecce ↑/↓, verifica video AI Referee (Coach Ares a 5 FPS senza audio), record (rip/sec) e riblocco skill.",
+                    `   - Albero Palestra (${allGym.length} esercizi totali: ${allGym.length - customGymCount} precaricati + ${customGymCount} personalizzati, in 6 gruppi muscolari: Petto, Dorso, Gambe, Spalle, Braccia, Core; albero dal basso verso l'alto su 4 Tier: T1 Base +60 XP, T2 Intermedio +200 XP, T3 Avanzato +550 XP, T4 Elite +1.200 XP).`,
+                    "   - Regole chiave Palestra: gli esercizi personalizzati (+ Nuovo) entrano automaticamente in Tier 1 (+60 XP). Solo 5 varianti avanzate hanno prerequisito bloccante (Panca Fermo ← Panca Piana Bilanciere; Pendlay Row ← Rematore Bilanciere; Front Squat ← Back Squat; Arnold Press ← Shoulder Press Manubri; Push Press ← Military Press OHP), tutti gli altri sono liberamente sbloccabili. Per ogni esercizio si registrano in locale (privati sul dispositivo): PR (kg × rip), 1RM Epley automatico, rapporto × BW (calibrato su peso e genere Uomo/Donna dal Profilo), Storico Progressi espandibile e Calcolatore Dischi Bilanciere. La verifica video AI controlla tecnica e numero di ripetizioni (il carico kg è privato e NON influenza gli XP). È sempre possibile ribloccare un esercizio.",
                     "2. ALLENAMENTI (3 sottosezioni: Live, Diario, Sondaggi):",
-                    "   - Live: preset divisi in Calisthenics (+150/+500 XP: Smart Skill-Tree, Push & Planche, Pull & Levers, Handstand & Core, Gambe & Potenza, Full Body), Palestra & Ibrido (+500 XP: Push/Pull/Legs, Upper/Lower Forza, Full Body Pesi, Ibrido Streetlifting) e Personalizzati (Crea da Zero con ricerca skill/esercizi, Superset, EMOM/Tabata/AMRAP; Schede Salvate con barra di ricerca, filtri disciplina Calisthenics/Palestra/Ibride, filtro modalità Classico/Timer, ordinamento, duplica e condivisione in Chat). Il Cockpit Live supporta carichi kg × rip (±1.25/±2.5 kg), riferimento 'Ultima Volta', tonnellaggio, 1RM della serie, rilevazione nuovi PR locali e sync in 1 tap.",
-                    "   - Diario: storico allenamenti con filtro rapido Tutti / Calisthenics / Palestra, riepilogo volume settimanale per muscolo e tonnellaggio, più aggiunta/modifica manuale.",
-                    "   - Sondaggi: sondaggi della community con scadenza opzione 'Forse' e notifiche.",
+                    "   - Regole XP giornaliere Live (pulsante Regole XP + toggle Audio ON/OFF): al giorno l'utente può scegliere fino a 5 Allenamenti Rapidi (+150 XP ciascuno, Calisthenics Rapidi o Focus Muscolare Palestra) OPPURE 1 Allenamento Completo (+500 XP, Full Body, Preset Palestra/Ibrido, Personalizzati, Powerlifting Big 3, Test Massimali); i due binari giornalieri sono alternativi.",
+                    "   - Live: preset ordinati in Calisthenics (+150/+500 XP: Smart Skill-Tree, Push & Planche, Pull & Levers, Handstand & Core, Gambe & Potenza, Full Body), Palestra & Ibrido (+500 XP: Push/Pull/Legs, Upper/Lower Forza, Full Body Pesi, Ibrido Streetlifting) e Personalizzati (Crea da Zero con ricerca skill/esercizi, Superset, modalità Classico/EMOM/Tabata/AMRAP; Schede Salvate con barra di ricerca live, filtri disciplina Tutte/Calisthenics/Palestra/Ibride, filtro modalità Tutti/Classico/Timer, ordinamento Recenti/A–Z/Più brevi, duplica e condivisione in Chat). Il Cockpit Live gestisce carichi kg × rip (±1.25/±2.5 kg), riferimento 'Ultima Volta', tonnellaggio, 1RM della serie, rilevazione nuovi PR locali e sync in 1 tap.",
+                    "   - Diario: storico allenamenti con filtro rapido Tutti / Calisthenics / Palestra, riepilogo volume settimanale per muscolo e tonnellaggio, più aggiunta/modifica manuale di una sessione.",
+                    "   - Sondaggi: sondaggi della community con scadenza automatica dell'opzione 'Forse' (dopo la scadenza non si può più votare Forse e arriva la notifica di promemoria).",
                     "3. ARENA (Tasto Classifica Globale in alto + Switch Calisthenics | Palestra):",
-                    "   - Classifica Globale: somma XP Calisthenics + XP Palestra + XP Allenamenti. Cliccando un atleta si vedono separatamente i progressi Calisthenics e Palestra, senza mai mostrare i carichi kg privati altrui.",
+                    "   - Classifica Globale: somma XP Calisthenics + XP Palestra + XP Allenamenti + Bonus Inviti. Cliccando un atleta (se ha Profilo Pubblico) si apre la Scheda Atleta con progressi Calisthenics e Palestra divisi in sezioni separate, senza mai esporre i carichi kg locali altrui.",
                     "   - Arena Calisthenics (6 modalità competitive — gli esercizi Palestra NON entrano nelle sfide competitive): Sfida Solitaria PvE, Duelli 1vs1, Torneo a Eliminazione, Raid di Squadra, Scala Infinita, Re della Settimana.",
                     "   - Arena Palestra (3 modalità pesi con calcolo automatico % 1RM locale):",
                     "     a) Powerlifting Big 3 & Forza 5×5 (+500 XP): Squat, Panca Piana, Stacco da Terra + 1 complementare, avvicinamento 50%→70%, scelta tra 5×5 all'82,5% o Top Set 1×3 all'87,5% + Back-off 3×5 al 77,5%, con pulsante rapido Dischi.",
                     "     b) Focus Muscolare / Ipertrofia Rapida (+150 XP): sessioni Bro-Split 30–35 min (Petto & Tricipiti, Dorso & Bicipiti, Spalle & Braccia, Gambe Focus) con tecniche d'intensità in Live (Standard, Drop-Set 0s, Rest-Pause 15s, Piramidale ↑ e ↓).",
-                    "     c) Giornata Test Massimali (+500 XP): rampa progressiva 1RM (50%×5 → 65%×3 → 80%×2 → 90%×1 → 95%×1 → Tentativo PR 102,5%×1), recuperi 3–5 min, dischi per lato a schermo, tentativi extra e aggiornamento 1RM/×BW/storico in 1 tap.",
-                    "4. CHAT: Chat Generale, Chat Private & Gruppi (con condivisione e importazione schede Palestra/Ibride/Calisthenics in 1 tap e sondaggi gruppo) e Coach Ares AI (con Form Check fotografico).",
-                    "5. PROFILO: Duelli & Notifiche, Aspetto & Tema (Sistema / Obsidian / Chiaro), Invita Amici (+XP bonus), Dati & Fisico (Altezza, Peso, Genere Uomo/Donna per BMI e standard × BW), Privacy, Notifiche & Guida (notifiche granulari per sezione + pulsante Apri Guida).",
+                    "     c) Giornata Test Massimali (+500 XP): rampa progressiva 1RM (50%×5 → 65%×3 → 80%×2 → 90%×1 → 95%×1 → Tentativo PR 102,5%×1), recuperi lunghi 3–5 min, dischi per lato a schermo, tentativi extra +2,5 kg e aggiornamento 1RM/×BW/storico in 1 tap.",
+                    "4. CHAT (3 viste: Chat Generale, Chat Private & Gruppi, Coach Ares AI):",
+                    "   - Chat Generale e Private/Gruppi: messaggi di testo, audio vocali, foto/video (su telefono il salvataggio foto chiede se salvare in Galleria Foto o File), sondaggi di gruppo, inviti a chat/gruppi, e condivisione + importazione in 1 tap di schede allenamento Calisthenics, Palestra o Ibride.",
+                    "   - Coach Ares AI: chat multimodale con Form Check fotografico (foto di profilo a 90°) e conoscenza live del profilo atleta e di tutta l'app.",
+                    "5. PROFILO (Hero Card principale + 6 sezioni dedicate + pannello Admin solo per Staff/Founder):",
+                    "   - Hero Card Profilo (visibile sulla schermata principale di Profilo): mostra Nickname, badge verificato, Streak giorni consecutivi, Grado/Rank, Email o modalità Locale, XP Totali e pulsante 'Scheda' (apre la propria Scheda Tecnica Completa pubblica).",
+                    "   - Sezione 1 · Statistiche Duelli 1vs1: mostra il riepilogo completo dei duelli competitivi (Totali, Vinti, Persi, Pari, barra grafica e percentuale Win Rate %).",
+                    "   - Sezione 2 · Aspetto & Tema: permette di scegliere fra 3 temi grafici — 'Sistema' (predefinito all'installazione, segue in automatico il tema chiaro/scuro del telefono), 'Obsidian' (scuro ad alto contrasto) e 'Chiaro' (bianco/grigio con status bar chiara coordinata) — più il toggle 'Sfondo Galaxy' per particelle stellari animate compatibili con tutti i temi.",
+                    "   - Sezione 3 · Invita Amici & XP: fornisce il link personale di invito (con pulsanti Copia Link, Condividi nativo, Copia Codice Invito e Verifica Inviti). Ogni amico che crea un nuovo account da un dispositivo diverso assegna automaticamente +3.000 XP, fino a un massimo di 3 amici (+9.000 XP totali), con controllo anti-abuso sullo stesso dispositivo e lista stato inviti.",
+                    "   - Sezione 4 · Dati Account & Fisico (BMI): permette di cambiare il nickname col tasto 'Cambia Nickname' (con quota mensile di modifiche disponibili), selezionare il Genere (Uomo / Donna, usato sia per personalizzare le soglie BMI sia per calibrare i livelli di forza × BW in Palestra) e inserire Altezza (120–220 cm) e Peso (40–140 kg) con calcolo BMI in tempo reale. Ricordare sempre di premere 'Salva Profilo' per confermare.",
+                    "   - Sezione 5 · Privacy, Notifiche & Guida:",
+                    "     • Guida Interattiva dell'App: riquadro con pulsante 'Apri Guida' per rilanciare in qualsiasi momento il tour interattivo completo.",
+                    "     • Profilo Pubblico / Privato: decide se gli altri utenti in Classifica possono vedere le tue skill sbloccate, altezza e peso (i carichi kg della Palestra restano sempre privati in locale in entrambi i casi).",
+                    "     • Notifiche Telefono (Push OneSignal): ricezione avvisi anche ad app chiusa (su iPhone richiede iOS 16.4+ e app aggiunta alla Schermata Home), con stato diagnostico.",
+                    "     • Suono & Vibrazione in-app: 3 modalità (Auto, Vibra, Muto). Le notifiche in-app si chiudono con swipe verso l'alto e aprono la Risposta Rapida (con tastiera automatica) con swipe verso il basso; toccando una notifica push si apre direttamente la sezione/chat/sfida corrispondente evidenziandola.",
+                    "     • Scegli Notifiche per Sezione (10 categorie granulari + 3 preset rapidi 'Attiva tutte', 'Solo Chat Private & Sfide', 'Silenzia tutte'): 1) Chat Private & Gruppi, 2) Chat Generale, 3) Inviti Chat & Gruppi, 4) Sondaggi & Allenamenti (incluse scadenze Forse), 5) Duelli Reps 1vs1, 6) Corsa agli XP & Sfide, 7) Re della Settimana, 8) Scala Infinita, 9) Raid di Squadra, 10) Promemoria & Bonus (inattività 7gg e bonus amici).",
+                    "   - Sezione 6 · Sicurezza & Password: per account Email & Password mostra badge Email Verificata (con rinvio link di verifica se non confermata), modulo Cambia Password (Password Attuale + Nuova Password minimo 8 caratteri e almeno 1 carattere speciale + Conferma) e pulsante 'Password dimenticata?' (invia email di reset). Per account Google Sign-In la password è gestita da Google; per ospiti/locali c'è il pulsante rapido Accedi.",
+                    "   - Sezione 7 (solo Admin/Founder) · Verifiche AI & Gestione Admin: Registro Verifiche AI, Gestione Ruoli e Monitor Storage Cloudinary.",
+                    "   - Verifica Video AI Referee: i video caricati per certificare skill o sfide vengono analizzati a 5 FPS senza audio per garantire precisione tecnica e risparmio dati.",
                     "",
                     "--- CATALOGO COMPLETO ALBERO PALESTRA (Albero → Palestra) ---",
                     ...(gymTreeCatalogLines.length > 0 ? gymTreeCatalogLines : ["• 48 esercizi distribuiti su Petto, Dorso, Gambe, Spalle, Braccia, Core."]),
@@ -36486,14 +36618,70 @@ function getCalisthenicsExpertResponse(query) {
 
     if (has("struttura dell'app", "struttura app", "come funziona l'app", "sezioni dell'app", "tutte le sezioni", "cosa posso fare nell'app", "modalità palestra", "powerlifting", "test massimali", "rampa 1rm", "focus muscolare", "bro-split", "ipertrofia rapida")) {
         return `🗺️ **Guida Completa alla Struttura dell'App (5 Tab)**\n\n` +
-            `1. **Albero**: switch in alto tra **Calisthenics** e **Palestra** (${allGymCatalog.length || 48} esercizi in 6 gruppi muscolari + personalizzati), con vista **Scheda** o **Albero Grafico** sincronizzata, ricerca con frecce, filtri e Schermo Intero.\n` +
-            `2. **Allenamenti**: **Live** (preset Calisthenics, Palestra & Ibrido, *Crea da Zero* e *Schede Salvate* con ricerca e filtri), **Diario** (filtro Tutti/Calisthenics/Palestra + volume e tonnellaggio settimanale) e **Sondaggi**.\n` +
-            `3. **Arena**: tasto **Classifica Globale** in alto + switch **Calisthenics** (6 sfide: Solitaria PvE, Duelli 1vs1, Torneo, Raid, Scala Infinita, Re della Settimana) e **Palestra** con **3 modalità dedicate**:\n` +
+            `1. **Albero**: pillola grado espandibile in alto + switch **Calisthenics | Palestra** (${allGymCatalog.length || 48} esercizi in 6 gruppi muscolari + personalizzati), vista **Scheda** o **Albero Grafico** sincronizzata, ricerca con frecce, filtri e Schermo Intero.\n` +
+            `2. **Allenamenti**: **Live** (preset Calisthenics, Palestra & Ibrido, *Crea da Zero* e *Schede Salvate* con ricerca/filtri/ordinamento; quota giornaliera 5 Rapidi +150 XP oppure 1 Completo +500 XP), **Diario** (filtro Tutti/Calisthenics/Palestra + volume e tonnellaggio settimanale) e **Sondaggi**.\n` +
+            `3. **Arena**: **Classifica Globale** in alto + switch **Calisthenics** (6 sfide: Solitaria PvE, Duelli 1vs1, Torneo, Raid, Scala Infinita, Re della Settimana) e **Palestra** con **3 modalità dedicate**:\n` +
             `   • **Powerlifting Big 3 & Forza 5×5** (+500 XP): carichi automatici in % del tuo 1RM (5×5 @ 82,5% o Top Set 87,5% + Back-off) e tasto Dischi.\n` +
             `   • **Focus Muscolare / Ipertrofia Rapida** (+150 XP): Bro-Split da 30–35 min con *Drop-Set (0s)*, *Rest-Pause (15s)* e *Piramidale*.\n` +
             `   • **Giornata Test Massimali** (+500 XP): rampa progressiva 1RM (50% → 102,5%), recuperi 3–5 min e aggiornamento PR/1RM/×BW in 1 tap.\n` +
-            `4. **Chat**: Generale, Private & Gruppi (con condivisione schede ibride/Palestra in 1 tap) e **Coach Ares AI**.\n` +
-            `5. **Profilo**: Duelli, **Tema** (*Sistema, Obsidian, Chiaro*), Invita Amici, Dati & Fisico (peso/altezza/genere per BMI e × BW) e **Privacy, Notifiche & Guida** (dove puoi riaprire la guida interattiva).`;
+            `4. **Chat**: Generale, Private & Gruppi (con condivisione/importazione schede in 1 tap e sondaggi di gruppo) e **Coach Ares AI**.\n` +
+            `5. **Profilo**: **Statistiche Duelli 1vs1**, **Aspetto & Tema** (*Sistema, Obsidian, Chiaro* + *Sfondo Galaxy*), **Invita Amici & XP** (+3.000 XP/amico fino a 3 = +9.000 XP), **Dati Account & Fisico (BMI)** (Nickname, Uomo/Donna, Altezza/Peso), **Privacy, Notifiche & Guida** (10 sezioni notifiche, Push, Profilo Pubblico/Privato, *Apri Guida*) e **Sicurezza & Password**.`;
+    }
+
+    // 1a-bis. Sezione Profilo completa & sottosezioni specifiche (Duelli, Tema/Galaxy, Invita Amici, Dati/BMI/Nickname, Privacy/Notifiche/Guida, Sicurezza/Password, Regole XP)
+    if (has("invita amici", "invitare amici", "referral", "codice invito", "link di invito", "bonus amici")) {
+        return `🎁 **Profilo → Invita Amici & XP (+3.000 XP per amico)**\n\n` +
+            `• Apri **Profilo → Invita Amici & XP** per trovare il tuo **link personale di invito** e il **Codice Invito**.\n` +
+            `• Usa **Copia Link** o **Condividi**: per ogni amico che **crea un nuovo account da un dispositivo diverso**, ricevi automaticamente **+3.000 XP**.\n` +
+            `• Limite massimo: **3 amici** (**+9.000 XP** totali). Puoi controllare in ogni momento gli amici invitati e premere **Verifica Inviti** per aggiornare lo stato.`;
+    }
+
+    if (has("notifiche", "notifica", "push", "silenzia", "vibrazione", "risposta rapida", "profilo privato", "profilo pubblico", "privacy", "apri guida", "riaprire la guida", "tour dell'app", "guida dell'app")) {
+        return `🔔 **Profilo → Privacy, Notifiche & Guida**\n\n` +
+            `1. **Guida Interattiva**: premi il pulsante verde **Apri Guida** in cima alla sezione per riavviare in qualsiasi momento il tour guidato dell'app.\n` +
+            `2. **Profilo Pubblico / Privato**: scegli se mostrare in Classifica le tue skill sbloccate, altezza e peso (i carichi kg della Palestra restano *sempre* privati in locale).\n` +
+            `3. **Notifiche Telefono (Push)**: attiva le push per ricevere avvisi anche ad app chiusa (su iPhone serve **iOS 16.4+** con app aggiunta alla Schermata Home).\n` +
+            `4. **Suono & Vibrazione in-app**: scegli tra **Auto**, **Vibra** o **Muto**. In-app puoi fare **swipe verso l'alto** per chiudere una notifica e **swipe verso il basso** per rispondere subito con la tastiera.\n` +
+            `5. **Notifiche Granulari per Sezione (10 categorie + 3 preset)**: personalizza singolarmente *Chat Private & Gruppi, Chat Generale, Inviti Chat & Gruppi, Sondaggi & Allenamenti, Duelli 1vs1, Corsa XP & Sfide, Re della Settimana, Scala Infinita, Raid di Squadra, Promemoria & Bonus*.`;
+    }
+
+    if (has("tema grafico", "cambia tema", "cambiare tema", "obsidian", "tema chiaro", "tema scuro", "sfondo galaxy", "aspetto e tema", "aspetto & tema")) {
+        return `🎨 **Profilo → Aspetto & Tema**\n\n` +
+            `• **Tema Grafico**: scegli fra **Sistema** (predefinito all'installazione, si adatta automaticamente al tema chiaro/scuro del telefono), **Obsidian** (scuro ad alto contrasto) e **Chiaro** (sfondo chiaro con barra di stato coordinata).\n` +
+            `• **Sfondo Galaxy**: interruttore dedicato per attivare o disattivare le particelle stellari animate in background, compatibile con tutti i temi.`;
+    }
+
+    if (has("cambia password", "cambiare password", "cambio password", "password dimenticata", "recupera password", "reset password", "password", "sicurezza", "email verificata")) {
+        return `🔐 **Profilo → Sicurezza & Password**\n\n` +
+            `• **Account Email & Password**: controlla il badge di verifica email (con pulsante per reinviare il link), cambia password inserendo la password attuale e una nuova di **minimo 8 caratteri con almeno 1 carattere speciale**, oppure premi **Password dimenticata?** per ricevere il link di reset via email.\n` +
+            `• **Account Google Sign-In**: la password è gestita in sicurezza direttamente dal tuo account Google.\n` +
+            `• **Utenti Ospite/Locale**: premi **Accedi** per registrarti e salvare i progressi nel cloud.`;
+    }
+
+    if (has("cambia nickname", "cambiare nickname", "cambio nickname", "nickname", "dati account", "dati fisici", "impostare bmi", "calcolo bmi", "uomo o donna", "genere", "altezza e peso")) {
+        return `👤 **Profilo → Dati Account & Fisico (BMI)**\n\n` +
+            `• **Nickname**: premi **Cambia Nickname** (mostra le modifiche mensili disponibili).\n` +
+            `• **Genere (Uomo / Donna)**: calibra sia le soglie del **BMI** sia i livelli di forza **× BW** dell'Albero Palestra.\n` +
+            `• **Altezza (120–220 cm) e Peso (40–140 kg)**: calcolano il **BMI** in tempo reale. Ricordati di premere **Salva Profilo** in fondo dopo ogni modifica!`;
+    }
+
+    if (has("sezione profilo", "sezioni del profilo", "nel profilo", "cosa c'è nel profilo", "impostazioni profilo", "come funziona il profilo", "statistiche duelli", "win rate")) {
+        return `👤 **Guida Completa alla Sezione Profilo**\n\n` +
+            `Nella schermata principale trovi la tua **Hero Card** (Nickname, Streak, Rank, XP Totali e pulsante **Scheda** per vedere la tua Scheda Tecnica Completa) e **6 sezioni dedicate**:\n\n` +
+            `1. **Statistiche Duelli 1vs1**: duelli Totali, Vinti, Persi, Pari, barra e percentuale **Win Rate %**.\n` +
+            `2. **Aspetto & Tema**: tema **Sistema / Obsidian / Chiaro** + toggle **Sfondo Galaxy**.\n` +
+            `3. **Invita Amici & XP**: link e codice personale per ottenere **+3.000 XP** per ogni amico (max 3 amici = **+9.000 XP**).\n` +
+            `4. **Dati Account & Fisico (BMI)**: cambio Nickname, genere **Uomo/Donna**, Altezza/Peso con calcolo BMI (premi *Salva Profilo*).\n` +
+            `5. **Privacy, Notifiche & Guida**: pulsante **Apri Guida**, toggle **Profilo Pubblico/Privato**, Push OneSignal, **Auto/Vibra/Muto** e **10 interruttori notifiche per sezione**.\n` +
+            `6. **Sicurezza & Password**: verifica email, cambio password (min. 8 caratteri + 1 speciale) e recupero *Password dimenticata?*.`;
+    }
+
+    if (has("regole xp", "limite giornaliero", "quanti allenamenti al giorno", "5 rapidi", "500 xp", "150 xp")) {
+        return `⚡ **Regole XP & Limiti Giornalieri degli Allenamenti Live**\n\n` +
+            `• Ogni giorno puoi scegliere tra **2 binari alternativi**:\n` +
+            `  1. Fino a **5 Allenamenti Rapidi (+150 XP ciascuno)** (Calisthenics Rapidi o *Focus Muscolare Rapido* in Arena Palestra).\n` +
+            `  2. Oppure **1 Allenamento Completo (+500 XP)** (Full Body, Preset Palestra/Ibrido, Scheda Personalizzata, *Powerlifting Big 3* o *Test Massimali 1RM*).\n` +
+            `• Inoltre guadagni XP sbloccando **Skill Calisthenics**, verificando **Esercizi Palestra** (indipendenti dal carico kg) e con **Invita Amici** (+3.000 XP fino a 3 amici).`;
     }
 
     // 1b. Riepilogo Palestra, carichi PR, 1RM e tonnellaggio settimanale
@@ -37050,6 +37238,9 @@ function getCalisthenicsExpertResponse(query) {
                 "goblet", "bulgarian", "pallof", "crunch", "french press", "pushdown", "face pull", "chest press", "pec deck",
                 "remator", "spint", "alzate", "bench", "deadlift", "ohp", "rdl",
                 "app", "sezion", "scheda", "schede", "diario", "sondagg", "chat", "profilo", "guida", "notific", "tema", "bmi",
+                "impostazion", "password", "nickname", "email", "account", "privacy", "referral", "invit", "amici", "galaxy",
+                "obsidian", "chiaro", "sistema", "win rate", "vibrazion", "suon", "swipe", "galleria", "esci", "logout",
+                "accedi", "registrat", "verificat", "quota", "limite", "streak", "push", "tour", "forse", "dispositiv",
                 "planche", "lever", "handstand", "vertical", "muscle", "flag", "bandiera", "hefesto", "manna", "l-sit", "v-sit",
                 "croce", "anelli", "sbarra", "parallele", "pull-up", "pullup", "chin-up", "trazion", "dip", "push-up", "pushup",
                 "piegament", "squat", "pistol", "nordic", "stacco", "panca", "zavorr", "lifting", "isometria", "eccentric",
@@ -37406,7 +37597,7 @@ function getCalisthenicsExpertResponse(query) {
                         athleteProfile.profileText + "\n" +
                         "═══════════════════════════════════════════════════════════════\n\n" +
                         "ISTRUZIONI SPECIALI SULLA SCHEDA DELL'ATLETA E SULL'APP:\n" +
-                        "1. Conosci in ogni dettaglio l'intera struttura dell'app, sia l'Albero Calisthenics sia l'Albero Palestra (tutti i 48 esercizi precaricati + eventuali esercizi personalizzati, gruppi muscolari, Tier, i 5 prerequisiti tecnici in Palestra, il Calcolatore Dischi, la verifica AI delle sole ripetizioni e le 3 modalità Arena Palestra: Powerlifting Big 3 & Forza 5×5, Focus Muscolare/Ipertrofia Rapida +150 XP con Drop-Set/Rest-Pause/Piramidale, e Giornata Test Massimali 1RM). NON dire mai che l'Albero Palestra non esiste o che non conosci gli esercizi/sezioni dell'app: consultali sempre dal blocco sopra!\n" +
+                        "1. Conosci in ogni dettaglio l'intera struttura dell'app: tutte le 5 tab, l'Albero Calisthenics, l'Albero Palestra (48 esercizi + personalizzati, 6 gruppi muscolari, 4 Tier, 5 prerequisiti tecnici, Calcolatore Dischi, verifica video AI a 5 FPS senza audio delle sole ripetizioni), gli Allenamenti Live Ibridi (quota 5 Rapidi +150 XP oppure 1 Completo +500 XP, Schede Salvate con ricerca e filtri), le 3 modalità Arena Palestra e TUTTE le 6 sezioni del Profilo (Statistiche Duelli 1vs1/Win Rate, Aspetto & Tema Sistema/Obsidian/Chiaro + Sfondo Galaxy, Invita Amici +3.000 XP max 3 amici = +9.000 XP, Dati Account & Fisico Nickname/Uomo-Donna/Altezza/Peso/BMI, Privacy/Notifiche Push/Auto-Vibra-Muto/10 categorie notifiche/Apri Guida, e Sicurezza & Password). NON dire mai che una sezione o l'Albero Palestra non esiste o che non conosci come funziona l'app: consulta sempre il blocco sopra!\n" +
                         "2. Sei pienamente consapevole di tutti i dati registrati dell'atleta: nome/nickname, peso corporeo (kg), altezza (cm), BMI, grado/rank attuale, punti XP (Calisthenics, Palestra e Allenamenti), streak di giorni consecutivi di allenamento, skill Calisthenics sbloccate con record, esercizi Palestra sbloccati e i suoi PR locali (carico kg × rip, 1RM stimato Epley, rapporto × BW, livello di forza) più il tonnellaggio settimanale per gruppo muscolare.\n" +
                         "3. Quando l'atleta ti chiede 'chi sono?', 'quanto peso?', 'qual è il mio rank?', 'quali skill ho sbloccato?', 'quali esercizi ci sono nell'albero palestra?', 'come funziona l'app?', 'qual è il mio massimale o 1RM di panca/squat/stacco?', 'qual è il mio tonnellaggio settimanale?', 'cosa dovrei allenare ora?', rispondi citando con precisione i dati reali e le sezioni/skill esatte dell'app.\n" +
                         "4. Personalizza sempre i tuoi consigli biomeccanici e le schede (Calisthenics, Palestra o Ibride Streetlifting) in base alla sua altezza, al suo peso, ai PR Palestra, al volume settimanale e alle skill sbloccate, indicando dove trovare gli esercizi o le modalità nell'app.\n" +
@@ -44548,6 +44739,14 @@ function getCalisthenicsExpertResponse(query) {
                         `;
                     });
                     container.innerHTML = html;
+                    if (typeof pendingRestoreChatPrivateListScrollTop === 'number') {
+                        const savedTop = pendingRestoreChatPrivateListScrollTop;
+                        pendingRestoreChatPrivateListScrollTop = null;
+                        container.scrollTop = savedTop;
+                        if (typeof requestAnimationFrame === 'function') {
+                            requestAnimationFrame(() => { container.scrollTop = savedTop; });
+                        }
+                    }
                 }, (error) => {
                     console.error("Errore nel caricamento delle chat private:", error);
                     if (error && error.message) {
@@ -44819,9 +45018,16 @@ function getCalisthenicsExpertResponse(query) {
             );
         }
 
+        let chatPrivateListScrollTop = 0;
+        let pendingRestoreChatPrivateListScrollTop = null;
+
         function openConversation(convId) {
             if (!currentUser) return;
 
+            if (activeChatView === 'private-list') {
+                const listContainer = document.getElementById('chat-messages');
+                if (listContainer) chatPrivateListScrollTop = listContainer.scrollTop || 0;
+            }
             dismissAppNotification(convId);
             dismissAppNotification();
             updateActiveChatPresence(convId, true);
@@ -44873,6 +45079,7 @@ function getCalisthenicsExpertResponse(query) {
         }
 
         function backToPrivateList() {
+            pendingRestoreChatPrivateListScrollTop = chatPrivateListScrollTop;
             if (activeConversationId) {
                 if (typeof markConversationAsRead === 'function') markConversationAsRead(activeConversationId);
                 updateActiveChatPresence(activeConversationId, false);
@@ -53003,7 +53210,7 @@ function getCalisthenicsExpertResponse(query) {
             } else if (tabName === 'arena') {
                 challengesPanelOpen = true;
                 if (typeof activeAppTourIndex === 'undefined' || activeAppTourIndex < 0) {
-                    if (typeof backToArenaHub === 'function') backToArenaHub();
+                    if (typeof backToArenaHub === 'function') backToArenaHub(true);
                 }
                 if (typeof initChallengesListener === 'function') initChallengesListener();
                 if (typeof renderChallengesList === 'function') renderChallengesList();
@@ -53077,7 +53284,7 @@ function getCalisthenicsExpertResponse(query) {
                 if (typeof renderShareSection === 'function') renderShareSection();
                 updateBentoProfileStats();
                 if (typeof activeAppTourIndex === 'undefined' || activeAppTourIndex < 0) {
-                    if (typeof closeProfileHubPanel === 'function') closeProfileHubPanel();
+                    if (typeof closeProfileHubPanel === 'function') closeProfileHubPanel(true);
                 } else if (typeof updateProfileHubSubtitles === 'function') {
                     updateProfileHubSubtitles();
                 }
@@ -53110,6 +53317,11 @@ function getCalisthenicsExpertResponse(query) {
             const btn = document.getElementById('tree-rank-pill-btn');
             if (!sheet) return;
             const open = (forceState !== null) ? !!forceState : !sheet.classList.contains('open');
+            if (open && typeof document !== 'undefined' && document.body) {
+                // Sposta su document.body per evitare che will-change/transform del tab tagli il backdrop fixed
+                if (bd && bd.parentElement !== document.body) document.body.appendChild(bd);
+                if (sheet.parentElement !== document.body) document.body.appendChild(sheet);
+            }
             sheet.classList.toggle('open', open);
             if (bd) bd.classList.toggle('open', open);
             if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -53982,6 +54194,7 @@ function getCalisthenicsExpertResponse(query) {
         // =========================================================================
         // SKILL DETAIL DRAWER
         // =========================================================================
+        let preSkillDrawerScrollY = 0;
         function openSkillDetailDrawer(skillId) {
             const skill = typeof findSkillById === 'function' ? findSkillById(skillId) : null;
             if (!skill) return;
@@ -53989,6 +54202,11 @@ function getCalisthenicsExpertResponse(query) {
             const drawer = document.getElementById('skill-detail-drawer');
             const backdrop = document.getElementById('skill-detail-drawer-backdrop');
             if (!drawer || !backdrop) return;
+            if (!drawer.classList.contains('active') && !document.fullscreenElement) {
+                preSkillDrawerScrollY = (typeof captureWindowScrollY === 'function')
+                    ? captureWindowScrollY()
+                    : ((typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0);
+            }
 
             // Se il browser è in fullscreen nativo su un elemento contenitore diverso da documentElement,
             // spostiamo temporaneamente drawer e backdrop dentro tale elemento per garantirne la presenza nel Top Layer
@@ -54229,18 +54447,30 @@ function getCalisthenicsExpertResponse(query) {
         function closeSkillDetailDrawer() {
             const drawer = document.getElementById('skill-detail-drawer');
             const backdrop = document.getElementById('skill-detail-drawer-backdrop');
+            const wasOpen = !!(drawer && drawer.classList.contains('active'));
             if (drawer) drawer.classList.remove('active');
             if (backdrop) backdrop.classList.remove('active');
             if (drawer && drawer.parentElement !== document.body && !document.fullscreenElement) {
                 document.body.appendChild(backdrop);
                 document.body.appendChild(drawer);
             }
+            if (wasOpen && !document.fullscreenElement && !(document.body && document.body.classList.contains('tree-fullscreen-active'))) {
+                if (typeof restoreWindowScrollY === 'function') restoreWindowScrollY(preSkillDrawerScrollY);
+            }
         }
 
         // =========================================================================
         // ARENA SUBTABS
         // =========================================================================
+        let currentWorkoutsSubTab = 'live';
+        const workoutsSubTabScrollY = { live: 0, diary: 0, events: 0 };
+
         function switchWorkoutsSubTab(subTabName) {
+            if (currentWorkoutsSubTab && currentWorkoutsSubTab !== subTabName) {
+                workoutsSubTabScrollY[currentWorkoutsSubTab] = (typeof captureWindowScrollY === 'function')
+                    ? captureWindowScrollY()
+                    : ((typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0);
+            }
             const panes = document.querySelectorAll('.workouts-subtab-pane');
             panes.forEach(p => p.classList.remove('active'));
             const targetPane = document.getElementById('workouts-subtab-' + subTabName);
@@ -54251,6 +54481,9 @@ function getCalisthenicsExpertResponse(query) {
             const targetBtn = document.getElementById('btn-subtab-workouts-' + subTabName);
             if (targetBtn) targetBtn.classList.add('active');
 
+            const changed = (currentWorkoutsSubTab !== subTabName);
+            currentWorkoutsSubTab = subTabName;
+
             if (subTabName === 'events') {
                 if (typeof initEventsListener === 'function') initEventsListener();
                 if (typeof markEventsAsRead === 'function') markEventsAsRead();
@@ -54258,12 +54491,19 @@ function getCalisthenicsExpertResponse(query) {
                 if (typeof renderLiveWorkoutStudio === 'function') renderLiveWorkoutStudio();
             }
             if (typeof updateLiveWorkoutMiniPill === 'function') updateLiveWorkoutMiniPill();
+            if (changed) {
+                const targetY = workoutsSubTabScrollY[subTabName] || 0;
+                if (typeof restoreWindowScrollY === 'function') restoreWindowScrollY(targetY);
+            }
         }
 
-        function backToArenaHub() {
+        let arenaHubScrollY = 0;
+
+        function backToArenaHub(resetScroll = false) {
             currentArenaChallengeFilter = 'all';
             const hub = document.getElementById('arena-hub-screen');
             const hdr = document.getElementById('arena-main-header');
+            const wasSubScreen = !!(hub && !hub.classList.contains('active'));
             document.querySelectorAll('.arena-subtab-pane').forEach(p => p.classList.remove('active'));
             document.querySelectorAll('.arena-subtab-btn').forEach(b => b.classList.remove('active'));
             if (hub) hub.classList.add('active');
@@ -54271,7 +54511,18 @@ function getCalisthenicsExpertResponse(query) {
             if (typeof setArenaHubDiscipline === 'function') setArenaHubDiscipline(activeArenaDiscipline, false);
             if (typeof updateArenaHubLiveBadges === 'function') updateArenaHubLiveBadges();
             if (typeof syncArenaHubScrollLock === 'function') syncArenaHubScrollLock();
-            try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
+            if (resetScroll) {
+                arenaHubScrollY = 0;
+                try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
+            } else if (wasSubScreen) {
+                if (typeof restoreWindowScrollY === 'function') {
+                    restoreWindowScrollY(arenaHubScrollY);
+                } else {
+                    try { window.scrollTo({ top: arenaHubScrollY, behavior: 'auto' }); } catch (e) {}
+                }
+            } else {
+                try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
+            }
         }
         window.backToArenaHub = backToArenaHub;
 
@@ -54284,6 +54535,12 @@ function getCalisthenicsExpertResponse(query) {
             if (!subTabName || subTabName === 'hub') {
                 backToArenaHub();
                 return;
+            }
+            const hubCheck = document.getElementById('arena-hub-screen');
+            if (hubCheck && hubCheck.classList.contains('active')) {
+                arenaHubScrollY = (typeof captureWindowScrollY === 'function')
+                    ? captureWindowScrollY()
+                    : ((typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0);
             }
             if (subTabName === 'challenges' && !preserveFilter) {
                 currentArenaChallengeFilter = 'all';
