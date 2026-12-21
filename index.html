@@ -1972,14 +1972,21 @@
             display: inline-block;
             width: 16px;
             height: 16px;
-            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-sizing: border-box;
+            border: 2px solid rgba(255, 255, 255, 0.22);
             border-top-color: var(--accent);
             border-radius: 50%;
             animation: chatSpin 0.75s linear infinite;
+            will-change: transform;
             flex-shrink: 0;
+        }
+        body.theme-light .chat-loading-spinner {
+            border-color: rgba(15, 23, 42, 0.15);
+            border-top-color: #059669;
         }
 
         @keyframes chatSpin {
+            from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
         }
 
@@ -42906,8 +42913,8 @@ function getCalisthenicsExpertResponse(query) {
         const CHAT_VIDEO_QUALITY_PRESETS = {
             sd: {
                 key: 'sd',
-                label: 'SD · 560p',
-                shortLabel: '560p (SD)',
+                label: 'SD',
+                shortLabel: 'SD',
                 maxShortSide: 560,
                 fps: 24,
                 targetBps: 820000,
@@ -42918,8 +42925,8 @@ function getCalisthenicsExpertResponse(query) {
             },
             hd: {
                 key: 'hd',
-                label: 'HD · 720p',
-                shortLabel: '720p (HD)',
+                label: 'HD',
+                shortLabel: 'HD',
                 maxShortSide: 720,
                 fps: 30,
                 targetBps: 1850000,
@@ -42929,6 +42936,60 @@ function getCalisthenicsExpertResponse(query) {
                 maxTargetBytes: 24 * 1024 * 1024
             }
         };
+
+        function probeChatVideoMetadata(file) {
+            return new Promise((resolve) => {
+                if (!file || typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+                    resolve(null);
+                    return;
+                }
+                let url = '';
+                try { url = URL.createObjectURL(file); } catch (_) { resolve(null); return; }
+                const v = document.createElement('video');
+                let settled = false;
+                const finish = (res) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(tid);
+                    try { URL.revokeObjectURL(url); } catch (_) {}
+                    try { v.src = ''; } catch (_) {}
+                    resolve(res);
+                };
+                const tid = setTimeout(() => finish(null), 2200);
+                v.preload = 'metadata';
+                v.muted = true;
+                v.playsInline = true;
+                v.onloadedmetadata = () => {
+                    const dur = (v.duration && isFinite(v.duration) && v.duration > 0) ? v.duration : 0;
+                    const w = Number(v.videoWidth) || 0;
+                    const h = Number(v.videoHeight) || 0;
+                    finish((dur > 0 && w > 0 && h > 0) ? { duration: dur, width: w, height: h } : null);
+                };
+                v.onerror = () => finish(null);
+                v.src = url;
+            });
+        }
+        window.probeChatVideoMetadata = probeChatVideoMetadata;
+
+        function estimateCompressedChatVideoBytes(file, videoMeta = null, qualityKey = 'sd') {
+            const preset = CHAT_VIDEO_QUALITY_PRESETS[qualityKey === 'hd' ? 'hd' : 'sd'];
+            const rawBytes = Math.max(0, Number(file && file.size) || 0);
+            if (rawBytes === 0) return { bytes: 0, exact: true };
+            if (videoMeta && videoMeta.duration > 0 && videoMeta.width > 0 && videoMeta.height > 0) {
+                if (!shouldCompressChatVideo(file, videoMeta.width, videoMeta.height, videoMeta.duration, preset.key)) {
+                    return { bytes: rawBytes, exact: true };
+                }
+                const dur = Math.max(1, Number(videoMeta.duration));
+                const budgetedBps = Math.floor((preset.maxTargetBytes * 8) / dur);
+                const videoBps = Math.max(360000, Math.min(preset.targetBps, budgetedBps));
+                const estBytes = Math.round((((videoBps + preset.audioBps) * dur) / 8) * 0.88);
+                return { bytes: Math.min(rawBytes, Math.max(32 * 1024, estBytes)), exact: false };
+            }
+            const fallbackRatio = preset.key === 'hd' ? 0.36 : 0.16;
+            const fallbackEst = Math.min(rawBytes, Math.min(preset.maxTargetBytes, Math.max(64 * 1024, Math.round(rawBytes * fallbackRatio))));
+            return { bytes: fallbackEst, exact: false };
+        }
+        window.estimateCompressedChatVideoBytes = estimateCompressedChatVideoBytes;
 
         function computeChatVideoTargetDimensions(srcW, srcH, qualityKey = 'sd') {
             const preset = CHAT_VIDEO_QUALITY_PRESETS[qualityKey === 'hd' ? 'hd' : 'sd'];
@@ -43646,11 +43707,17 @@ function getCalisthenicsExpertResponse(query) {
             } catch (e) {
                 previewUrl = '';
             }
+            let videoMeta = null;
+            if (type === 'video' && typeof probeChatVideoMetadata === 'function') {
+                try { videoMeta = await probeChatVideoMetadata(processedFile); } catch (_) { videoMeta = null; }
+                if (myToken !== chatMediaSelectionToken) return;
+            }
             pendingChatMedia = {
                 file: processedFile,
                 previewUrl: previewUrl,
                 type: type,
-                quality: type === 'video' ? 'sd' : null, // Predefinito: SD 560p per risparmiare memoria; l'utente può attivare HD 720p prima dell'invio
+                quality: type === 'video' ? 'sd' : null, // Predefinito: SD (560p interno); l'utente può attivare HD (720p interno) prima dell'invio
+                videoMeta: videoMeta,
                 originalName: file.name || (type === 'image' ? 'Foto' : 'Video')
             };
 
@@ -43680,12 +43747,19 @@ function getCalisthenicsExpertResponse(query) {
 
             if (chatMediaProcessingState) {
                 const pctText = (typeof chatMediaProcessingState.pct === 'number') ? ` ${chatMediaProcessingState.pct}%` : '';
+                const fullText = `${chatMediaProcessingState.label}${pctText}`;
+                const existingLabelEl = document.getElementById('chat-pending-processing-label');
+                const existingBarEl = document.getElementById('chat-pending-processing-bar');
+                // Aggiorna solo il testo in-place senza ricreare .chat-loading-spinner (evita reset a metà giro!)
+                if (existingBarEl && existingLabelEl) {
+                    existingLabelEl.textContent = fullText;
+                    if (typeof syncChatComposerActionState === 'function') syncChatComposerActionState();
+                    return;
+                }
                 container.innerHTML = `
-                    <div class="chat-pending-media-bar" style="justify-content:center; gap:8px;">
+                    <div class="chat-pending-media-bar" id="chat-pending-processing-bar" style="justify-content:center; gap:8px;">
                         <span class="chat-loading-spinner"></span>
-                        <span style="font-size:0.85rem; color:var(--accent); font-weight:600;">
-                            ${escapeHtml(chatMediaProcessingState.label)}${pctText}
-                        </span>
+                        <span id="chat-pending-processing-label" style="font-size:0.85rem; color:var(--accent); font-weight:600; font-variant-numeric:tabular-nums;">${escapeHtml(fullText)}</span>
                     </div>
                 `;
                 if (typeof syncChatComposerActionState === 'function') syncChatComposerActionState();
@@ -43719,9 +43793,12 @@ function getCalisthenicsExpertResponse(query) {
                     : `<div class="chat-pending-thumb" style="display:flex;align-items:center;justify-content:center;background:#0f172a;font-size:1.2rem;">🎬</div>`);
 
             if (isVid) {
-                const qualitySub = vidQuality === 'hd'
-                    ? `${formatFileSize(pendingChatMedia.file.size)} · Compressione HD 720p`
-                    : `${formatFileSize(pendingChatMedia.file.size)} · Compressione SD 560p`;
+                const estInfo = (typeof estimateCompressedChatVideoBytes === 'function')
+                    ? estimateCompressedChatVideoBytes(pendingChatMedia.file, pendingChatMedia.videoMeta || null, vidQuality)
+                    : { bytes: pendingChatMedia.file.size, exact: true };
+                const sizePrefix = estInfo.exact ? '' : '~';
+                const qualityTag = vidQuality === 'hd' ? 'HD' : 'SD';
+                const qualitySub = `${sizePrefix}${formatFileSize(estInfo.bytes)} · Qualità ${qualityTag}`;
                 container.innerHTML = `
                     <div class="chat-pending-media-bar is-video-pending">
                         <div class="chat-pending-top-row">
@@ -43734,9 +43811,9 @@ function getCalisthenicsExpertResponse(query) {
                         </div>
                         <div class="chat-video-quality-row">
                             <span class="chat-video-quality-label">Qualità invio</span>
-                            <div class="chat-video-quality-toggle" role="group" aria-label="Qualità compressione video">
-                                <button type="button" id="btn-chat-vid-sd" class="chat-video-quality-pill is-sd ${vidQuality === 'sd' ? 'is-active' : ''}" onclick="setPendingChatVideoQuality('sd')">SD · 560p</button>
-                                <button type="button" id="btn-chat-vid-hd" class="chat-video-quality-pill is-hd ${vidQuality === 'hd' ? 'is-active' : ''}" onclick="setPendingChatVideoQuality('hd')">HD · 720p</button>
+                            <div class="chat-video-quality-toggle" role="group" aria-label="Qualità video">
+                                <button type="button" id="btn-chat-vid-sd" class="chat-video-quality-pill is-sd ${vidQuality === 'sd' ? 'is-active' : ''}" onclick="setPendingChatVideoQuality('sd')">SD</button>
+                                <button type="button" id="btn-chat-vid-hd" class="chat-video-quality-pill is-hd ${vidQuality === 'hd' ? 'is-active' : ''}" onclick="setPendingChatVideoQuality('hd')">HD</button>
                             </div>
                         </div>
                     </div>
@@ -46147,7 +46224,7 @@ function getCalisthenicsExpertResponse(query) {
                     const playableChatVid = getPlayableCloudinaryVideoUrl(mediaUrl, vidQualityHint);
                     const posterChatVid = getCloudinaryVideoPosterUrl(mediaUrl);
                     const safeVidUrlJs = escapeHtml(playableChatVid).replace(/'/g, '&#39;');
-                    const hdBadgeHtml = vidQualityHint === 'hd' ? `<span class="chat-video-hd-badge">HD 720p</span>` : '';
+                    const hdBadgeHtml = vidQualityHint === 'hd' ? `<span class="chat-video-hd-badge">HD</span>` : '';
                     mediaHtml = `
                         <div style="max-width:280px; width:100%;">
                             <div class="chat-media-wrap">
@@ -46484,13 +46561,12 @@ function getCalisthenicsExpertResponse(query) {
                         });
                         if (compRes && compRes.file) fileToUpload = compRes.file;
                         if (fileToUpload && fileToUpload.size > MAX_CHAT_MEDIA_BYTES) {
-                            throw new Error(`Anche dopo la compressione (${qPreset.shortLabel}) il video supera i 60 MB (${formatFileSize(fileToUpload.size)}). Accorcialo o usa SD 560p.`);
+                            throw new Error(`Anche dopo la compressione (${qPreset.shortLabel}) il video supera i 60 MB (${formatFileSize(fileToUpload.size)}). Accorcialo o usa la modalità SD.`);
                         }
                     }
 
-                    if (sendBtn) sendBtn.innerHTML = `<span class="chat-loading-spinner" style="width:16px; height:16px; border-width:2px; border-top-color:currentColor;"></span>`;
                     const uploadLbl = mediaToSend.type === 'video'
-                        ? `Caricamento ${sentVideoQuality === 'hd' ? '720p HD' : '560p SD'} (${formatFileSize(fileToUpload.size)})...`
+                        ? `Caricamento ${sentVideoQuality === 'hd' ? 'HD' : 'SD'} (${formatFileSize(fileToUpload.size)})...`
                         : 'Caricamento foto...';
                     chatMediaProcessingState = {
                         type: mediaToSend.type,
