@@ -3664,6 +3664,10 @@
             font-size: 0.85rem;
             font-weight: bold;
             color: var(--text);
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .chat-thread-menu-btn {
@@ -3727,6 +3731,7 @@
         .chat-list-info {
             display: flex;
             flex-direction: column;
+            flex: 1 1 auto;
             min-width: 0;
         }
 
@@ -3734,6 +3739,9 @@
             font-size: 0.85rem;
             font-weight: bold;
             color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .chat-list-preview {
@@ -3794,7 +3802,7 @@
             cursor: pointer;
         }
 
-        .user-picker-item span {
+        .user-picker-item > span:not(.chat-list-avatar-slot):not(.user-avatar-circle) {
             flex: 1;
             min-width: 0;
             text-align: left;
@@ -4682,7 +4690,7 @@
             accent-color: var(--accent) !important;
         }
 
-        .user-picker-item span {
+        .user-picker-item > span:not(.chat-list-avatar-slot):not(.user-avatar-circle) {
             flex: 1 1 auto !important;
             min-width: 0 !important;
             text-align: left !important;
@@ -4693,6 +4701,25 @@
             overflow: hidden !important;
             text-overflow: ellipsis !important;
             display: inline-block !important;
+        }
+
+        .user-picker-item .chat-list-avatar-slot {
+            flex: 0 0 auto !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+        .user-picker-item .user-avatar-circle {
+            flex: 0 0 auto !important;
+            display: inline-flex !important;
+        }
+
+        .user-picker-item .user-avatar-initial {
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+            color: #ffffff !important;
         }
 
         /* ========================================== */
@@ -9062,8 +9089,39 @@
             color: var(--subtext);
             font-size: 0.85rem;
             font-weight: 700;
+            line-height: 1;
             cursor: pointer;
             transition: all 0.16s ease;
+        }
+        .gender-seg-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+        .gender-seg-icon svg {
+            display: block;
+            width: 15px;
+            height: 15px;
+        }
+        .gender-seg-label {
+            display: inline-flex;
+            align-items: center;
+            line-height: 1;
+        }
+        .gender-inline-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            vertical-align: middle;
+        }
+        .gender-inline-badge svg {
+            display: block;
+            width: 13px;
+            height: 13px;
+            flex-shrink: 0;
         }
         .gender-seg-btn.active {
             border-color: var(--accent);
@@ -10114,7 +10172,7 @@
             }
 
             #tab-view-chat .chat-list-item {
-                padding: 8px 12px !important;
+                padding: 8px 26px 8px 10px !important;
                 margin-bottom: 5px !important;
                 border-radius: 10px !important;
             }
@@ -17517,6 +17575,90 @@
             font-size: 0.82rem;
             border: 1.5px solid rgba(56, 189, 248, 0.35);
         }
+        /* Avatar Circolari in Chat (Lista Chat Private, Header Chat Privata & Intestazione Messaggi) */
+        .user-avatar-circle.avatar-chat-list {
+            width: 38px;
+            height: 38px;
+            font-size: 0.92rem;
+            border: 1.5px solid rgba(56, 189, 248, 0.42);
+            flex-shrink: 0;
+        }
+        .user-avatar-circle.avatar-chat-list .user-avatar-initial.is-two-chars {
+            font-size: 0.78rem;
+            letter-spacing: -0.03em;
+        }
+        .user-avatar-circle.avatar-chat-hdr {
+            width: 28px;
+            height: 28px;
+            font-size: 0.74rem;
+            border: 1.5px solid rgba(56, 189, 248, 0.45);
+            flex-shrink: 0;
+        }
+        .user-avatar-circle.avatar-chat-hdr .user-avatar-initial.is-two-chars {
+            font-size: 0.62rem;
+            letter-spacing: -0.03em;
+        }
+        .user-avatar-circle.avatar-chat-msg {
+            width: 22px;
+            height: 22px;
+            font-size: 0.64rem;
+            border: 1.5px solid rgba(56, 189, 248, 0.44);
+            flex-shrink: 0;
+        }
+        .user-avatar-circle.avatar-chat-msg .user-avatar-initial.is-two-chars {
+            font-size: 0.54rem;
+            letter-spacing: -0.04em;
+        }
+        body.theme-light .user-avatar-circle.avatar-chat-list,
+        body.theme-light .user-avatar-circle.avatar-chat-hdr,
+        body.theme-light .user-avatar-circle.avatar-chat-msg {
+            border-color: rgba(2, 132, 199, 0.42);
+        }
+        .chat-msg-head-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+            flex-wrap: wrap;
+        }
+        .chat-msg-avatar-slot,
+        .chat-list-avatar-slot,
+        .chat-thread-avatar-slot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .chat-list-group-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(99, 102, 241, 0.28));
+            border: 1.5px solid rgba(56, 189, 248, 0.42);
+            color: #7dd3fc;
+        }
+        .chat-thread-group-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.26));
+            border: 1.5px solid rgba(56, 189, 248, 0.44);
+            color: #7dd3fc;
+        }
+        body.theme-light .chat-list-group-avatar,
+        body.theme-light .chat-thread-group-avatar {
+            background: linear-gradient(135deg, #e0f2fe, #e0e7ff);
+            border-color: #7dd3fc;
+            color: #0369a1;
+        }
 
         /* Profile Photo Picker Card (Dati Account & Wizard) */
         .profile-photo-settings-card {
@@ -20057,6 +20199,7 @@
             <div class="chat-stories-strip" id="chat-stories-strip" aria-label="Storie della community"></div>
             <div class="chat-thread-header" id="chat-thread-header" style="display:none;">
                 <button class="chat-back-btn" onclick="backToPrivateList()">←</button>
+                <span class="chat-thread-avatar-slot" id="chat-thread-avatar-slot" style="display:none;"></span>
                 <span id="chat-thread-title"></span>
                 <button class="chat-thread-poll-btn" id="chat-thread-members-btn" onclick="openConversationOptionsModal()" title="Stato membri e inviti del gruppo" style="display:none; margin-left:auto; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:var(--accent); cursor:pointer; padding:3px 9px; border-radius:999px; margin-right:4px; font-size:0.72rem; font-weight:700; white-space:nowrap;"></button>
                 <button class="chat-thread-poll-btn" id="chat-thread-poll-btn" onclick="openGroupPollsModal()" title="Sondaggi del gruppo" aria-label="Sondaggi del gruppo" style="display:none; align-items:center; justify-content:center; width:34px; height:32px; padding:0; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.34); color:#38bdf8; cursor:pointer; border-radius:9px; margin-right:4px; flex-shrink:0;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" style="display:block; filter:drop-shadow(0 0 4px rgba(56, 189, 248, 0.55));"><defs><linearGradient id="chat-thrd-poll" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="20" y2="20"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#818cf8"/></linearGradient></defs><rect x="4.5" y="13" width="3.4" height="7" rx="1.5" fill="url(#chat-thrd-poll)"/><rect x="10.3" y="4" width="3.4" height="16" rx="1.5" fill="url(#chat-thrd-poll)"/><rect x="16.1" y="9" width="3.4" height="11" rx="1.5" fill="url(#chat-thrd-poll)"/></svg></button>
@@ -27678,9 +27821,11 @@ let currentUser = null;
             const myRank = (typeof getCurrentRank === 'function' && typeof getTotalXp === 'function') ? getCurrentRank(getTotalXp()) : null;
             const myRankName = myRank ? myRank.name : 'Bronzo (Novizio)';
 
+            const myQuickPhoto = (typeof userProfileData === 'object' && userProfileData && typeof userProfileData.photoUrl === 'string') ? userProfileData.photoUrl.trim() : '';
             const msgDoc = {
                 uid: currentUser.uid,
                 nickname: senderName,
+                userPhotoUrl: myQuickPhoto,
                 rank: myRankName,
                 text: cleanText,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -29073,6 +29218,7 @@ let currentUser = null;
                         activeConversationData = null;
                         const th = document.getElementById('chat-thread-header');
                         if (th) th.style.display = 'none';
+                        if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
                         const tg = document.getElementById('chat-tab-general');
                         if (tg) tg.classList.add('active');
                         const tp = document.getElementById('chat-tab-private');
@@ -29115,6 +29261,7 @@ let currentUser = null;
                 if (typeof stopUserNotificationsListener === 'function') stopUserNotificationsListener();
                 userPrivateContactsSet = new Set();
                 if (typeof _storyPrivacyFetchedUids !== 'undefined' && _storyPrivacyFetchedUids) _storyPrivacyFetchedUids.clear();
+                if (typeof fetchedUserPhotoUids !== 'undefined' && fetchedUserPhotoUids) fetchedUserPhotoUids.clear();
                 stopUnreadListeners();
                 stopEventsBadgeListener();
                 stopChallengesListeners();
@@ -29694,6 +29841,101 @@ let currentUser = null;
             return `<span class="${cls}" ${extraAttrs}><span class="${initCls}">${escapeHtml(initial)}</span></span>`;
         }
 
+        const fetchedUserPhotoUids = new Set();
+
+        function resolveUserPhotoForUid(uid, fallbackUrl = '') {
+            const idStr = uid ? String(uid) : '';
+            if (idStr && typeof currentUser !== 'undefined' && currentUser && String(currentUser.uid) === idStr) {
+                const myUrl = (typeof userProfileData === 'object' && userProfileData && typeof userProfileData.photoUrl === 'string') ? userProfileData.photoUrl.trim() : '';
+                if (isSafeAvatarUrl(myUrl)) return myUrl;
+            }
+            if (idStr && typeof userPhotoCache === 'object' && userPhotoCache && typeof userPhotoCache[idStr] === 'string' && isSafeAvatarUrl(userPhotoCache[idStr])) {
+                return userPhotoCache[idStr].trim();
+            }
+            return isSafeAvatarUrl(fallbackUrl) ? String(fallbackUrl).trim() : '';
+        }
+
+        function refreshLiveUserAvatarSlots(uid, photoUrl, fallbackNick = '') {
+            if (!uid) return;
+            const idStr = String(uid);
+            const cleanUrl = isSafeAvatarUrl(photoUrl) ? String(photoUrl).trim() : '';
+            if (typeof userPhotoCache === 'object' && userPhotoCache) {
+                userPhotoCache[idStr] = cleanUrl;
+            }
+            if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+            const escUid = idStr.replace(/["\\]/g, '\\$&');
+            document.querySelectorAll(`[data-avatar-uid="${escUid}"]`).forEach(slot => {
+                const sz = slot.getAttribute('data-avatar-size') || 'avatar-chat-msg';
+                const nick = slot.getAttribute('data-avatar-nick') || fallbackNick || 'Atleta';
+                slot.innerHTML = renderUserAvatarHtml(cleanUrl, nick, sz);
+            });
+        }
+
+        function ensureUserPhotoHydrated(uid, fallbackNick = '') {
+            if (!uid || typeof db === 'undefined') return;
+            const idStr = String(uid);
+            if (typeof currentUser !== 'undefined' && currentUser && String(currentUser.uid) === idStr) return;
+            if (fetchedUserPhotoUids.has(idStr)) return;
+            if (typeof userPhotoCache === 'object' && userPhotoCache && isSafeAvatarUrl(userPhotoCache[idStr])) return;
+            fetchedUserPhotoUids.add(idStr);
+            db.collection("users").doc(idStr).get().then(uDoc => {
+                if (!uDoc || !uDoc.exists) return;
+                const d = uDoc.data() || {};
+                const url = typeof d.photoUrl === 'string' ? d.photoUrl.trim() : '';
+                refreshLiveUserAvatarSlots(idStr, url, d.nickname || fallbackNick);
+                if (typeof getCurrentRank === 'function' && typeof refreshChatRankBadgesForUid === 'function' && typeof d.totalXp === 'number') {
+                    refreshChatRankBadgesForUid(idStr, getCurrentRank(d.totalXp));
+                }
+            }).catch(() => {});
+        }
+
+        function renderChatGroupAvatarHtml(sizeClass = 'chat-list-group-avatar') {
+            const iconSz = sizeClass === 'chat-thread-group-avatar' ? 15 : 19;
+            return `<span class="${sizeClass}" aria-hidden="true"><svg viewBox="0 0 24 24" width="${iconSz}" height="${iconSz}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>`;
+        }
+
+        function updateChatThreadHeaderAvatar(conv) {
+            const slot = document.getElementById('chat-thread-avatar-slot');
+            if (!slot) return;
+            if (!conv) {
+                slot.style.display = 'none';
+                slot.innerHTML = '';
+                slot.removeAttribute('data-avatar-uid');
+                slot.removeAttribute('data-avatar-size');
+                slot.removeAttribute('data-avatar-nick');
+                return;
+            }
+            if (conv.type === 'group') {
+                slot.removeAttribute('data-avatar-uid');
+                slot.removeAttribute('data-avatar-size');
+                slot.removeAttribute('data-avatar-nick');
+                slot.innerHTML = renderChatGroupAvatarHtml('chat-thread-group-avatar');
+                slot.style.display = 'inline-flex';
+                return;
+            }
+            const myUid = (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? String(currentUser.uid) : '';
+            const otherUid = Array.isArray(conv.participants)
+                ? (conv.participants.find(p => p && String(p) !== myUid) || '')
+                : '';
+            const title = (typeof conversationDisplayName === 'function') ? conversationDisplayName(conv) : 'Chat';
+            const fallbackPhoto = (conv.participantPhotos && otherUid && conv.participantPhotos[otherUid]) ? conv.participantPhotos[otherUid] : '';
+            const photoUrl = resolveUserPhotoForUid(otherUid, fallbackPhoto);
+            slot.setAttribute('data-avatar-uid', String(otherUid));
+            slot.setAttribute('data-avatar-size', 'avatar-chat-hdr');
+            slot.setAttribute('data-avatar-nick', String(title));
+            slot.innerHTML = renderUserAvatarHtml(photoUrl, title, 'avatar-chat-hdr');
+            slot.style.display = 'inline-flex';
+            if (otherUid && !photoUrl) ensureUserPhotoHydrated(otherUid, title);
+        }
+
+        if (typeof window !== 'undefined') {
+            window.resolveUserPhotoForUid = resolveUserPhotoForUid;
+            window.refreshLiveUserAvatarSlots = refreshLiveUserAvatarSlots;
+            window.ensureUserPhotoHydrated = ensureUserPhotoHydrated;
+            window.renderChatGroupAvatarHtml = renderChatGroupAvatarHtml;
+            window.updateChatThreadHeaderAvatar = updateChatThreadHeaderAvatar;
+        }
+
         function compute1080pImageDimensions(srcW, srcH, options = {}) {
             const squareCrop = !!options.squareCrop;
             const maxShort = Math.max(64, Number(options.maxShort) || 1080);
@@ -29828,6 +30070,7 @@ let currentUser = null;
                 if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
                 if (typeof renderProfileSettings === 'function') renderProfileSettings();
                 if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
+                if (typeof refreshLiveUserAvatarSlots === 'function') refreshLiveUserAvatarSlots(currentUser.uid, newUrl, userNickname);
                 if (typeof showAppToast === 'function') showAppToast('Foto profilo aggiornata!', 'success');
                 return { ok: true, photoUrl: newUrl, photoPublicId: newPubId };
             } catch (err) {
@@ -29881,6 +30124,7 @@ let currentUser = null;
                     if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
                     if (typeof renderProfileSettings === 'function') renderProfileSettings();
                     if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
+                    if (typeof refreshLiveUserAvatarSlots === 'function') refreshLiveUserAvatarSlots(currentUser.uid, '', userNickname);
                     if (typeof showAppToast === 'function') showAppToast('Foto profilo rimossa.', 'info');
                 } catch (err) {
                     if (typeof showAppToast === 'function') showAppToast('Errore rimozione foto profilo.', 'error');
@@ -29958,6 +30202,7 @@ let currentUser = null;
                     if (prevPhoto !== userProfileData.photoUrl) {
                         if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
                         if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
+                        if (typeof refreshLiveUserAvatarSlots === 'function') refreshLiveUserAvatarSlots(uid, userProfileData.photoUrl, userNickname);
                     }
                     syncCurrentUserModerationUI(prevMod, userProfileData, true);
                 }
@@ -29993,6 +30238,7 @@ let currentUser = null;
                 if (typeof stopUserNotificationsListener === 'function') stopUserNotificationsListener();
                 userPrivateContactsSet = new Set();
                 if (typeof _storyPrivacyFetchedUids !== 'undefined' && _storyPrivacyFetchedUids) _storyPrivacyFetchedUids.clear();
+                if (typeof fetchedUserPhotoUids !== 'undefined' && fetchedUserPhotoUids) fetchedUserPhotoUids.clear();
                 loadStreakLocally();
                 userState = JSON.parse(localStorage.getItem('naiontrackState')) || {};
                 userWorkoutXp = parseFloat(localStorage.getItem(getWorkoutXpStorageKey())) || 0;
@@ -30035,6 +30281,7 @@ let currentUser = null;
                 activeConversationId = null;
                 activeConversationData = null;
                 document.getElementById('chat-thread-header').style.display = 'none';
+                if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
                 const aiHeaderBarAuth = document.getElementById('ai-helper-header-bar');
                 if (aiHeaderBarAuth) aiHeaderBarAuth.style.display = 'none';
                 document.getElementById('chat-tab-general').classList.add('active');
@@ -30864,8 +31111,8 @@ function updateUI() {
                     <h3 class="wizard-title">⚖️ Genere, Altezza & Peso</h3>
                     <p class="wizard-desc">Configura i tuoi dati biometrici per il calcolo del BMI adattato al genere e scegli la visibilità del profilo.</p>
                     <div class="gender-seg-group" style="margin-bottom:10px;">
-                        <button type="button" class="gender-seg-btn ${wizardState.gender !== 'female' ? 'active' : ''}" id="wiz-gender-male" onclick="selectWizardGender('male')">♂️ Uomo</button>
-                        <button type="button" class="gender-seg-btn ${wizardState.gender === 'female' ? 'active' : ''}" id="wiz-gender-female" onclick="selectWizardGender('female')">♀️ Donna</button>
+                        <button type="button" class="gender-seg-btn ${wizardState.gender !== 'female' ? 'active' : ''}" id="wiz-gender-male" onclick="selectWizardGender('male')"><span class="gender-seg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="14.5" r="5.5"/><path d="M13.4 10.6L19.5 4.5"/><path d="M14.5 4.5h5v5"/></svg></span><span class="gender-seg-label">Uomo</span></button>
+                        <button type="button" class="gender-seg-btn ${wizardState.gender === 'female' ? 'active' : ''}" id="wiz-gender-female" onclick="selectWizardGender('female')"><span class="gender-seg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.8" r="5.2"/><path d="M12 14v6.5"/><path d="M8.8 17.5h6.4"/></svg></span><span class="gender-seg-label">Donna</span></button>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                         <div class="auth-form-group" style="text-align:left;">
@@ -33865,8 +34112,8 @@ function updateUI() {
                     <div class="auth-form-group" style="margin-bottom:10px;">
                         <label style="margin-bottom:6px; display:block;">Genere (per calcolo BMI personalizzato)</label>
                         <div class="gender-seg-group" id="profile-gender-group">
-                            <button type="button" class="gender-seg-btn ${curProfileGender === 'male' ? 'active' : ''}" id="profile-gender-male" onclick="selectProfileGender('male')">♂️ Uomo</button>
-                            <button type="button" class="gender-seg-btn ${curProfileGender === 'female' ? 'active' : ''}" id="profile-gender-female" onclick="selectProfileGender('female')">♀️ Donna</button>
+                            <button type="button" class="gender-seg-btn ${curProfileGender === 'male' ? 'active' : ''}" id="profile-gender-male" onclick="selectProfileGender('male')"><span class="gender-seg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="14.5" r="5.5"/><path d="M13.4 10.6L19.5 4.5"/><path d="M14.5 4.5h5v5"/></svg></span><span class="gender-seg-label">Uomo</span></button>
+                            <button type="button" class="gender-seg-btn ${curProfileGender === 'female' ? 'active' : ''}" id="profile-gender-female" onclick="selectProfileGender('female')"><span class="gender-seg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.8" r="5.2"/><path d="M12 14v6.5"/><path d="M8.8 17.5h6.4"/></svg></span><span class="gender-seg-label">Donna</span></button>
                         </div>
                     </div>
                     <div class="profile-settings-grid">
@@ -37404,9 +37651,11 @@ function updateUI() {
                 ? `🏁 Ha completato "${payload.name}" (${payload.durationMin} min · ${payload.doneSets} serie)`
                 : `📋 Ha condiviso la scheda "${payload.name}" (${(payload.exercises || []).length} esercizi)`;
 
+            const mySharePhoto = (typeof userProfileData === 'object' && userProfileData && typeof userProfileData.photoUrl === 'string') ? userProfileData.photoUrl.trim() : '';
             const msgDoc = {
                 uid: currentUser.uid,
                 nickname: senderName,
+                userPhotoUrl: mySharePhoto,
                 rank: myRank ? myRank.name : 'Bronzo (Novizio)',
                 type: kind,
                 text: previewText,
@@ -39961,7 +40210,11 @@ function updateUI() {
                 const height = data.heightCm;
                 const weight = data.weightKg;
                 const userGender = (data.gender === 'female' || data.gender === 'male') ? data.gender : null;
-                const genderBadge = userGender === 'female' ? '♀️ Donna · ' : (userGender === 'male' ? '♂️ Uomo · ' : '');
+                const genderBadge = userGender === 'female'
+                    ? `<span class="gender-inline-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.8" r="5.2"/><path d="M12 14v6.5"/><path d="M8.8 17.5h6.4"/></svg><span>Donna</span></span> · `
+                    : (userGender === 'male'
+                        ? `<span class="gender-inline-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="14.5" r="5.5"/><path d="M13.4 10.6L19.5 4.5"/><path d="M14.5 4.5h5v5"/></svg><span>Uomo</span></span> · `
+                        : '');
 
                 let bmiHtml = `<div class="user-profile-bmi-strip"><span>Altezza e peso non inseriti</span></div>`;
                 if (height && weight) {
@@ -46082,6 +46335,7 @@ function getCalisthenicsExpertResponse(query) {
             const membersBtn = document.getElementById('chat-thread-members-btn');
             if (membersBtn) membersBtn.style.display = 'none';
             if (typeof hideGroupInviteStatusBar === 'function') hideGroupInviteStatusBar();
+            if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
 
             const chatMessages = document.getElementById('chat-messages');
             if (chatMessages) {
@@ -47960,9 +48214,11 @@ function getCalisthenicsExpertResponse(query) {
 
                 if (hasExistingDm) {
                     const myRankObj = (typeof getCurrentRank === 'function' && typeof getTotalXp === 'function') ? getCurrentRank(getTotalXp()) : null;
+                    const myStoryReplyPhoto = (typeof userProfileData === 'object' && userProfileData && typeof userProfileData.photoUrl === 'string') ? userProfileData.photoUrl.trim() : '';
                     await convRef.collection("messages").add({
                         uid: myUid,
                         nickname: myNick,
+                        userPhotoUrl: myStoryReplyPhoto,
                         rank: (myRankObj && myRankObj.name) || '',
                         text: text,
                         storyReply: storyQuote,
@@ -52134,10 +52390,17 @@ function getCalisthenicsExpertResponse(query) {
                     const rRankStyle = rRankObj && rRankObj.tierColor ? `color:${rRankObj.tierColor}; border-color:${rRankObj.tierColor}66; background:${rRankObj.tierColor}1f;` : (rRankLbl ? '' : 'display:none;');
                     const rRankInner = buildChatRankTagInnerHtml(rRankObj, rRankLbl);
                     const delBtnHtml = isMeRoutine ? `<div class="chat-msg-actions"><button class="chat-msg-action-btn" title="Elimina" onclick="askDeleteChatMessage('${escapeJsAttr(m.id || '')}')">🗑️</button></div>` : '';
+                    const rSenderNick = m.nickname || 'Atleta';
+                    const rSenderPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(m.uid, m.userPhotoUrl || '') : '';
+                    if (m.uid && !rSenderPhoto && typeof ensureUserPhotoHydrated === 'function') ensureUserPhotoHydrated(m.uid, rSenderNick);
+                    const rAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                        ? `<span class="chat-msg-avatar-slot" data-avatar-uid="${escapeHtml(m.uid || '')}" data-avatar-size="avatar-chat-msg" data-avatar-nick="${escapeHtml(rSenderNick)}">${renderUserAvatarHtml(rSenderPhoto, rSenderNick, 'avatar-chat-msg')}</span>`
+                        : '';
                     html += `
                         <div class="chat-message chat-message-rich-card ${isMeRoutine ? 'chat-message-mine' : ''}" data-msg-id="${escapeHtml(m.id || '')}">
-                            <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-                                <span class="chat-msg-author" style="margin-bottom:0;">${escapeHtml(m.nickname || 'Atleta')}</span>
+                            <div class="chat-msg-head-row" style="margin-bottom:6px;">
+                                ${rAvatarHtml}
+                                <span class="chat-msg-author" style="margin-bottom:0;">${escapeHtml(rSenderNick)}</span>
                                 <span class="chat-rank-tag" data-uid="${m.uid || ''}" style="${rRankStyle}">${rRankInner}</span>
                             </div>
                             <div class="chat-routine-card">
@@ -52186,10 +52449,17 @@ function getCalisthenicsExpertResponse(query) {
                     const sRankInner = buildChatRankTagInnerHtml(sRankObj, sRankLbl);
                     const delBtnHtml = isMeSum ? `<div class="chat-msg-actions"><button class="chat-msg-action-btn" title="Elimina" onclick="askDeleteChatMessage('${escapeJsAttr(m.id || '')}')">🗑️</button></div>` : '';
                     const hasSnapshot = !!(ws.routineSnapshot && Array.isArray(ws.routineSnapshot.exercises) && ws.routineSnapshot.exercises.length > 0);
+                    const sSenderNick = m.nickname || 'Atleta';
+                    const sSenderPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(m.uid, m.userPhotoUrl || '') : '';
+                    if (m.uid && !sSenderPhoto && typeof ensureUserPhotoHydrated === 'function') ensureUserPhotoHydrated(m.uid, sSenderNick);
+                    const sAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                        ? `<span class="chat-msg-avatar-slot" data-avatar-uid="${escapeHtml(m.uid || '')}" data-avatar-size="avatar-chat-msg" data-avatar-nick="${escapeHtml(sSenderNick)}">${renderUserAvatarHtml(sSenderPhoto, sSenderNick, 'avatar-chat-msg')}</span>`
+                        : '';
                     html += `
                         <div class="chat-message chat-message-rich-card ${isMeSum ? 'chat-message-mine' : ''}" data-msg-id="${escapeHtml(m.id || '')}">
-                            <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-                                <span class="chat-msg-author" style="margin-bottom:0;">${escapeHtml(m.nickname || 'Atleta')}</span>
+                            <div class="chat-msg-head-row" style="margin-bottom:6px;">
+                                ${sAvatarHtml}
+                                <span class="chat-msg-author" style="margin-bottom:0;">${escapeHtml(sSenderNick)}</span>
                                 <span class="chat-rank-tag" data-uid="${m.uid || ''}" style="${sRankStyle}">${sRankInner}</span>
                             </div>
                             <div class="chat-workout-card">
@@ -52292,11 +52562,15 @@ function getCalisthenicsExpertResponse(query) {
                     resolvedRankObj = findRankByName(userRankCache[m.uid] || m.rank);
                     if (m.uid && !fetchedLiveChatRankUids.has(m.uid)) {
                         fetchedLiveChatRankUids.add(m.uid);
+                        if (typeof fetchedUserPhotoUids !== 'undefined' && fetchedUserPhotoUids) fetchedUserPhotoUids.add(m.uid);
                         db.collection("users").doc(m.uid).get().then(uDoc => {
                             if (uDoc.exists) {
-                                const uData = uDoc.data();
+                                const uData = uDoc.data() || {};
                                 const r = getCurrentRank(uData.totalXp || 0);
                                 refreshChatRankBadgesForUid(m.uid, r);
+                                if (typeof refreshLiveUserAvatarSlots === 'function') {
+                                    refreshLiveUserAvatarSlots(m.uid, typeof uData.photoUrl === 'string' ? uData.photoUrl.trim() : '', uData.nickname || m.nickname || 'Anonimo');
+                                }
                             }
                         }).catch(err => console.error("Errore recupero rank utente:", err));
                     }
@@ -52424,10 +52698,18 @@ function getCalisthenicsExpertResponse(query) {
                     </div>
                 ` : '';
 
+                const msgSenderNick = m.nickname || 'Anonimo';
+                const msgSenderPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(m.uid, m.userPhotoUrl || '') : '';
+                if (m.uid && !msgSenderPhoto && typeof ensureUserPhotoHydrated === 'function') ensureUserPhotoHydrated(m.uid, msgSenderNick);
+                const msgAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                    ? `<span class="chat-msg-avatar-slot" data-avatar-uid="${escapeHtml(m.uid || '')}" data-avatar-size="avatar-chat-msg" data-avatar-nick="${escapeHtml(msgSenderNick)}">${renderUserAvatarHtml(msgSenderPhoto, msgSenderNick, 'avatar-chat-msg')}</span>`
+                    : '';
+
                 html += `
                     <div class="chat-message ${isMe ? 'chat-message-mine' : ''}" data-msg-id="${escapeHtml(m.id || '')}">
-                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px; flex-wrap:wrap;">
-                            <span class="chat-msg-author" style="margin-bottom:0;">${escapeHtml(m.nickname || 'Anonimo')}</span>
+                        <div class="chat-msg-head-row">
+                            ${msgAvatarHtml}
+                            <span class="chat-msg-author" style="margin-bottom:0;">${escapeHtml(msgSenderNick)}</span>
                             <span class="chat-rank-tag" data-uid="${m.uid || ''}" style="${rankTagStyle}">${rankTagInnerHtml}</span>
                         </div>
                         ${storyReplyHtml}
@@ -52567,9 +52849,11 @@ function getCalisthenicsExpertResponse(query) {
             const myRank = getCurrentRank(getTotalXp());
             const myRankName = myRank ? myRank.name : 'Bronzo (Novizio)';
 
+            const mySenderPhoto = (typeof userProfileData === 'object' && userProfileData && typeof userProfileData.photoUrl === 'string') ? userProfileData.photoUrl.trim() : '';
             const msgDoc = {
                 uid: currentUser.uid,
                 nickname: userNickname || (currentUser.email ? currentUser.email.split('@')[0] : 'Anonimo'),
+                userPhotoUrl: mySenderPhoto,
                 rank: myRankName,
                 text: msgText,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -52854,12 +53138,35 @@ function getCalisthenicsExpertResponse(query) {
 
                     let html = invitesHtml;
                     convs.forEach(c => {
+                        if (typeof isActiveSharedConversation === 'function' && !isActiveSharedConversation(c, currentUser ? currentUser.uid : null)) {
+                            return;
+                        }
                         const title = conversationDisplayName(c);
                         const rawPreview = (c.lastMessageText || '').trim();
                         const preview = rawPreview
                             ? escapeHtml(rawPreview.slice(0, 40) + (rawPreview.length > 40 ? '…' : ''))
                             : 'Nessun messaggio ancora';
-                        const icon = c.type === 'group' ? '👥' : '👤';
+
+                        let avatarBlockHtml = '';
+                        if (c.type === 'group') {
+                            avatarBlockHtml = (typeof renderChatGroupAvatarHtml === 'function')
+                                ? renderChatGroupAvatarHtml('chat-list-group-avatar')
+                                : `<span class="chat-list-icon">👥</span>`;
+                        } else {
+                            const myUidStr = currentUser ? String(currentUser.uid) : '';
+                            const otherUid = Array.isArray(c.participants)
+                                ? (c.participants.find(p => p && String(p) !== myUidStr) || '')
+                                : '';
+                            const otherPhoto = (typeof resolveUserPhotoForUid === 'function')
+                                ? resolveUserPhotoForUid(otherUid, (c.participantPhotos && otherUid && c.participantPhotos[otherUid]) ? c.participantPhotos[otherUid] : '')
+                                : '';
+                            if (otherUid && !otherPhoto && typeof ensureUserPhotoHydrated === 'function') {
+                                ensureUserPhotoHydrated(otherUid, title);
+                            }
+                            avatarBlockHtml = (typeof renderUserAvatarHtml === 'function')
+                                ? `<span class="chat-list-avatar-slot" data-avatar-uid="${escapeHtml(otherUid)}" data-avatar-size="avatar-chat-list" data-avatar-nick="${escapeHtml(title)}">${renderUserAvatarHtml(otherPhoto, title, 'avatar-chat-list')}</span>`
+                                : `<span class="chat-list-icon">👤</span>`;
+                        }
 
                         // Controllo se la specifica chat ha messaggi non letti per l'utente corrente
                         let isUnread = false;
@@ -52880,7 +53187,7 @@ function getCalisthenicsExpertResponse(query) {
 
                         html += `
                             <div class="chat-list-item" onclick="openConversation('${c.id}')">
-                                <span class="chat-list-icon">${icon}</span>
+                                ${avatarBlockHtml}
                                 <div class="chat-list-info">
                                     <span class="chat-list-name">${escapeHtml(title)}</span>
                                     <span class="chat-list-preview">${preview}</span>
@@ -52943,6 +53250,7 @@ function getCalisthenicsExpertResponse(query) {
                                 activeConversationId = null;
                                 activeConversationData = null;
                                 document.getElementById('chat-thread-header').style.display = 'none';
+                                if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
                                 const aiHeaderBarRemoved = document.getElementById('ai-helper-header-bar');
                                 if (aiHeaderBarRemoved) aiHeaderBarRemoved.style.display = 'none';
                                 const pollBtn = document.getElementById('chat-thread-poll-btn');
@@ -52958,6 +53266,7 @@ function getCalisthenicsExpertResponse(query) {
                         activeConversationData = Object.assign({ id: doc.id }, data);
                         const titleEl = document.getElementById('chat-thread-title');
                         if (titleEl) titleEl.innerText = conversationDisplayName(activeConversationData);
+                        if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(activeConversationData);
                         const pollBtnLive = document.getElementById('chat-thread-poll-btn');
                         if (pollBtnLive) {
                             pollBtnLive.style.display = activeConversationData.type === 'group' ? 'inline-flex' : 'none';
@@ -53194,6 +53503,7 @@ function getCalisthenicsExpertResponse(query) {
             document.getElementById('chat-thread-header').style.display = 'flex';
             const aiHeaderBarConv = document.getElementById('ai-helper-header-bar');
             if (aiHeaderBarConv) aiHeaderBarConv.style.display = 'none';
+            if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
             document.getElementById('chat-thread-title').innerText = '...';
             document.getElementById('chat-messages').innerHTML = `<p style="color: var(--subtext); text-align:center; font-size:0.85rem;">Caricamento...</p>`;
 
@@ -53212,6 +53522,7 @@ function getCalisthenicsExpertResponse(query) {
                 }
                 activeConversationData = Object.assign({ id: doc.id }, data);
                 document.getElementById('chat-thread-title').innerText = conversationDisplayName(activeConversationData);
+                if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(activeConversationData);
                 const pollBtn = document.getElementById('chat-thread-poll-btn');
                 if (pollBtn) {
                     pollBtn.style.display = activeConversationData.type === 'group' ? 'inline-flex' : 'none';
@@ -53244,6 +53555,7 @@ function getCalisthenicsExpertResponse(query) {
             activeConversationData = null;
             setChatThreadFocusMode(false);
             document.getElementById('chat-thread-header').style.display = 'none';
+            if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
             const aiHeaderBarBack = document.getElementById('ai-helper-header-bar');
             if (aiHeaderBarBack) aiHeaderBarBack.style.display = 'none';
             const pollBtn = document.getElementById('chat-thread-poll-btn');
@@ -53313,7 +53625,9 @@ function getCalisthenicsExpertResponse(query) {
                     const data = doc.data() || {};
                     const rawNick = data.nickname || data.displayName || (data.email ? data.email.split('@')[0] : '');
                     const name = (rawNick && rawNick.trim().length > 0) ? rawNick.trim() : ('Atleta ' + doc.id.slice(0, 5));
-                    newChatAllUsers.push({ uid: doc.id, nickname: name });
+                    const photoUrl = typeof data.photoUrl === 'string' ? data.photoUrl.trim() : '';
+                    if (typeof userPhotoCache === 'object' && userPhotoCache) userPhotoCache[doc.id] = photoUrl;
+                    newChatAllUsers.push({ uid: doc.id, nickname: name, photoUrl: photoUrl });
                 });
                 newChatAllUsers.sort((a, b) => a.nickname.localeCompare(b.nickname));
                 renderUserPickerList('');
@@ -53347,10 +53661,15 @@ function getCalisthenicsExpertResponse(query) {
 
             const renderItem = (u) => {
                 const isSelected = !!newChatSelectedUsers[u.uid];
+                const uPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(u.uid, u.photoUrl || '') : (u.photoUrl || '');
+                const uAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                    ? `<span class="chat-list-avatar-slot" data-avatar-uid="${escapeHtml(u.uid)}" data-avatar-size="avatar-chat-hdr" data-avatar-nick="${escapeHtml(u.nickname)}">${renderUserAvatarHtml(uPhoto, u.nickname, 'avatar-chat-hdr')}</span>`
+                    : '';
                 return `
-                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
+                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 10px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
                         ${newChatMode === 'group' ? `<input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">` : ''}
-                        <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: #ffffff !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
+                        ${uAvatarHtml}
+                        <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: var(--text) !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
                     </div>
                 `;
             };
@@ -55265,9 +55584,22 @@ function getCalisthenicsExpertResponse(query) {
                     </div>
                 </div>
             ` : '';
+            const fromNick = inv.fromNickname || 'Un utente';
+            let invAvatarHtml = '';
+            if (isGroup) {
+                invAvatarHtml = (typeof renderChatGroupAvatarHtml === 'function')
+                    ? renderChatGroupAvatarHtml('chat-thread-group-avatar')
+                    : '';
+            } else {
+                const invPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(inv.fromUid, inv.fromPhotoUrl || '') : '';
+                if (inv.fromUid && !invPhoto && typeof ensureUserPhotoHydrated === 'function') ensureUserPhotoHydrated(inv.fromUid, fromNick);
+                invAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                    ? `<span class="chat-list-avatar-slot" data-avatar-uid="${escapeHtml(inv.fromUid || '')}" data-avatar-size="avatar-chat-hdr" data-avatar-nick="${escapeHtml(fromNick)}">${renderUserAvatarHtml(invPhoto, fromNick, 'avatar-chat-hdr')}</span>`
+                    : '';
+            }
             return `
                 <div class="chat-invite-item" data-chat-invite-id="${escapeHtml(inv.id || '')}" data-conv-id="${escapeHtml(inv.convId || '')}">
-                    <div style="font-weight:700; color:var(--text);">${isGroup ? '👥 Gruppo: ' + escapeHtml(inv.groupName || 'Gruppo') : '👤 ' + escapeHtml(inv.fromNickname || 'Un utente')}</div>
+                    <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:var(--text);">${invAvatarHtml}<span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${isGroup ? 'Gruppo: ' + escapeHtml(inv.groupName || 'Gruppo') : escapeHtml(fromNick)}</span></div>
                     <div style="font-size:0.75rem; color:var(--subtext); margin-top:2px;">${isGroup ? `Invitato da <strong>${escapeHtml(inv.fromNickname || 'Anonimo')}</strong>` : (hasStoryReply ? 'Risposta privata alla storia · decidi se continuare la chat' : 'Ti ha invitato a una chat privata')}</div>
                     ${storyPreviewHtml}
                     <div class="chat-invite-actions">
@@ -63578,6 +63910,7 @@ function getCalisthenicsExpertResponse(query) {
                     if (tabAi) tabAi.classList.add('active');
                     if (threadHeader) threadHeader.style.display = 'none';
                     if (typeof hideGroupInviteStatusBar === 'function') hideGroupInviteStatusBar();
+                    if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
                     if (aiHeaderBar) aiHeaderBar.style.display = 'flex';
                     if (titleEl) titleEl.innerHTML = `${window.APP_ICONS ? window.APP_ICONS.bot : '🤖'} <span>AI Helper Coach</span>`;
                     if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
@@ -63602,6 +63935,7 @@ function getCalisthenicsExpertResponse(query) {
                     if (tabAi) tabAi.classList.remove('active');
                     if (threadHeader) threadHeader.style.display = 'none';
                     if (typeof hideGroupInviteStatusBar === 'function') hideGroupInviteStatusBar();
+                    if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
                     if (aiHeaderBar) aiHeaderBar.style.display = 'none';
                     if (titleEl) titleEl.innerHTML = `${window.APP_ICONS ? window.APP_ICONS.user : '👤'} <span>Chat Private</span>`;
                     if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
@@ -63614,6 +63948,7 @@ function getCalisthenicsExpertResponse(query) {
                     if (tabAi) tabAi.classList.remove('active');
                     if (threadHeader) threadHeader.style.display = 'none';
                     if (typeof hideGroupInviteStatusBar === 'function') hideGroupInviteStatusBar();
+                    if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
                     if (aiHeaderBar) aiHeaderBar.style.display = 'none';
                     if (titleEl) titleEl.innerHTML = `${window.APP_ICONS ? window.APP_ICONS.chat : '💬'} <span>Chat Generale</span>`;
                     stopConversationsListener();
