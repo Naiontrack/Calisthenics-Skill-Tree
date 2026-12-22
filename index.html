@@ -17764,12 +17764,23 @@
             display: none;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
         }
         .story-viewer-overlay.active {
             display: flex;
+        }
+        .story-viewer-carousel {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-sizing: border-box;
         }
         .story-viewer-stage {
             position: relative;
@@ -17781,13 +17792,174 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
+            z-index: 4;
+            transition: width 0.2s ease, height 0.2s ease, border-radius 0.2s ease;
         }
-        @media (min-width: 540px) {
+        /* Anteprime Storia Precedente & Successiva (Mobile peek + PC full card) */
+        .story-side-preview {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 22px;
+            height: calc(100dvh - 76px);
+            padding: 0;
+            margin: 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: #0b1120;
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 6;
+            color: #ffffff;
+            transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+        }
+        .story-side-preview.is-prev {
+            left: 0;
+            border-left: none;
+            border-radius: 0 14px 14px 0;
+        }
+        .story-side-preview.is-next {
+            right: 0;
+            border-right: none;
+            border-radius: 14px 0 0 14px;
+        }
+        .story-side-preview.is-empty {
+            display: none;
+            pointer-events: none;
+        }
+        .story-side-preview-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: blur(4px) brightness(0.45);
+            transform: scale(1.08);
+            pointer-events: none;
+        }
+        .story-side-preview-bg.is-video-grad {
+            background: linear-gradient(155deg, #0f172a 0%, #1d4ed8 55%, #0284c7 100%);
+            filter: brightness(0.62);
+        }
+        .story-side-preview-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(2, 6, 23, 0.35) 0%, rgba(2, 6, 23, 0.62) 100%);
+            pointer-events: none;
+        }
+        .story-side-preview-mobile-chev {
+            position: relative;
+            z-index: 2;
+            font-size: 1.05rem;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .story-side-preview-meta {
+            display: none;
+            position: relative;
+            z-index: 2;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 10px;
+            text-align: center;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .story-side-preview-dir {
+            font-size: 0.67rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #bae6fd;
+            background: rgba(14, 165, 233, 0.24);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .story-side-preview-nick {
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.78);
+            max-width: 170px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .story-side-preview-chev-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+        }
+        @media (max-width: 679px) {
+            .story-viewer-carousel.has-prev .story-viewer-stage,
+            .story-viewer-carousel.has-next .story-viewer-stage {
+                width: calc(100vw - 56px);
+                height: calc(100dvh - 18px);
+                border-radius: 18px;
+                box-shadow: 0 12px 38px rgba(0, 0, 0, 0.75);
+                border: 1px solid rgba(255, 255, 255, 0.12);
+            }
+        }
+        @media (min-width: 680px) {
+            .story-viewer-carousel {
+                gap: 24px;
+                padding: 16px 24px;
+            }
             .story-viewer-stage {
-                height: min(92dvh, 840px);
+                width: min(390px, 46vw);
+                max-width: 420px;
+                height: min(90dvh, 800px);
                 border-radius: 20px;
                 box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
-                border: 1px solid rgba(255, 255, 255, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.12);
+            }
+            .story-side-preview {
+                position: relative;
+                top: auto;
+                left: auto;
+                right: auto;
+                transform: none;
+                width: min(210px, 22vw);
+                height: min(64dvh, 520px);
+                border-radius: 18px !important;
+                border: 1px solid rgba(255, 255, 255, 0.16) !important;
+                opacity: 0.76;
+                flex-shrink: 0;
+                box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+            }
+            .story-side-preview:hover {
+                opacity: 0.98;
+                transform: scale(1.03);
+                border-color: rgba(56, 189, 248, 0.65) !important;
+            }
+            .story-side-preview.is-empty {
+                display: flex;
+                visibility: hidden;
+                pointer-events: none;
+            }
+            .story-side-preview-mobile-chev {
+                display: none;
+            }
+            .story-side-preview-meta {
+                display: flex;
             }
         }
         .story-viewer-media-wrap {
@@ -18650,6 +18822,160 @@
             align-items: center;
             gap: 5px;
             cursor: pointer;
+        }
+
+        /* Card Eccezioni Privacy Storie in Profilo -> Privacy, Notifiche & Guida */
+        .story-privacy-exc-card {
+            margin-top: 12px;
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: 13px;
+            background: rgba(14, 165, 233, 0.06);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            box-sizing: border-box;
+        }
+        body.theme-light .story-privacy-exc-card {
+            background: #f0f9ff;
+            border-color: #bae6fd;
+        }
+        .story-exc-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+        .story-exc-tab-btn {
+            padding: 7px 8px;
+            border-radius: 10px;
+            border: 1px solid var(--line-color);
+            background: var(--surface-2, rgba(255, 255, 255, 0.04));
+            color: var(--subtext);
+            font-size: 0.73rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.16s ease;
+        }
+        .story-exc-tab-btn.active {
+            background: rgba(14, 165, 233, 0.18);
+            border-color: #0ea5e9;
+            color: #38bdf8;
+        }
+        body.theme-light .story-exc-tab-btn {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.12);
+            color: #475569;
+        }
+        body.theme-light .story-exc-tab-btn.active {
+            background: #e0f2fe;
+            border-color: #0284c7;
+            color: #0369a1;
+        }
+        .story-exc-search-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px 11px;
+            border-radius: 10px;
+            border: 1px solid var(--line-color);
+            background: var(--surface-2, rgba(255, 255, 255, 0.05));
+            color: var(--text);
+            font-size: 0.8rem;
+            font-weight: 600;
+            outline: none;
+        }
+        .story-exc-search-input:focus {
+            border-color: #0ea5e9;
+        }
+        body.theme-light .story-exc-search-input {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.14);
+            color: #0f172a;
+        }
+        .story-exc-results {
+            margin-top: 6px;
+            max-height: 170px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .story-exc-result-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 9px;
+            background: var(--surface-1, rgba(255, 255, 255, 0.04));
+            border: 1px solid var(--line-color);
+        }
+        body.theme-light .story-exc-result-row {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.1);
+        }
+        .story-exc-add-btn {
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(14, 165, 233, 0.48);
+            background: rgba(14, 165, 233, 0.16);
+            color: #38bdf8;
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        body.theme-light .story-exc-add-btn {
+            background: #e0f2fe;
+            color: #0369a1;
+            border-color: #7dd3fc;
+        }
+        .story-exc-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .story-exc-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 7px 4px 5px;
+            border-radius: 999px;
+            background: rgba(14, 165, 233, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.36);
+            color: var(--text);
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .story-exc-chip.is-hidden-chip {
+            background: rgba(239, 68, 68, 0.12);
+            border-color: rgba(248, 113, 113, 0.42);
+        }
+        body.theme-light .story-exc-chip {
+            background: #ffffff;
+            border-color: #7dd3fc;
+            color: #0f172a;
+        }
+        body.theme-light .story-exc-chip.is-hidden-chip {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            color: #991b1b;
+        }
+        .story-exc-chip-remove {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(148, 163, 184, 0.25);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            cursor: pointer;
+            font-size: 0.78rem;
+            line-height: 1;
         }
         body.theme-light .story-comment-replies-toggle {
             color: #0284c7;
@@ -20258,21 +20584,25 @@
         </div>
     </div>
 
-    <!-- VISUALIZZATORE STORIE FULLSCREEN STILE INSTAGRAM -->
+    <!-- VISUALIZZATORE STORIE FULLSCREEN STILE INSTAGRAM (CON ANTEPRIMA PREC/SUCC SU MOBILE & PC) -->
     <div class="story-viewer-overlay" id="story-viewer-overlay" role="dialog" aria-modal="true" aria-label="Visualizzatore storie">
-        <div class="story-viewer-stage" id="story-viewer-stage">
-            <div class="story-viewer-media-wrap" id="story-viewer-media-wrap"></div>
-            <div class="story-viewer-top-scrim"></div>
-            <div class="story-viewer-bottom-scrim"></div>
-            <div class="story-viewer-progress-bars" id="story-viewer-progress-bars"></div>
-            <div class="story-viewer-header" id="story-viewer-header"></div>
-            <div class="story-viewer-tap-zones" id="story-viewer-tap-zones">
-                <div class="story-tap-prev" id="story-tap-prev"></div>
-                <div class="story-tap-next" id="story-tap-next"></div>
+        <div class="story-viewer-carousel" id="story-viewer-carousel">
+            <button type="button" class="story-side-preview is-prev is-empty" id="story-side-prev" onclick="event.stopPropagation(); prevStorySlide();" aria-label="Storia precedente" title="Storia precedente"></button>
+            <div class="story-viewer-stage" id="story-viewer-stage" onclick="event.stopPropagation();">
+                <div class="story-viewer-media-wrap" id="story-viewer-media-wrap"></div>
+                <div class="story-viewer-top-scrim"></div>
+                <div class="story-viewer-bottom-scrim"></div>
+                <div class="story-viewer-progress-bars" id="story-viewer-progress-bars"></div>
+                <div class="story-viewer-header" id="story-viewer-header"></div>
+                <div class="story-viewer-tap-zones" id="story-viewer-tap-zones">
+                    <div class="story-tap-prev" id="story-tap-prev"></div>
+                    <div class="story-tap-next" id="story-tap-next"></div>
+                </div>
+                <div class="story-viewer-footer" id="story-viewer-footer"></div>
+                <div class="story-viewers-sheet" id="story-viewers-sheet"></div>
+                <div class="story-comments-sheet" id="story-comments-sheet"></div>
             </div>
-            <div class="story-viewer-footer" id="story-viewer-footer"></div>
-            <div class="story-viewers-sheet" id="story-viewers-sheet"></div>
-            <div class="story-comments-sheet" id="story-comments-sheet"></div>
+            <button type="button" class="story-side-preview is-next is-empty" id="story-side-next" onclick="event.stopPropagation(); nextStorySlide();" aria-label="Storia successiva" title="Storia successiva"></button>
         </div>
     </div>
 
@@ -20904,6 +21234,9 @@
             { key: 'privateChat', icon: '💬', label: 'Chat Private & Gruppi', desc: 'Messaggi diretti e nei gruppi' },
             { key: 'generalChat', icon: '🌐', label: 'Chat Generale', desc: 'Messaggi nella chat community globale' },
             { key: 'chatInvites', icon: '✉️', label: 'Inviti Chat & Gruppi', desc: 'Richieste di nuove chat o gruppi' },
+            { key: 'storyComments', icon: '🔵', label: 'Commenti alle Storie', desc: 'Quando qualcuno commenta una tua storia' },
+            { key: 'storyReplies', icon: '↩️', label: 'Risposte ai Commenti Storie', desc: 'Quando qualcuno risponde a un tuo commento' },
+            { key: 'storyCommentLikes', icon: '❤️', label: 'Like ai Commenti Storie', desc: 'Quando il creatore mette Mi piace al tuo commento' },
             { key: 'polls', icon: '📊', label: 'Sondaggi & Allenamenti', desc: 'Nuovi sondaggi, voti e scadenze Forse' },
             { key: 'duels', icon: '⚔️', label: 'Duelli Reps 1vs1', desc: 'Inviti, turni dei round e risultati' },
             { key: 'xpChallenges', icon: '🏹', label: 'Corsa agli XP & Sfide', desc: 'Inviti sfida e sorpassi in classifica' },
@@ -20952,7 +21285,13 @@
             if (!opts || typeof opts !== 'object') return null;
             const t = String(opts.type || '');
             const mode = String(opts.challengeMode || '');
-            if (t === 'test' || t === 'activation' || t === 'problemReport' || t === 'banUpdate' || t === 'story') return null; // sempre consentiti
+            if (t === 'test' || t === 'activation' || t === 'problemReport' || t === 'banUpdate') return null; // sempre consentiti
+            if (t === 'story') {
+                const ev = String(opts.storyEvent || '');
+                if (ev === 'reply') return 'storyReplies';
+                if (ev === 'commentLike') return 'storyCommentLikes';
+                return 'storyComments';
+            }
             if (t === 'general') return 'generalChat';
             if (t === 'chat') return 'privateChat';
             if (t === 'chatInvite') return 'chatInvites';
@@ -21078,6 +21417,9 @@
                 if (data.challengeMode) params.set('notifMode', String(data.challengeMode));
                 if (data.msgId) params.set('notifMsgId', String(data.msgId));
                 if (data.pollId) params.set('notifPollId', String(data.pollId));
+                if (data.storyId) params.set('notifStoryId', String(data.storyId));
+                if (data.storyOwnerUid) params.set('notifStoryOwnerUid', String(data.storyOwnerUid));
+                if (data.openComments) params.set('notifOpenComments', '1');
                 const qs = params.toString();
                 return qs ? `${base}?${qs}` : base;
             } catch (_) {
@@ -28485,9 +28827,18 @@ let currentUser = null;
                             generalChatMuteReason: data.generalChatMuteReason || '',
                             generalChatMutedBy: data.generalChatMutedBy || '',
                             generalChatMutedAt: data.generalChatMutedAt || null,
-                            nicknameHistory: Array.isArray(data.nicknameHistory) ? data.nicknameHistory : []
+                            nicknameHistory: Array.isArray(data.nicknameHistory) ? data.nicknameHistory : [],
+                            storyAllowedUids: Array.isArray(data.storyAllowedUids) ? data.storyAllowedUids.map(String) : [],
+                            storyHiddenUids: Array.isArray(data.storyHiddenUids) ? data.storyHiddenUids.map(String) : [],
+                            storyExceptionNames: (data.storyExceptionNames && typeof data.storyExceptionNames === 'object') ? Object.assign({}, data.storyExceptionNames) : {}
                         };
                         if (typeof userPrivacyCache === 'object' && userPrivacyCache) userPrivacyCache[user.uid] = userProfileData.isPublic !== false;
+                        if (typeof userStoryExceptionsCache === 'object' && userStoryExceptionsCache) {
+                            userStoryExceptionsCache[user.uid] = {
+                                allowed: userProfileData.storyAllowedUids.slice(),
+                                hidden: userProfileData.storyHiddenUids.slice()
+                            };
+                        }
                         try { localStorage.setItem('naiontrackGender', userProfileData.gender); } catch (_) {}
                         if (typeof syncCurrentUserModerationUI === 'function') syncCurrentUserModerationUI(null, userProfileData, false);
                         if (typeof loadUserNotifPrefs === 'function') {
@@ -29275,6 +29626,9 @@ let currentUser = null;
         // =========================================================================
         const userPhotoCache = {};
         const userPrivacyCache = {};
+        const userStoryExceptionsCache = {};
+        const _storyAuthorPrivacyUnsubs = {};
+        const _liveAuthorPrivacyReadyUids = new Set();
         let userPrivateContactsSet = new Set();
         let profilePhotoUploadBusy = false;
 
@@ -29890,6 +30244,12 @@ let currentUser = null;
                     const photoUrl = typeof data.photoUrl === 'string' ? data.photoUrl.trim() : '';
                     if (typeof userPhotoCache === 'object' && userPhotoCache) userPhotoCache[doc.id] = photoUrl;
                     if (typeof userPrivacyCache === 'object' && userPrivacyCache) userPrivacyCache[doc.id] = data.isPublic !== false;
+                    if (typeof userStoryExceptionsCache === 'object' && userStoryExceptionsCache && (Array.isArray(data.storyAllowedUids) || Array.isArray(data.storyHiddenUids))) {
+                        userStoryExceptionsCache[doc.id] = {
+                            allowed: Array.isArray(data.storyAllowedUids) ? data.storyAllowedUids.map(String) : [],
+                            hidden: Array.isArray(data.storyHiddenUids) ? data.storyHiddenUids.map(String) : []
+                        };
+                    }
 
                     usersList.push({
                         id: doc.id,
@@ -31431,7 +31791,7 @@ function updateUI() {
                 dock: 'bottom',
                 targetSelectors: ['#chat-tabs'],
                 interactivePrompt: false,
-                body: 'Passa fra <strong>Generale</strong>, <strong>Private & Gruppi</strong> e <strong>Coach AI</strong> (legge skill Calisthenics, PR Palestra e tonnellaggio):<ul class="app-tour-bullets"><li><strong>Storie 24h:</strong> condividi foto e video (visibili 24 ore in Chat Generale, Classifica e Profilo). Tutti possono mettere <strong>like</strong>, <strong>commentare</strong>, <strong>rispondere ai commenti</strong> con notifiche o <strong>rispondere in privato</strong> (con approvazione chat 0/3 gg). Se imposti il profilo privato, le tue storie restano visibili solo a chi ha già una chat privata o un gruppo con te.</li><li>Importi schede condivise <strong>kg × rip</strong> in 1 tap, salvi foto con zoom in <strong>Galleria Foto o File</strong> e tiri giù le notifiche per la <strong>risposta veloce</strong>.</li></ul>',
+                body: 'Passa fra <strong>Generale</strong>, <strong>Private & Gruppi</strong> e <strong>Coach AI</strong> (legge skill Calisthenics, PR Palestra e tonnellaggio):<ul class="app-tour-bullets"><li><strong>Storie 24h:</strong> condividi foto e video (visibili 24 ore in Chat Generale, Classifica e Profilo) con anteprima della storia precedente e successiva sia su telefono sia su PC. Tutti possono mettere <strong>like</strong>, <strong>commentare</strong>, <strong>rispondere ai commenti</strong> o <strong>rispondere in privato</strong> (con approvazione 0/3 gg). Con profilo privato vedono le storie solo chi ha una chat/gruppo attivo con te o le tue eccezioni.</li><li>Importi schede condivise <strong>kg × rip</strong> in 1 tap, salvi foto con zoom in <strong>Galleria Foto o File</strong> e tiri giù le notifiche per la <strong>risposta veloce</strong>.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('chat');
@@ -31455,11 +31815,11 @@ function updateUI() {
             {
                 id: 'profile_notifications',
                 icon: 'bell',
-                title: 'Notifiche Push & Filtri per Sezione',
+                title: 'Privacy Storie, Eccezioni & Notifiche',
                 dock: 'bottom',
                 targetSelectors: ['#profile-subpanel-privacy', '#profile-push-toggle'],
                 interactivePrompt: false,
-                body: 'Rimani aggiornato anche ad <strong>app chiusa</strong> senza mai farti disturbare:<ul class="app-tour-bullets"><li>Attiva <strong>Notifiche Telefono</strong>, suono/vibrazione in-app e scegli quali sezioni ricevere (Chat, Sondaggi, Duelli, Raid, Scala...).</li><li>Puoi riaprire questa guida quando vuoi premendo <strong>Apri Guida</strong> in <strong>Profilo → Privacy, Notifiche & Guida</strong>.</li></ul>',
+                body: 'Controlla privacy delle storie e avvisi anche ad <strong>app chiusa</strong>:<ul class="app-tour-bullets"><li><strong>Eccezioni Privacy Storie:</strong> aggiungi utenti in <strong>Consenti anche a</strong> (anche con profilo privato) o in <strong>Nascondi a</strong>; se elimini una chat, la visibilità delle storie private si revoca subito.</li><li><strong>Notifiche Telefono & Filtri:</strong> personalizza suono/vibrazione e tutte le sezioni, incluse <strong>Commenti, Risposte e Like alle Storie</strong>. Riapri il tour con <strong>Apri Guida</strong> qui dentro.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
@@ -33522,7 +33882,8 @@ function updateUI() {
                         </label>
                         <span id="privacy-toggle-label" style="font-size: 0.85rem; font-weight: 600; display:inline-flex; align-items:center; gap:6px;">${isPublic ? '<span style="color:var(--accent); font-weight:700;">Profilo Pubblico</span>' : '<span style="color:#f59e0b; font-weight:700;">Profilo Privato</span>'}</span>
                     </div>
-                    <p style="font-size: 0.75rem; color: var(--subtext); margin-top: 6px; margin-bottom: 0;">Se il profilo è pubblico, gli altri utenti potranno vedere le skill sbloccate, l'altezza e il peso cliccando sul tuo nome in classifica. Se è privato, nessuno potrà vederli.</p>
+                    <p style="font-size: 0.75rem; color: var(--subtext); margin-top: 6px; margin-bottom: 0;">Se il profilo è pubblico, gli altri utenti potranno vedere le skill sbloccate, l'altezza e il peso cliccando sul tuo nome in classifica. Se è privato, nessuno potrà vederli e le tue Storie 24h saranno visibili solo a chi ha una chat privata o un gruppo attivo con te.</p>
+                    ${currentUser ? `<div class="story-privacy-exc-card" id="story-privacy-exceptions-card"></div>` : ''}
                     <div class="privacy-toggle-row" style="${pushRowStyle}">
                         <div style="display:flex; align-items:center; gap: 8px;">
                             <label class="switch" style="${isUnsupportedIOS ? 'cursor: not-allowed;' : ''}">
@@ -33597,6 +33958,7 @@ function updateUI() {
             if (wInput) wInput.oninput = () => { updateBmiPreview(); highlightProfileSaveReminder(); };
             window.highlightProfileSaveReminder = highlightProfileSaveReminder;
             updateBmiPreview();
+            if (typeof renderStoryPrivacyExceptionsCard === 'function') renderStoryPrivacyExceptionsCard();
             if (typeof applyProfileSettingsSubpanelFilter === 'function') applyProfileSettingsSubpanelFilter();
             if (typeof updateProfileHubSubtitles === 'function') updateProfileHubSubtitles();
             if (typeof clearAutofilledSkillSearchIfNeeded === 'function') {
@@ -33818,21 +34180,256 @@ function updateUI() {
                     userPrivacyCache[currentUser.uid] = isPublic;
                 }
                 db.collection("users").doc(currentUser.uid).set({ isPublic: isPublic }, { merge: true }).catch(() => {});
-                try {
-                    db.collection("stories").where("uid", "==", currentUser.uid).get().then(snap => {
-                        snap.forEach(d => {
-                            d.ref.set({ authorIsPublic: isPublic }, { merge: true }).catch(() => {});
-                        });
-                    }).catch(() => {});
-                } catch (_) {}
+                if (typeof syncStoryPrivacyToActiveStories === 'function') {
+                    syncStoryPrivacyToActiveStories();
+                } else {
+                    try {
+                        db.collection("stories").where("uid", "==", currentUser.uid).get().then(snap => {
+                            snap.forEach(d => {
+                                d.ref.set({ authorIsPublic: isPublic }, { merge: true }).catch(() => {});
+                            });
+                        }).catch(() => {});
+                    } catch (_) {}
+                }
+                if (typeof renderStoryPrivacyExceptionsCard === 'function') renderStoryPrivacyExceptionsCard();
                 if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
                 if (typeof updateProfileHubSubtitles === 'function') updateProfileHubSubtitles();
                 if (typeof showAppToast === 'function') {
-                    showAppToast(isPublic ? 'Profilo impostato su Pubblico.' : 'Profilo impostato su Privato: le tue storie sono visibili solo a chi ha una chat o un gruppo privato con te.', 'info');
+                    showAppToast(isPublic ? 'Profilo impostato su Pubblico.' : 'Profilo impostato su Privato: le tue storie sono visibili solo a chi ha una chat/gruppo attivo con te o alle tue eccezioni.', 'info');
                 }
             } else if (typeof window.highlightProfileSaveReminder === 'function') {
                 window.highlightProfileSaveReminder();
             }
+        }
+
+        // =========================================================================
+        // ECCEZIONI PRIVACY STORIE (CONSENTI ANCHE A... / NASCONDI STORIE A...)
+        // =========================================================================
+        let activeStoryExcTab = 'allowed'; // 'allowed' | 'hidden'
+        let storyExcUsersDirectory = null;
+        let storyExcSearchQuery = '';
+
+        function getMyStoryPrivacyExceptions() {
+            const p = (typeof userProfileData === 'object' && userProfileData) ? userProfileData : {};
+            return {
+                allowed: Array.isArray(p.storyAllowedUids) ? p.storyAllowedUids.map(String) : [],
+                hidden: Array.isArray(p.storyHiddenUids) ? p.storyHiddenUids.map(String) : [],
+                names: (p.storyExceptionNames && typeof p.storyExceptionNames === 'object') ? p.storyExceptionNames : {}
+            };
+        }
+
+        function syncStoryPrivacyToActiveStories() {
+            if (!currentUser || typeof db === 'undefined') return;
+            const isPub = !(userProfileData && userProfileData.isPublic === false);
+            const exc = getMyStoryPrivacyExceptions();
+            if (typeof userPrivacyCache === 'object' && userPrivacyCache) userPrivacyCache[currentUser.uid] = isPub;
+            if (typeof userStoryExceptionsCache === 'object' && userStoryExceptionsCache) {
+                userStoryExceptionsCache[currentUser.uid] = { allowed: exc.allowed.slice(), hidden: exc.hidden.slice() };
+            }
+            if (typeof activeStoriesCache !== 'undefined' && Array.isArray(activeStoriesCache)) {
+                activeStoriesCache.forEach(s => {
+                    if (s && String(s.uid) === String(currentUser.uid)) {
+                        s.authorIsPublic = isPub;
+                        s.storyAllowedUids = exc.allowed.slice();
+                        s.storyHiddenUids = exc.hidden.slice();
+                    }
+                });
+            }
+            db.collection("stories").where("uid", "==", currentUser.uid).get().then(snap => {
+                snap.forEach(d => {
+                    d.ref.set({
+                        authorIsPublic: isPub,
+                        storyAllowedUids: exc.allowed,
+                        storyHiddenUids: exc.hidden
+                    }, { merge: true }).catch(() => {});
+                });
+            }).catch(() => {});
+        }
+
+        function ensureStoryExcUsersDirectoryLoaded() {
+            if (Array.isArray(storyExcUsersDirectory)) return Promise.resolve(storyExcUsersDirectory);
+            if (typeof db === 'undefined') return Promise.resolve([]);
+            return db.collection("users").get().then(snap => {
+                const list = [];
+                snap.forEach(doc => {
+                    const d = doc.data() || {};
+                    if (typeof isRealRegisteredUserDoc === 'function' && !isRealRegisteredUserDoc(d)) return;
+                    const nick = (typeof d.nickname === 'string' && d.nickname.trim())
+                        ? d.nickname.trim()
+                        : ((typeof resolveAdminUserDisplayName === 'function') ? resolveAdminUserDisplayName(d) : 'Atleta');
+                    list.push({
+                        uid: doc.id,
+                        nickname: nick,
+                        photoUrl: typeof d.photoUrl === 'string' ? d.photoUrl.trim() : ''
+                    });
+                });
+                list.sort((a, b) => a.nickname.localeCompare(b.nickname, 'it'));
+                storyExcUsersDirectory = list;
+                return list;
+            }).catch(() => []);
+        }
+
+        function renderStoryPrivacyExceptionsCard() {
+            const card = document.getElementById('story-privacy-exceptions-card');
+            if (!card) return;
+            if (!currentUser) {
+                card.style.display = 'none';
+                return;
+            }
+            card.style.display = 'block';
+            const isPub = !(userProfileData && userProfileData.isPublic === false);
+            const exc = getMyStoryPrivacyExceptions();
+            const activeList = activeStoryExcTab === 'allowed' ? exc.allowed : exc.hidden;
+
+            const hintText = isPub
+                ? 'Profilo Pubblico attivo: tutti gli utenti loggati vedono le tue storie. Aggiungi eccezioni in <strong>Nascondi a</strong> per escludere utenti specifici.'
+                : 'Profilo Privato attivo: le tue storie sono visibili solo a chi ha una chat privata o un gruppo attivo con te. Usa <strong>Consenti anche a</strong> per aggiungere persone extra, oppure <strong>Nascondi a</strong> per escluderle.';
+
+            const chipsHtml = activeList.length === 0
+                ? `<div style="font-size:0.73rem; color:var(--subtext); margin-top:7px;">${activeStoryExcTab === 'allowed' ? 'Nessuna eccezione aggiunta in "Consenti anche a".' : 'Nessun utente nascosto dalle tue storie.'}</div>`
+                : `<div class="story-exc-chips">${activeList.map(uid => {
+                    const label = exc.names[uid] || (storyExcUsersDirectory && (storyExcUsersDirectory.find(u => u.uid === uid) || {}).nickname) || 'Atleta';
+                    const safeUid = escapeJsAttr(uid);
+                    const chipCls = activeStoryExcTab === 'hidden' ? 'story-exc-chip is-hidden-chip' : 'story-exc-chip';
+                    return `<span class="${chipCls}" data-exc-uid="${escapeHtml(uid)}">
+                        <span>${escapeHtml(label)}</span>
+                        <button type="button" class="story-exc-chip-remove" onclick="removeStoryPrivacyException('${activeStoryExcTab}', '${safeUid}')" aria-label="Rimuovi eccezione" title="Rimuovi">×</button>
+                    </span>`;
+                }).join('')}</div>`;
+
+            card.innerHTML = `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <div style="font-size:0.8rem; font-weight:800; color:var(--text);">🛡️ Eccezioni Privacy Storie</div>
+                    <span style="font-size:0.68rem; font-weight:800; color:${isPub ? '#38bdf8' : '#f59e0b'};">${isPub ? 'Pubblico' : 'Privato'}</span>
+                </div>
+                <div id="story-privacy-exc-hint" style="font-size:0.72rem; color:var(--subtext); margin-top:4px; line-height:1.4;">${hintText}</div>
+                <div class="story-exc-tabs">
+                    <button type="button" id="btn-story-exc-tab-allowed" class="story-exc-tab-btn ${activeStoryExcTab === 'allowed' ? 'active' : ''}" onclick="switchStoryExcTab('allowed')" style="white-space:nowrap;">Consenti (${exc.allowed.length})</button>
+                    <button type="button" id="btn-story-exc-tab-hidden" class="story-exc-tab-btn ${activeStoryExcTab === 'hidden' ? 'active' : ''}" onclick="switchStoryExcTab('hidden')" style="white-space:nowrap;">Nascondi (${exc.hidden.length})</button>
+                </div>
+                <input type="text" id="story-exc-search-input" class="story-exc-search-input" value="${escapeHtml(storyExcSearchQuery)}" placeholder="${activeStoryExcTab === 'allowed' ? 'Cerca utente da autorizzare...' : 'Cerca utente da nascondere...'}" autocomplete="off" oninput="searchStoryExceptionUsers(this.value)">
+                <div id="story-exc-search-results" class="story-exc-results"></div>
+                ${chipsHtml}
+            `;
+
+            if (storyExcSearchQuery.trim()) {
+                searchStoryExceptionUsers(storyExcSearchQuery);
+            }
+        }
+
+        function switchStoryExcTab(tab) {
+            activeStoryExcTab = (tab === 'hidden') ? 'hidden' : 'allowed';
+            renderStoryPrivacyExceptionsCard();
+        }
+
+        async function searchStoryExceptionUsers(rawVal) {
+            storyExcSearchQuery = String(rawVal || '');
+            const box = document.getElementById('story-exc-search-results');
+            if (!box) return;
+            const q = (typeof normalizeUserSearchText === 'function') ? normalizeUserSearchText(storyExcSearchQuery) : storyExcSearchQuery.trim().toLowerCase();
+            if (!q) {
+                box.innerHTML = '';
+                return;
+            }
+            const dir = await ensureStoryExcUsersDirectoryLoaded();
+            const qCompact = q.replace(/\s+/g, '');
+            const myUid = currentUser ? String(currentUser.uid) : '';
+            const exc = getMyStoryPrivacyExceptions();
+            const alreadyInActive = new Set(activeStoryExcTab === 'allowed' ? exc.allowed : exc.hidden);
+
+            const matches = dir.filter(u => {
+                if (!u || !u.uid || String(u.uid) === myUid) return false;
+                if (alreadyInActive.has(String(u.uid))) return false;
+                const nn = (typeof normalizeUserSearchText === 'function') ? normalizeUserSearchText(u.nickname) : String(u.nickname || '').toLowerCase();
+                return nn.includes(q) || (qCompact && nn.replace(/\s+/g, '').includes(qCompact));
+            }).slice(0, 8);
+
+            if (matches.length === 0) {
+                box.innerHTML = `<div style="font-size:0.73rem; color:var(--subtext); padding:4px 2px;">Nessun atleta trovato.</div>`;
+                return;
+            }
+            box.innerHTML = matches.map(u => {
+                const safeUid = escapeJsAttr(u.uid);
+                const safeNick = escapeJsAttr(u.nickname);
+                const avHtml = (typeof renderUserAvatarHtml === 'function') ? renderUserAvatarHtml(u.photoUrl, u.nickname, 'avatar-lb') : '';
+                return `
+                    <div class="story-exc-result-row">
+                        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+                            ${avHtml}
+                            <span style="font-size:0.78rem; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(u.nickname)}</span>
+                        </div>
+                        <button type="button" class="story-exc-add-btn" onclick="addStoryPrivacyException('${activeStoryExcTab}', '${safeUid}', '${safeNick}')">+ Aggiungi</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function persistMyStoryPrivacyExceptions() {
+            if (!currentUser || typeof db === 'undefined') return;
+            const exc = getMyStoryPrivacyExceptions();
+            db.collection("users").doc(currentUser.uid).set({
+                storyAllowedUids: exc.allowed,
+                storyHiddenUids: exc.hidden,
+                storyExceptionNames: exc.names
+            }, { merge: true }).catch(() => {});
+            syncStoryPrivacyToActiveStories();
+        }
+
+        function addStoryPrivacyException(mode, targetUid, targetNick) {
+            if (!currentUser || !targetUid || String(targetUid) === String(currentUser.uid)) return;
+            const uidStr = String(targetUid);
+            if (!userProfileData || typeof userProfileData !== 'object') userProfileData = {};
+            const allowed = Array.isArray(userProfileData.storyAllowedUids) ? userProfileData.storyAllowedUids.map(String) : [];
+            const hidden = Array.isArray(userProfileData.storyHiddenUids) ? userProfileData.storyHiddenUids.map(String) : [];
+            const names = (userProfileData.storyExceptionNames && typeof userProfileData.storyExceptionNames === 'object')
+                ? Object.assign({}, userProfileData.storyExceptionNames)
+                : {};
+            names[uidStr] = String(targetNick || 'Atleta');
+
+            if (mode === 'allowed') {
+                if (!allowed.includes(uidStr)) allowed.push(uidStr);
+                userProfileData.storyAllowedUids = allowed;
+                userProfileData.storyHiddenUids = hidden.filter(u => u !== uidStr);
+            } else {
+                if (!hidden.includes(uidStr)) hidden.push(uidStr);
+                userProfileData.storyHiddenUids = hidden;
+                userProfileData.storyAllowedUids = allowed.filter(u => u !== uidStr);
+            }
+            userProfileData.storyExceptionNames = names;
+            storyExcSearchQuery = '';
+            persistMyStoryPrivacyExceptions();
+            renderStoryPrivacyExceptionsCard();
+            if (typeof showAppToast === 'function') {
+                showAppToast(
+                    mode === 'allowed'
+                        ? `${names[uidStr]} aggiunto alle eccezioni: ora può vedere le tue storie.`
+                        : `Le tue storie sono ora nascoste a ${names[uidStr]}.`,
+                    'success'
+                );
+            }
+        }
+
+        function removeStoryPrivacyException(mode, targetUid) {
+            if (!currentUser || !targetUid) return;
+            const uidStr = String(targetUid);
+            if (!userProfileData || typeof userProfileData !== 'object') userProfileData = {};
+            if (mode === 'allowed') {
+                userProfileData.storyAllowedUids = (Array.isArray(userProfileData.storyAllowedUids) ? userProfileData.storyAllowedUids : []).map(String).filter(u => u !== uidStr);
+            } else {
+                userProfileData.storyHiddenUids = (Array.isArray(userProfileData.storyHiddenUids) ? userProfileData.storyHiddenUids : []).map(String).filter(u => u !== uidStr);
+            }
+            persistMyStoryPrivacyExceptions();
+            renderStoryPrivacyExceptionsCard();
+            if (typeof showAppToast === 'function') showAppToast('Eccezione privacy storie rimossa.', 'info');
+        }
+
+        if (typeof window !== 'undefined') {
+            window.renderStoryPrivacyExceptionsCard = renderStoryPrivacyExceptionsCard;
+            window.switchStoryExcTab = switchStoryExcTab;
+            window.searchStoryExceptionUsers = searchStoryExceptionUsers;
+            window.addStoryPrivacyException = addStoryPrivacyException;
+            window.removeStoryPrivacyException = removeStoryPrivacyException;
+            window.syncStoryPrivacyToActiveStories = syncStoryPrivacyToActiveStories;
         }
 
         function selectProfileGender(g) {
@@ -40618,30 +41215,31 @@ function updateUI() {
                     "   - Diario: storico allenamenti con filtro rapido Tutti / Calisthenics / Palestra, riepilogo volume settimanale per muscolo e tonnellaggio, più aggiunta/modifica manuale di una sessione.",
                     "   - Sondaggi: sondaggi della community con scadenza automatica dell'opzione 'Forse' (dopo la scadenza non si può più votare Forse e arriva la notifica di promemoria).",
                     "3. ARENA (Tasto Classifica Globale in alto + Switch Calisthenics | Palestra con pallini rossi su ciascuna disciplina e su ogni card):",
-                    "   - Classifica Globale: somma XP Calisthenics + XP Palestra + XP Allenamenti + Bonus Inviti. Cliccando un atleta (se ha Profilo Pubblico) si apre la Scheda Atleta con progressi Calisthenics e Palestra divisi in sezioni separate, senza mai esporre i carichi kg locali altrui.",
+                    "   - Classifica Globale: somma XP Calisthenics + XP Palestra + XP Allenamenti + Bonus Inviti. Include una barra di ricerca per nome (che conserva il rank globale reale #posizione) e mostra gli anelli blu/azzurri cliccabili delle Storie attive sia sulle righe della classifica sia dentro la Scheda Atleta. Cliccando un atleta (se ha Profilo Pubblico) si apre la Scheda Atleta con progressi Calisthenics e Palestra divisi in sezioni separate, senza mai esporre i carichi kg locali altrui.",
                     "   - Arena Calisthenics (6 modalità competitive): Duello Reps 1vs1 (+5.000 XP), Sfida Solitaria PvE (1.000–10k XP), Corsa agli XP (500–25k XP + Ruota), Re della Settimana (+3.000 XP), Scala Infinita (sopravvivenza), Raid di Squadra (Co-op Boss + MVP).",
                     "   - Arena Palestra (3 sfide MULTIPLAYER competitive e cooperative tra amici con inviti, notifiche push/in-app, video verifica Coach Ares AI e ricompense XP da Arena):",
                     "     a) Meet di Forza 1RM (2–6 Atleti · +4.000 XP 1° / +5.000 XP in Totale Big 3 · +1.500 2° · +750 3°): gara massimali su Squat, Panca, Stacco, OHP o Totale Big 3 con 3 tentativi ufficiali, rampa guidata 1RM integrata, classifica equa (Forza Relativa × BW oppure +% Miglioramento PR) e convalida video AI + peer-vote tra gli sfidanti.",
                     "     b) Duello Sala Pesi 1vs1 (AMRAP al meglio dei 3 Round · +5.000 XP vincitore · +500 XP premio onore): 3 round su 3 esercizi Palestra con carico calibrato in % BW o carico fisso uguale, ripetizioni certificate da Coach Ares AI.",
                     "     c) Raid del Titano di Ferro (Co-op 2–6 Atleti · +2.000 / +3.500 / +5.000 XP + +1.500 XP MVP): abbatti insieme alla squadra il Titano di Ferro, Colosso d'Acciaio o Golem di Titanio a colpi di ripetizioni AI o tonnellaggio (kg) su Full Palestra, Spinta, Tirata o Gambe.",
-                    "4. CHAT (3 viste: Chat Generale, Chat Private & Gruppi, Coach Ares AI):",
-                    "   - Chat Generale e Private/Gruppi: messaggi di testo, audio vocali, foto/video (su telefono il salvataggio foto chiede se salvare in Galleria Foto o File), sondaggi di gruppo, inviti a chat/gruppi, e condivisione + importazione in 1 tap di schede allenamento Calisthenics, Palestra o Ibride.",
+                    "4. CHAT & STORIE 24H (3 viste: Chat Generale, Chat Private & Gruppi, Coach Ares AI — accesso richiesto per vedere/scrivere chat e guardare/pubblicare storie):",
+                    "   - Storie 24h (sopra Chat Generale, in Classifica e nel Profilo Atleta): foto e video visibili per 24 ore con eliminazione automatica. Il cerchio blu sfumato azzurro indica storie non viste, diventa blu pieno e slitta dietro dopo la visione. Il visualizzatore mostra l'anteprima della storia precedente e successiva sia su telefono sia su PC (click/tap sulle anteprime, tap ai lati o frecce tastiera). Supporta Mi piace alla storia, commenti, like ai commenti per tutti (col badge 'Piace all'autore' + notifica se messo dal creatore), risposte nidificate espandibili ('Risposte (N)') con notifiche, eliminazione silenziosa dei commenti da parte del creatore, e risposta in privato (con approvazione chat 0/3 gg se non esiste già una DM e citazione cliccabile in chat che riapre la storia).",
+                    "   - Chat Generale e Private/Gruppi: messaggi di testo, audio vocali, foto/video compressi SD/HD (su telefono il salvataggio foto chiede se salvare in Galleria Foto o File, con zoom nel lightbox), sondaggi di gruppo, inviti a chat/gruppi, e condivisione + importazione in 1 tap di schede allenamento Calisthenics, Palestra o Ibride.",
                     "   - Coach Ares AI: chat multimodale con Form Check fotografico (foto di profilo a 90°) e conoscenza live del profilo atleta e di tutta l'app.",
-                    "5. PROFILO (Hero Card principale + 6 sezioni dedicate + pannello Admin solo per Staff/Founder):",
-                    "   - Hero Card Profilo (visibile sulla schermata principale di Profilo): mostra Nickname, badge verificato, Streak giorni consecutivi, Grado/Rank, Email o modalità Locale, XP Totali e pulsante 'Scheda' (apre la propria Scheda Tecnica Completa pubblica).",
+                    "5. PROFILO (Hero Card principale + 7 sezioni dedicate + pannello Admin solo per Staff/Founder):",
+                    "   - Hero Card Profilo (visibile sulla schermata principale di Profilo): mostra Foto Profilo rotonda (o iniziali del nickname, 2 lettere per nomi composti), Nickname, badge verificato, Streak giorni consecutivi, Grado/Rank, Email o modalità Locale, XP Totali e pulsante 'Scheda' (apre la propria Scheda Tecnica Completa pubblica).",
                     "   - Sezione 1 · Statistiche Duelli 1vs1: mostra il riepilogo completo dei duelli competitivi (Totali, Vinti, Persi, Pari, barra grafica e percentuale Win Rate %).",
-                    "   - Sezione 2 · Aspetto & Tema: permette di scegliere fra 3 temi grafici — 'Sistema' (predefinito all'installazione, segue in automatico il tema chiaro/scuro del telefono), 'Obsidian' (scuro ad alto contrasto) e 'Chiaro' (bianco/grigio con status bar chiara coordinata) — più il toggle 'Sfondo Galaxy' per particelle stellari animate compatibili con tutti i temi.",
+                    "   - Sezione 2 · Aspetto & Tema: permette di scegliere fra 3 temi grafici — 'Sistema' (predefinito all'installazione, segue in automatico il tema chiaro/scuro del telefono), 'Obsidian' (scuro ad alto contrasto) e 'Chiaro' (bianco/grigio con status bar chiara coordinata).",
                     "   - Sezione 3 · Invita Amici & XP: fornisce il link personale di invito (con pulsanti Copia Link, Condividi nativo, Copia Codice Invito e Verifica Inviti). Ogni amico che crea un nuovo account da un dispositivo diverso assegna automaticamente +3.000 XP, fino a un massimo di 3 amici (+9.000 XP totali), con controllo anti-abuso sullo stesso dispositivo e lista stato inviti.",
-                    "   - Sezione 4 · Dati Account & Fisico (BMI): permette di caricare, cambiare o rimuovere la Foto Profilo (mostrata in forma rotonda accanto al nickname in Profilo, in Classifica oltre al rank e nelle Storie; altrimenti appare l'iniziale del nickname), cambiare il nickname col tasto 'Cambia Nickname' (con quota mensile di modifiche disponibili), selezionare il Genere (Uomo / Donna, usato sia per personalizzare le soglie BMI sia per calibrare i livelli di forza × BW in Palestra) e inserire Altezza (120–220 cm) e Peso (40–140 kg) con calcolo BMI in tempo reale. Ricordare sempre di premere 'Salva Profilo' per confermare.",
-                "   - Sezione 7 · Segnala un Problema: permette a qualsiasi utente di segnalare un bug grafico, bug funzionale, problema notifiche/chat o altro allo staff (Founder e Admin) allegando fino a 3 foto o video e seguendo lo stato delle proprie segnalazioni.",
+                    "   - Sezione 4 · Dati Account & Fisico (BMI): permette di caricare, cambiare o rimuovere la Foto Profilo (mostrata in forma rotonda accanto al nickname in Profilo, in Classifica oltre al rank e nelle Storie; altrimenti appaiono le iniziali del nickname — 2 iniziali se composto da più parole), cambiare il nickname col tasto 'Cambia Nickname' (con quota mensile di modifiche disponibili), selezionare il Genere (Uomo / Donna, usato sia per personalizzare le soglie BMI sia per calibrare i livelli di forza × BW in Palestra) e inserire Altezza (120–220 cm) e Peso (40–140 kg) con calcolo BMI in tempo reale. Ricordare sempre di premere 'Salva Profilo' per confermare.",
                     "   - Sezione 5 · Privacy, Notifiche & Guida:",
                     "     • Guida Interattiva dell'App: riquadro con pulsante 'Apri Guida' per rilanciare in qualsiasi momento il tour interattivo completo.",
-                    "     • Profilo Pubblico / Privato: decide se gli altri utenti in Classifica possono vedere le tue skill sbloccate, altezza e peso (i carichi kg della Palestra restano sempre privati in locale in entrambi i casi).",
+                    "     • Profilo Pubblico / Privato & Eccezioni Privacy Storie: decide se gli altri utenti in Classifica possono vedere le tue skill sbloccate, altezza e peso (i carichi kg della Palestra restano sempre privati in locale). Se il profilo è privato, le tue Storie 24h sono visibili SOLO a chi ha una chat privata o un gruppo attivo con te (se la chat viene eliminata o abbandonata, l'accesso si revoca subito). Nel riquadro 'Eccezioni Privacy Storie' puoi aggiungere utenti in 'Consenti anche a' (per fargli vedere le storie anche con profilo privato) o in 'Nascondi a' (per nascondere le storie a utenti specifici anche se il profilo è pubblico o avete chat in comune).",
                     "     • Notifiche Telefono (Push OneSignal): ricezione avvisi anche ad app chiusa (su iPhone richiede iOS 16.4+ e app aggiunta alla Schermata Home), con stato diagnostico.",
-                    "     • Suono & Vibrazione in-app: 3 modalità (Auto, Vibra, Muto). Le notifiche in-app si chiudono con swipe verso l'alto e aprono la Risposta Rapida (con tastiera automatica) con swipe verso il basso; toccando una notifica push si apre direttamente la sezione/chat/sfida corrispondente evidenziandola.",
-                    "     • Scegli Notifiche per Sezione (10 categorie granulari + 3 preset rapidi 'Attiva tutte', 'Solo Chat Private & Sfide', 'Silenzia tutte'): 1) Chat Private & Gruppi, 2) Chat Generale, 3) Inviti Chat & Gruppi, 4) Sondaggi & Allenamenti (incluse scadenze Forse), 5) Duelli Reps 1vs1, 6) Corsa agli XP & Sfide, 7) Re della Settimana, 8) Scala Infinita, 9) Raid di Squadra, 10) Promemoria & Bonus (inattività 7gg e bonus amici).",
+                    "     • Suono & Vibrazione in-app: 3 modalità (Auto, Vibra, Muto). Le notifiche in-app si chiudono con swipe verso l'alto e aprono la Risposta Rapida (con tastiera automatica) con swipe verso il basso; toccando una notifica push si apre direttamente la sezione/chat/sfida/storia corrispondente evidenziandola.",
+                    "     • Scegli Notifiche per Sezione (14 categorie granulari + 3 preset rapidi 'Attiva tutte', 'Solo Chat Private & Sfide', 'Silenzia tutte'): 1) Chat Private & Gruppi, 2) Chat Generale, 3) Inviti Chat & Gruppi, 4) Commenti alle Storie, 5) Risposte ai Commenti Storie, 6) Like ai Commenti Storie, 7) Sondaggi & Allenamenti (incluse scadenze Forse), 8) Duelli Reps 1vs1, 9) Corsa agli XP & Sfide, 10) Re della Settimana, 11) Scala Infinita, 12) Raid di Squadra, 13) Sfide Arena Palestra, 14) Promemoria & Bonus (inattività 7gg e bonus amici).",
                     "   - Sezione 6 · Sicurezza & Password: per account Email & Password mostra badge Email Verificata (con rinvio link di verifica se non confermata), modulo Cambia Password (Password Attuale + Nuova Password minimo 8 caratteri e almeno 1 carattere speciale + Conferma) e pulsante 'Password dimenticata?' (invia email di reset). Per account Google Sign-In la password è gestita da Google; per ospiti/locali c'è il pulsante rapido Accedi.",
-                    "   - Sezione 7 (solo Admin/Founder) · Moderazione, Verifiche AI & Gestione Admin: Registro Verifiche AI e Moderazione Utenti (Admin e Founder possono imporre mute temporanei in Chat Generale o bannare/sbannare utenti); Gestione Ruoli e Monitor Storage Cloudinary (solo Founder). In Classifica Globale solo chi possiede il badge Verificato ha priorità in cima, mai i semplici Admin non verificati.",
+                    "   - Sezione 7 · Segnala un Problema: permette a qualsiasi utente di segnalare un bug grafico, bug funzionale, problema notifiche/chat o altro allo staff (Founder e Admin) allegando fino a 3 foto o video (con notifica diretta a Founder e Admin) e seguendo lo stato delle proprie segnalazioni.",
+                    "   - Pannello Admin/Founder · Verifiche AI & Gestione Admin: Registro Verifiche AI, Moderazione Utenti (mute temporaneo in Chat Generale e ban a tempo o permanente con notifiche di scadenza/revoca), Segnalazioni utenti; Gestione Ruoli e Monitor Storage Cloudinary (solo Founder, che include le sottosezioni Verifiche AI, Media Chat, Storie 24h e File Orfani Cloudinary). In Classifica Globale solo chi possiede il badge Verificato ha priorità in cima, mai i semplici Admin non verificati.",
                     "   - Verifica Video AI Referee: i video caricati per certificare skill o sfide vengono analizzati a 5 FPS senza audio per garantire precisione tecnica e risparmio dati.",
                     "",
                     "--- CATALOGO COMPLETO ALBERO PALESTRA (Albero → Palestra) ---",
@@ -40754,13 +41352,27 @@ function getCalisthenicsExpertResponse(query) {
             `• Limite massimo: **3 amici** (**+9.000 XP** totali). Puoi controllare in ogni momento gli amici invitati e premere **Verifica Inviti** per aggiornare lo stato.`;
     }
 
-    if (has("notifiche", "notifica", "push", "silenzia", "vibrazione", "risposta rapida", "profilo privato", "profilo pubblico", "privacy", "apri guida", "riaprire la guida", "tour dell'app", "guida dell'app")) {
+    if (has("storia", "storie", "eccezioni storie", "eccezione storia", "nascondere storia", "nascondi storia", "commenti storia")) {
+        return `🔵 **Storie 24h, Visualizzatore & Privacy**\n\n` +
+            `• **Dove le trovi**: in cima alla **Chat Generale**, come anello blu-azzurro/blu cliccabile sugli avatar in **Classifica Globale** e dentro la **Scheda Profilo** di ogni atleta (richiede accesso account).\n` +
+            `• **Navigazione PC & Telefono**: il visualizzatore mostra l'anteprima della **storia precedente e successiva** (se presenti) sia su telefono sia su PC; puoi passare da una storia all'altra toccando le anteprime laterali, i bordi dello schermo o con le frecce tastiera.\n` +
+            `• **Interazioni**: tutti possono mettere **Mi piace** alla storia e ai commenti, scrivere **commenti**, **rispondere ai commenti** (sezione espandibile *Risposte*) con notifiche personalizzabili, oppure **rispondere in privato** (con approvazione chat 0/3 giorni e citazione cliccabile in chat).\n` +
+            `• **Privacy & Eccezioni**: vai in **Profilo → Privacy, Notifiche & Guida**. Con **Profilo Privato** vedono le tue storie solo chi ha una chat privata o un gruppo attivo con te (se la chat viene eliminata, la visibilità si revoca subito). Nel riquadro **Eccezioni Privacy Storie** puoi aggiungere utenti in **Consenti anche a** oppure in **Nascondi a**.`;
+    }
+
+    if (has("segnala", "segnalare", "segnalazione", "bug", "problema app", "segnala un problema")) {
+        return `🛠️ **Profilo → Segnala un Problema**\n\n` +
+            `• Apri **Profilo → Segnala un Problema** per segnalare bug grafici, problemi funzionali o notifiche allo staff.\n` +
+            `• Puoi descrivere il problema e allegare fino a **3 foto o video**: la segnalazione invia subito una notifica a **Founder e Admin** e puoi monitorarne lo stato (Aperta / Risolta) direttamente in fondo alla sezione.`;
+    }
+
+    if (has("notifiche", "notifica", "push", "silenzia", "vibrazione", "risposta rapida", "profilo privato", "profilo pubblico", "privacy", "eccezioni", "apri guida", "riaprire la guida", "tour dell'app", "guida dell'app")) {
         return `🔔 **Profilo → Privacy, Notifiche & Guida**\n\n` +
             `1. **Guida Interattiva**: premi il pulsante verde **Apri Guida** in cima alla sezione per riavviare in qualsiasi momento il tour guidato dell'app.\n` +
-            `2. **Profilo Pubblico / Privato**: scegli se mostrare in Classifica le tue skill sbloccate, altezza e peso (i carichi kg della Palestra restano *sempre* privati in locale).\n` +
+            `2. **Profilo Pubblico / Privato & Eccezioni Storie**: scegli se mostrare il profilo in Classifica (i carichi kg della Palestra restano *sempre* privati in locale). Con profilo privato le Storie 24h sono visibili solo con chat/gruppo attivo (non eliminato) e puoi aggiungere eccezioni in **Consenti anche a** o **Nascondi a**.\n` +
             `3. **Notifiche Telefono (Push)**: attiva le push per ricevere avvisi anche ad app chiusa (su iPhone serve **iOS 16.4+** con app aggiunta alla Schermata Home).\n` +
             `4. **Suono & Vibrazione in-app**: scegli tra **Auto**, **Vibra** o **Muto**. In-app puoi fare **swipe verso l'alto** per chiudere una notifica e **swipe verso il basso** per rispondere subito con la tastiera.\n` +
-            `5. **Notifiche Granulari per Sezione (10 categorie + 3 preset)**: personalizza singolarmente *Chat Private & Gruppi, Chat Generale, Inviti Chat & Gruppi, Sondaggi & Allenamenti, Duelli 1vs1, Corsa XP & Sfide, Re della Settimana, Scala Infinita, Raid di Squadra, Promemoria & Bonus*.`;
+            `5. **Notifiche Granulari per Sezione (14 categorie + 3 preset)**: personalizza singolarmente *Chat Private & Gruppi, Chat Generale, Inviti Chat & Gruppi, Commenti alle Storie, Risposte ai Commenti Storie, Like ai Commenti Storie, Sondaggi & Allenamenti, Duelli 1vs1, Corsa XP & Sfide, Re della Settimana, Scala Infinita, Raid di Squadra, Sfide Arena Palestra, Promemoria & Bonus*.`;
     }
 
     if (has("tema grafico", "cambia tema", "cambiare tema", "obsidian", "tema chiaro", "tema scuro", "sfondo galaxy", "aspetto e tema", "aspetto & tema")) {
@@ -40786,13 +41398,14 @@ function getCalisthenicsExpertResponse(query) {
 
     if (has("sezione profilo", "sezioni del profilo", "nel profilo", "cosa c'è nel profilo", "impostazioni profilo", "come funziona il profilo", "statistiche duelli", "win rate")) {
         return `👤 **Guida Completa alla Sezione Profilo**\n\n` +
-            `Nella schermata principale trovi la tua **Hero Card** (Nickname, Streak, Rank, XP Totali e pulsante **Scheda** per vedere la tua Scheda Tecnica Completa) e **6 sezioni dedicate**:\n\n` +
+            `Nella schermata principale trovi la tua **Hero Card** (Foto Profilo o iniziali, Nickname, Streak, Rank, XP Totali e pulsante **Scheda**) e **7 sezioni dedicate**:\n\n` +
             `1. **Statistiche Duelli 1vs1**: duelli Totali, Vinti, Persi, Pari, barra e percentuale **Win Rate %**.\n` +
-            `2. **Aspetto & Tema**: tema **Sistema / Obsidian / Chiaro** + toggle **Sfondo Galaxy**.\n` +
+            `2. **Aspetto & Tema**: tema **Sistema / Obsidian / Chiaro**.\n` +
             `3. **Invita Amici & XP**: link e codice personale per ottenere **+3.000 XP** per ogni amico (max 3 amici = **+9.000 XP**).\n` +
-            `4. **Dati Account & Fisico (BMI)**: cambio Nickname, genere **Uomo/Donna**, Altezza/Peso con calcolo BMI (premi *Salva Profilo*).\n` +
-            `5. **Privacy, Notifiche & Guida**: pulsante **Apri Guida**, toggle **Profilo Pubblico/Privato**, Push OneSignal, **Auto/Vibra/Muto** e **10 interruttori notifiche per sezione**.\n` +
-            `6. **Sicurezza & Password**: verifica email, cambio password (min. 8 caratteri + 1 speciale) e recupero *Password dimenticata?*.`;
+            `4. **Dati Account & Fisico (BMI)**: **Foto Profilo**, cambio Nickname, genere **Uomo/Donna**, Altezza/Peso con calcolo BMI (premi *Salva Profilo*).\n` +
+            `5. **Privacy, Notifiche & Guida**: pulsante **Apri Guida**, toggle **Profilo Pubblico/Privato**, **Eccezioni Privacy Storie** (*Consenti anche a* / *Nascondi a*), Push OneSignal, **Auto/Vibra/Muto** e **14 interruttori notifiche per sezione** (incluse Commenti, Risposte e Like Storie).\n` +
+            `6. **Sicurezza & Password**: verifica email, cambio password (min. 8 caratteri + 1 speciale) e recupero *Password dimenticata?*.\n` +
+            `7. **Segnala un Problema**: invia bug con fino a 3 foto/video allegati direttamente a Founder e Admin.`;
     }
 
     if (has("regole xp", "limite giornaliero", "quanti allenamenti al giorno", "5 rapidi", "500 xp", "150 xp")) {
@@ -41723,7 +42336,7 @@ function getCalisthenicsExpertResponse(query) {
                         athleteProfile.profileText + "\n" +
                         "═══════════════════════════════════════════════════════════════\n\n" +
                         "ISTRUZIONI SPECIALI SULLA SCHEDA DELL'ATLETA E SULL'APP:\n" +
-                        "1. Conosci in ogni dettaglio l'intera struttura dell'app: tutte le 5 tab, l'Albero Calisthenics, l'Albero Palestra (48 esercizi + personalizzati, 6 gruppi muscolari, 4 Tier, 5 prerequisiti tecnici, Calcolatore Dischi, verifica video AI a 5 FPS senza audio delle sole ripetizioni), gli Allenamenti Live Ibridi (inclusi Powerlifting Big 3 & Forza 5×5, Focus Muscolare Rapido +150 XP con Drop-Set/Rest-Pause/Piramidale, quota 5 Rapidi +150 XP oppure 1 Completo +500 XP, Schede Salvate con ricerca e filtri), le 3 sfide multiplayer Arena Palestra (Meet di Forza 1RM 2–6 atleti, Duello Sala Pesi 1vs1 3 round AMRAP, Raid del Titano di Ferro Co-op 2–6 atleti) e TUTTE le 6 sezioni del Profilo (Statistiche Duelli 1vs1/Win Rate, Aspetto & Tema Sistema/Obsidian/Chiaro + Sfondo Galaxy, Invita Amici +3.000 XP max 3 amici = +9.000 XP, Dati Account & Fisico Nickname/Uomo-Donna/Altezza/Peso/BMI, Privacy/Notifiche Push/Auto-Vibra-Muto/11 categorie notifiche/Apri Guida, e Sicurezza & Password). NON dire mai che una sezione o l'Albero Palestra non esiste o che non conosci come funziona l'app: consulta sempre il blocco sopra!\n" +
+                        "1. Conosci in ogni dettaglio l'intera struttura dell'app: tutte le 5 tab, l'Albero Calisthenics, l'Albero Palestra (48 esercizi + personalizzati, 6 gruppi muscolari, 4 Tier, 5 prerequisiti tecnici, Calcolatore Dischi, verifica video AI a 5 FPS senza audio delle sole ripetizioni), gli Allenamenti Live Ibridi (inclusi Powerlifting Big 3 & Forza 5×5, Focus Muscolare Rapido +150 XP con Drop-Set/Rest-Pause/Piramidale, quota 5 Rapidi +150 XP oppure 1 Completo +500 XP, Schede Salvate con ricerca e filtri), la Classifica Globale con barra di ricerca per nome e anelli storie cliccabili, le 3 sfide multiplayer Arena Palestra (Meet di Forza 1RM 2–6 atleti, Duello Sala Pesi 1vs1 3 round AMRAP, Raid del Titano di Ferro Co-op 2–6 atleti), le Storie 24h (carosello con storia precedente e successiva su mobile e PC, like, commenti, risposte espandibili, risposta in privato 0/3 gg e citazione cliccabile in chat, accesso riservato agli utenti loggati) e TUTTE le 7 sezioni del Profilo (Statistiche Duelli 1vs1/Win Rate, Aspetto & Tema Sistema/Obsidian/Chiaro, Invita Amici +3.000 XP max 3 amici = +9.000 XP, Dati Account & Fisico Foto Profilo/Nickname/Uomo-Donna/Altezza/Peso/BMI, Privacy/Eccezioni Privacy Storie 'Consenti anche a' e 'Nascondi a'/Notifiche Push/Auto-Vibra-Muto/14 categorie notifiche incluse le 3 per le Storie/Apri Guida, Sicurezza & Password, Segnala un Problema con allegati, oltre al Monitor Storage Founder che gestisce anche la sottosezione Storie). NON dire mai che una sezione o l'Albero Palestra o le Storie non esistono o che non conosci come funziona l'app: consulta sempre il blocco sopra!\n" +
                         "2. Sei pienamente consapevole di tutti i dati registrati dell'atleta: nome/nickname, peso corporeo (kg), altezza (cm), BMI, grado/rank attuale, punti XP (Calisthenics, Palestra e Allenamenti), streak di giorni consecutivi di allenamento, skill Calisthenics sbloccate con record, esercizi Palestra sbloccati e i suoi PR locali (carico kg × rip, 1RM stimato Epley, rapporto × BW, livello di forza) più il tonnellaggio settimanale per gruppo muscolare.\n" +
                         "3. Quando l'atleta ti chiede 'chi sono?', 'quanto peso?', 'qual è il mio rank?', 'quali skill ho sbloccato?', 'quali esercizi ci sono nell'albero palestra?', 'come funziona l'app?', 'qual è il mio massimale o 1RM di panca/squat/stacco?', 'qual è il mio tonnellaggio settimanale?', 'cosa dovrei allenare ora?', rispondi citando con precisione i dati reali e le sezioni/skill esatte dell'app.\n" +
                         "4. Personalizza sempre i tuoi consigli biomeccanici e le schede (Calisthenics, Palestra o Ibride Streetlifting) in base alla sua altezza, al suo peso, ai PR Palestra, al volume settimanale e alle skill sbloccate, indicando dove trovare gli esercizi o le modalità nell'app.\n" +
@@ -45623,61 +46236,124 @@ function getCalisthenicsExpertResponse(query) {
             _seenUserNotifIds.clear();
         }
 
-        function canUserSeeStory(story, myUid, contactsSetOverride, privacyCacheOverride) {
+        function canUserSeeStory(story, myUid, contactsSetOverride, privacyCacheOverride, exceptionsCacheOverride) {
             if (!story || !story.uid) return false;
             // Utenti non autenticati non possono vedere nessuna storia
             if (!myUid) return false;
-            if (String(story.uid) === String(myUid)) return true;
+            const myId = String(myUid);
+            const authorId = String(story.uid);
+            if (authorId === myId) return true;
+
+            // 1. Eccezioni Storie (priorità assoluta: "Nascondi a" blocca sempre; "Consenti anche a" autorizza anche con profilo privato)
+            const excCache = exceptionsCacheOverride || (typeof userStoryExceptionsCache === 'object' ? userStoryExceptionsCache : null);
+            const liveExc = (excCache && excCache[authorId]) ? excCache[authorId] : null;
+            const hiddenList = (liveExc && Array.isArray(liveExc.hidden))
+                ? liveExc.hidden
+                : (Array.isArray(story.storyHiddenUids) ? story.storyHiddenUids : []);
+            if (hiddenList.some(u => String(u) === myId)) {
+                return false;
+            }
+            const allowedList = (liveExc && Array.isArray(liveExc.allowed))
+                ? liveExc.allowed
+                : (Array.isArray(story.storyAllowedUids) ? story.storyAllowedUids : []);
+            if (allowedList.some(u => String(u) === myId)) {
+                return true;
+            }
+
+            // 2. Chat privata / gruppo ATTIVO in comune (esclude chat eliminate/abbandonate)
             const contacts = contactsSetOverride || (typeof userPrivateContactsSet !== 'undefined' ? userPrivateContactsSet : null);
             const hasSharedPrivateChat = !!(contacts && (typeof contacts.has === 'function'
-                ? contacts.has(String(story.uid))
-                : (Array.isArray(contacts) && contacts.includes(String(story.uid)))));
+                ? contacts.has(authorId)
+                : (Array.isArray(contacts) && contacts.includes(authorId))));
 
+            // 3. Privacy live da users/{uid}: fail-closed e immune a vecchie cache stale
             const pCache = privacyCacheOverride || (typeof userPrivacyCache === 'object' ? userPrivacyCache : null);
-            const cachedVal = (pCache && typeof pCache[story.uid] === 'boolean') ? pCache[story.uid] : undefined;
+            const cachedVal = (pCache && typeof pCache[authorId] === 'boolean') ? pCache[authorId] : undefined;
+            const isLiveSynced = (typeof _liveAuthorPrivacyReadyUids !== 'undefined' && _liveAuthorPrivacyReadyUids && _liveAuthorPrivacyReadyUids.has(authorId));
 
-            // La cache live da users/{uid} ha priorità assoluta; se non ancora caricata, usa story.authorIsPublic e fail-closed se ignoto
             if (cachedVal === false) {
                 return hasSharedPrivateChat;
             }
-            if (cachedVal === true) {
+            if (cachedVal === true && (isLiveSynced || story.authorIsPublic !== false)) {
                 return true;
             }
             if (story.authorIsPublic === false) {
                 return hasSharedPrivateChat;
             }
-            if (story.authorIsPublic === true) {
+            if (cachedVal === true || story.authorIsPublic === true) {
                 return true;
             }
             return hasSharedPrivateChat;
         }
 
+        function enforceOpenStoryViewerPrivacy() {
+            if (!storyViewerState || !storyViewerState.open) return;
+            const myUid = (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? currentUser.uid : null;
+            const { story } = getCurrentViewerStory();
+            if (!story || !myUid) return;
+            if (typeof isAdminUser === 'function' && isAdminUser(currentUser) && storyViewerState.isAdminPreview) return;
+            if (!canUserSeeStory(story, myUid)) {
+                closeStoryViewer();
+                if (typeof showAppToast === 'function') {
+                    showAppToast('Questa storia non è più visibile per le impostazioni privacy dell’autore.', 'info');
+                }
+            }
+        }
+
+        function stopStoryAuthorsPrivacyListeners() {
+            if (typeof _storyAuthorPrivacyUnsubs !== 'object' || !_storyAuthorPrivacyUnsubs) return;
+            Object.keys(_storyAuthorPrivacyUnsubs).forEach(uid => {
+                try { if (typeof _storyAuthorPrivacyUnsubs[uid] === 'function') _storyAuthorPrivacyUnsubs[uid](); } catch (_) {}
+                delete _storyAuthorPrivacyUnsubs[uid];
+            });
+            if (typeof _liveAuthorPrivacyReadyUids !== 'undefined' && _liveAuthorPrivacyReadyUids) {
+                _liveAuthorPrivacyReadyUids.clear();
+            }
+        }
+
         function ensureStoryAuthorsPrivacyLoaded(storiesArr) {
             if (typeof db === 'undefined' || !Array.isArray(storiesArr)) return;
-            const toFetch = [];
+            const activeAuthorUids = new Set();
             storiesArr.forEach(s => {
-                if (!s || !s.uid) return;
-                if (!_storyPrivacyFetchedUids.has(s.uid)) {
-                    _storyPrivacyFetchedUids.add(s.uid);
-                    toFetch.push(s.uid);
+                if (s && s.uid) activeAuthorUids.add(String(s.uid));
+            });
+
+            // Disiscrivi gli autori che non hanno più storie attive
+            Object.keys(_storyAuthorPrivacyUnsubs).forEach(uid => {
+                if (!activeAuthorUids.has(uid)) {
+                    try { if (typeof _storyAuthorPrivacyUnsubs[uid] === 'function') _storyAuthorPrivacyUnsubs[uid](); } catch (_) {}
+                    delete _storyAuthorPrivacyUnsubs[uid];
                 }
             });
-            toFetch.slice(0, 25).forEach(uid => {
-                db.collection("users").doc(uid).get().then(doc => {
-                    if (doc.exists) {
+
+            // Sottoscrizione LIVE su users/{uid} per ogni autore con storia attiva (aggiorna istantaneamente privacy & eccezioni!)
+            Array.from(activeAuthorUids).slice(0, 35).forEach(uid => {
+                if (_storyAuthorPrivacyUnsubs[uid]) return;
+                try {
+                    _storyAuthorPrivacyUnsubs[uid] = db.collection("users").doc(uid).onSnapshot((doc) => {
+                        if (!doc || !doc.exists) return;
                         const d = doc.data() || {};
                         const isPub = d.isPublic !== false;
-                        const prev = userPrivacyCache[uid];
+                        const allowed = Array.isArray(d.storyAllowedUids) ? d.storyAllowedUids.map(String) : [];
+                        const hidden = Array.isArray(d.storyHiddenUids) ? d.storyHiddenUids.map(String) : [];
+                        const prevPub = userPrivacyCache[uid];
+                        const prevExc = userStoryExceptionsCache[uid];
+                        const prevExcKey = prevExc ? `${(prevExc.allowed || []).join(',')}|${(prevExc.hidden || []).join(',')}` : '';
+                        const nextExcKey = `${allowed.join(',')}|${hidden.join(',')}`;
+
                         userPrivacyCache[uid] = isPub;
+                        userStoryExceptionsCache[uid] = { allowed, hidden };
+                        _liveAuthorPrivacyReadyUids.add(uid);
                         if (typeof d.photoUrl === 'string' && d.photoUrl.trim()) {
                             userPhotoCache[uid] = d.photoUrl.trim();
                         }
-                        if (prev !== isPub) {
+                        if (prevPub !== isPub || prevExcKey !== nextExcKey) {
                             if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
                             if (typeof renderFilteredLeaderboard === 'function') renderFilteredLeaderboard();
+                            enforceOpenStoryViewerPrivacy();
                         }
-                    }
-                }).catch(() => {});
+                    }, () => {});
+                } catch (_) {}
             });
         }
 
@@ -45926,8 +46602,16 @@ function getCalisthenicsExpertResponse(query) {
                 ensureStoryAuthorsPrivacyLoaded(allDocs);
                 renderStoriesStrip();
                 if (typeof renderFilteredLeaderboard === 'function') renderFilteredLeaderboard();
-                if (typeof adminActiveTab !== 'undefined' && adminActiveTab === 'stories' && typeof renderAdminStoriesList === 'function') {
-                    renderAdminStoriesList();
+                if (typeof adminActiveTab !== 'undefined' && adminActiveTab === 'storage' && typeof storageActiveSubTab !== 'undefined' && storageActiveSubTab === 'stories') {
+                    cachedStorageStories = allDocs.slice();
+                    const sc = document.getElementById('subtab-count-stories');
+                    if (sc) sc.innerText = cachedStorageStories.length;
+                    const stBox = document.getElementById('admin-storage-stories-items-list');
+                    if (stBox && typeof renderStorageStoriesListHtml === 'function') {
+                        const qEl = document.getElementById('admin-storage-search-stories');
+                        if (qEl && qEl.value.trim() && typeof filterStorageStories === 'function') filterStorageStories(qEl.value);
+                        else stBox.innerHTML = renderStorageStoriesListHtml(cachedStorageStories);
+                    }
                 }
                 // Sincronizza in tempo reale like, commenti e visualizzazioni nella storia eventualmente aperta
                 if (storyViewerState.open) {
@@ -45952,6 +46636,9 @@ function getCalisthenicsExpertResponse(query) {
             if (typeof storiesUnsubscribe === 'function') {
                 try { storiesUnsubscribe(); } catch (_) {}
                 storiesUnsubscribe = null;
+            }
+            if (typeof stopStoryAuthorsPrivacyListeners === 'function') {
+                stopStoryAuthorsPrivacyListeners();
             }
             if (_storiesExpiryCheckInterval) {
                 clearInterval(_storiesExpiryCheckInterval);
@@ -46146,12 +46833,15 @@ function getCalisthenicsExpertResponse(query) {
                     : (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Atleta'));
                 const senderPhoto = (userProfileData && userProfileData.photoUrl) ? userProfileData.photoUrl : '';
                 const authorIsPublic = !(userProfileData && userProfileData.isPublic === false);
+                const myExc = (typeof getMyStoryPrivacyExceptions === 'function') ? getMyStoryPrivacyExceptions() : { allowed: [], hidden: [] };
 
                 const storyDoc = {
                     uid: currentUser.uid,
                     nickname: senderNick,
                     userPhotoUrl: senderPhoto,
                     authorIsPublic: authorIsPublic,
+                    storyAllowedUids: myExc.allowed,
+                    storyHiddenUids: myExc.hidden,
                     mediaUrl: upRes.url,
                     mediaType: mType,
                     mediaPublicId: upRes.publicId || '',
@@ -46291,7 +46981,10 @@ function getCalisthenicsExpertResponse(query) {
             let gIdx = orderedGroups.findIndex(g => g.uid === targetUid);
             if (gIdx < 0 && opts && opts.adminPreview && typeof isAdminUser === 'function' && isAdminUser(currentUser)) {
                 const nowMs = Date.now();
-                const directList = (Array.isArray(adminStoriesCache) && adminStoriesCache.length > 0 ? adminStoriesCache : activeStoriesCache)
+                const adminPool = (typeof cachedStorageStories !== 'undefined' && Array.isArray(cachedStorageStories) && cachedStorageStories.length > 0)
+                    ? cachedStorageStories
+                    : ((Array.isArray(adminStoriesCache) && adminStoriesCache.length > 0) ? adminStoriesCache : activeStoriesCache);
+                const directList = adminPool
                     .filter(s => s && s.uid === targetUid && !isStoryExpired(s, nowMs))
                     .sort((a, b) => getStoryCreatedAtMs(a) - getStoryCreatedAtMs(b));
                 if (directList.length > 0) {
@@ -46320,6 +47013,7 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             storyViewerState.open = true;
+            storyViewerState.isAdminPreview = !!(opts && opts.adminPreview);
             storyViewerState.groups = orderedGroups;
             storyViewerState.groupIdx = gIdx;
             storyViewerState.storyIdx = initialStoryIdx;
@@ -46395,6 +47089,9 @@ function getCalisthenicsExpertResponse(query) {
 
         function closeStoryViewer() {
             stopStoryViewerLoop();
+            if (typeof window !== 'undefined' && typeof window._cancelStoryViewerGesture === 'function') {
+                window._cancelStoryViewerGesture();
+            }
             const v = document.getElementById('story-viewer-active-video');
             if (v) { try { v.pause(); v.src = ''; } catch (_) {} }
             storyViewerState.open = false;
@@ -46466,7 +47163,7 @@ function getCalisthenicsExpertResponse(query) {
                     ${story.caption ? `<div class="story-viewer-caption">${escapeHtml(story.caption)}</div>` : ''}
                     <div class="story-viewer-interact-row" onclick="event.stopPropagation();">
                         <form class="story-reply-form" onsubmit="event.preventDefault(); sendStoryPrivateReply('${safeStoryId}');">
-                            <input type="text" id="story-private-reply-input" class="story-reply-input" maxlength="500" autocomplete="off" placeholder="Rispondi in privato..." onfocus="storyViewerState.replyFocused=true; setStoryViewerPaused(true);" onblur="storyViewerState.replyFocused=false; if(!storyViewerState.viewersOpen && !storyViewerState.commentsOpen) setStoryViewerPaused(false);">
+                            <input type="text" id="story-private-reply-input" class="story-reply-input" maxlength="500" autocomplete="off" placeholder="Rispondi..." aria-label="Rispondi in privato" onfocus="storyViewerState.replyFocused=true; setStoryViewerPaused(true);" onblur="storyViewerState.replyFocused=false; if(!storyViewerState.viewersOpen && !storyViewerState.commentsOpen) setStoryViewerPaused(false);">
                             <button type="submit" id="btn-story-private-reply-send" class="story-reply-send-btn" title="Invia risposta in privato" aria-label="Invia risposta in privato">${getStorySendSvg(14)}</button>
                         </form>
                         <button type="button" class="story-action-pill-btn ${likedByMe ? 'is-liked' : ''}" id="btn-story-like-toggle" onclick="event.stopPropagation(); toggleStoryLike('${safeStoryId}');" aria-label="Metti Mi piace alla storia" title="Mi piace">
@@ -46549,6 +47246,7 @@ function getCalisthenicsExpertResponse(query) {
                     mediaWrap.innerHTML = `<img src="${escapeHtml(story.mediaUrl)}" alt="Storia di ${escapeHtml(grp.nickname)}">`;
                 }
             }
+            renderStorySidePreviews();
             preloadNextStoryMedia();
 
             // 4. Footer (caption + interazioni Like/Commenti/Risposta privata o pillole Owner)
@@ -46993,7 +47691,7 @@ function getCalisthenicsExpertResponse(query) {
                         toUid: parentCommentObj.uid,
                         title: `💬 ${myNick} ha risposto al tuo commento`,
                         body: `"${text.slice(0, 110)}"`,
-                        data: { type: 'story', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                        data: { type: 'story', storyEvent: 'reply', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
                     });
                 }
                 if (targetStory.uid && targetStory.uid !== myUid && targetStory.uid !== parentCommentObj.uid) {
@@ -47001,7 +47699,7 @@ function getCalisthenicsExpertResponse(query) {
                         toUid: targetStory.uid,
                         title: `💬 Nuova risposta sulla tua storia · ${myNick}`,
                         body: `"${text.slice(0, 110)}"`,
-                        data: { type: 'story', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                        data: { type: 'story', storyEvent: 'comment', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
                     });
                 }
             } else if (targetStory.uid && targetStory.uid !== myUid) {
@@ -47009,7 +47707,7 @@ function getCalisthenicsExpertResponse(query) {
                     toUid: targetStory.uid,
                     title: `💬 ${myNick} ha commentato la tua storia`,
                     body: `"${text.slice(0, 110)}"`,
-                    data: { type: 'story', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                    data: { type: 'story', storyEvent: 'comment', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
                 });
             }
         }
@@ -47072,7 +47770,7 @@ function getCalisthenicsExpertResponse(query) {
                     toUid: targetCommentAuthorUid,
                     title: `❤️ ${myNick} ha messo Mi piace al tuo commento`,
                     body: `"${targetCommentText.slice(0, 100)}"`,
-                    data: { type: 'story', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                    data: { type: 'story', storyEvent: 'commentLike', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
                 });
             }
         }
@@ -47127,7 +47825,7 @@ function getCalisthenicsExpertResponse(query) {
                     toUid: replyAuthorUid,
                     title: `❤️ ${myNick} ha messo Mi piace alla tua risposta`,
                     body: `"${replyText.slice(0, 100)}"`,
-                    data: { type: 'story', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                    data: { type: 'story', storyEvent: 'commentLike', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
                 });
             }
         }
@@ -47437,12 +48135,105 @@ function getCalisthenicsExpertResponse(query) {
             }
         }
 
-        // Gesture touch/pointer fluide stile Instagram (trascinamento in tempo reale, tap sx/dx, hold pausa, swipe cambia utente / giù chiude)
+        function getAdjacentStoryPreviewInfo(dir) {
+            const groups = Array.isArray(storyViewerState.groups) ? storyViewerState.groups : [];
+            const gIdx = storyViewerState.groupIdx;
+            const sIdx = storyViewerState.storyIdx;
+            const curGrp = groups[gIdx];
+            if (!curGrp || !Array.isArray(curGrp.stories)) return null;
+
+            if (dir === 'prev') {
+                if (sIdx > 0) {
+                    return { grp: curGrp, story: curGrp.stories[sIdx - 1] };
+                }
+                if (gIdx > 0) {
+                    const prevGrp = groups[gIdx - 1];
+                    if (prevGrp && Array.isArray(prevGrp.stories) && prevGrp.stories.length > 0) {
+                        return { grp: prevGrp, story: prevGrp.stories[prevGrp.stories.length - 1] };
+                    }
+                }
+                return null;
+            }
+            if (dir === 'next') {
+                if (sIdx + 1 < curGrp.stories.length) {
+                    return { grp: curGrp, story: curGrp.stories[sIdx + 1] };
+                }
+                if (gIdx + 1 < groups.length) {
+                    const nextGrp = groups[gIdx + 1];
+                    if (nextGrp && Array.isArray(nextGrp.stories) && nextGrp.stories.length > 0) {
+                        return { grp: nextGrp, story: nextGrp.stories[0] };
+                    }
+                }
+                return null;
+            }
+            return null;
+        }
+
+        function renderStorySidePreviews() {
+            const carousel = document.getElementById('story-viewer-carousel');
+            const prevBtn = document.getElementById('story-side-prev');
+            const nextBtn = document.getElementById('story-side-next');
+            const prevInfo = getAdjacentStoryPreviewInfo('prev');
+            const nextInfo = getAdjacentStoryPreviewInfo('next');
+
+            if (carousel) {
+                carousel.classList.toggle('has-prev', !!prevInfo);
+                carousel.classList.toggle('has-next', !!nextInfo);
+            }
+
+            const fillBtn = (btn, info, dir) => {
+                if (!btn) return;
+                if (!info || !info.story || !info.grp) {
+                    btn.classList.add('is-empty');
+                    btn.disabled = true;
+                    btn.innerHTML = '';
+                    return;
+                }
+                btn.classList.remove('is-empty');
+                btn.disabled = false;
+                const { grp, story } = info;
+                const isVid = story.mediaType === 'video';
+                const posterUrl = isVid && typeof getCloudinaryVideoPosterUrl === 'function'
+                    ? getCloudinaryVideoPosterUrl(story.mediaUrl || '')
+                    : '';
+                const bgHtml = (!isVid && story.mediaUrl)
+                    ? `<img class="story-side-preview-bg" src="${escapeHtml(story.mediaUrl)}" alt="" draggable="false">`
+                    : (posterUrl
+                        ? `<img class="story-side-preview-bg" src="${escapeHtml(posterUrl)}" alt="" draggable="false">`
+                        : `<div class="story-side-preview-bg is-video-grad"></div>`);
+                const photo = (userPhotoCache && userPhotoCache[grp.uid]) || grp.photoUrl || story.userPhotoUrl || '';
+                const avatarHtml = (typeof renderUserAvatarHtml === 'function')
+                    ? renderUserAvatarHtml(photo, grp.nickname || 'Atleta', 'avatar-story-hdr')
+                    : '';
+                const chevSvg = dir === 'prev'
+                    ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`
+                    : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+                const labelTxt = dir === 'prev' ? 'Precedente' : 'Successiva';
+                btn.setAttribute('title', `${labelTxt}: ${grp.nickname || 'Atleta'}`);
+                btn.innerHTML = `
+                    ${bgHtml}
+                    <div class="story-side-preview-scrim"></div>
+                    <span class="story-side-preview-mobile-chev" aria-hidden="true">${dir === 'prev' ? '‹' : '›'}</span>
+                    <div class="story-side-preview-meta">
+                        <span class="story-side-preview-dir">${labelTxt}</span>
+                        ${avatarHtml}
+                        <span class="story-side-preview-nick">${escapeHtml(grp.nickname || 'Atleta')}</span>
+                        <span class="story-side-preview-chev-circle" aria-hidden="true">${chevSvg}</span>
+                    </div>
+                `;
+            };
+
+            fillBtn(prevBtn, prevInfo, 'prev');
+            fillBtn(nextBtn, nextInfo, 'next');
+        }
+
+        // Gesture touch/pointer fluide stile Instagram (su mobile swipe fluido; su PC ZERO trascinamento appiccicoso col cursore!)
         (function setupStoryViewerGestures() {
             const zones = document.getElementById('story-viewer-tap-zones');
             const stage = document.getElementById('story-viewer-stage');
             if (!zones) return;
-            let startX = 0, startY = 0, startT = 0, holdTimer = null, didHold = false, pointerActive = false, draggingAxis = null;
+            let startX = 0, startY = 0, startT = 0, holdTimer = null, didHold = false;
+            let pointerActive = false, activePointerId = null, activePointerType = '', draggingAxis = null;
 
             const resetStageTransform = () => {
                 if (!stage) return;
@@ -47451,9 +48242,26 @@ function getCalisthenicsExpertResponse(query) {
                 stage.style.opacity = '';
             };
 
+            const cancelGesture = () => {
+                clearTimeout(holdTimer);
+                pointerActive = false;
+                activePointerId = null;
+                activePointerType = '';
+                draggingAxis = null;
+                resetStageTransform();
+                if (didHold) {
+                    didHold = false;
+                    if (storyViewerState.open) setStoryViewerPaused(false);
+                }
+            };
+            window._cancelStoryViewerGesture = cancelGesture;
+
             zones.addEventListener('pointerdown', (e) => {
                 if (!storyViewerState.open || storyViewerState.viewersOpen || storyViewerState.commentsOpen || storyViewerState.replyFocused) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
                 pointerActive = true;
+                activePointerId = e.pointerId;
+                activePointerType = e.pointerType || '';
                 draggingAxis = null;
                 startX = e.clientX;
                 startY = e.clientY;
@@ -47468,7 +48276,25 @@ function getCalisthenicsExpertResponse(query) {
             });
 
             zones.addEventListener('pointermove', (e) => {
-                if (!pointerActive || !storyViewerState.open || storyViewerState.viewersOpen || storyViewerState.commentsOpen || storyViewerState.replyFocused) return;
+                if (!pointerActive || activePointerId !== e.pointerId) return;
+                if (!storyViewerState.open || storyViewerState.viewersOpen || storyViewerState.commentsOpen || storyViewerState.replyFocused) {
+                    cancelGesture();
+                    return;
+                }
+                // Fix PC: se il tasto sinistro del mouse non è più premuto, annulla subito il gesture; su mouse non spostare mai lo stage dietro al cursore!
+                if (activePointerType === 'mouse' || e.pointerType === 'mouse') {
+                    if ((e.buttons & 1) !== 1) {
+                        cancelGesture();
+                        return;
+                    }
+                    const mdx = e.clientX - startX;
+                    const mdy = e.clientY - startY;
+                    if (Math.abs(mdx) > 12 || Math.abs(mdy) > 12) {
+                        clearTimeout(holdTimer);
+                    }
+                    return;
+                }
+
                 const dx = e.clientX - startX;
                 const dy = e.clientY - startY;
                 if (!draggingAxis && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
@@ -47492,8 +48318,11 @@ function getCalisthenicsExpertResponse(query) {
 
             const onEnd = (e) => {
                 clearTimeout(holdTimer);
-                if (!pointerActive) return;
+                if (!pointerActive || (e && activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+                const wasMouse = (activePointerType === 'mouse' || (e && e.pointerType === 'mouse'));
                 pointerActive = false;
+                activePointerId = null;
+                activePointerType = '';
                 const axis = draggingAxis;
                 draggingAxis = null;
                 resetStageTransform();
@@ -47503,44 +48332,49 @@ function getCalisthenicsExpertResponse(query) {
                     setStoryViewerPaused(false);
                     return;
                 }
-                const dx = (e.clientX || startX) - startX;
-                const dy = (e.clientY || startY) - startY;
-                if (dy > 75 && Math.abs(dy) > Math.abs(dx)) {
-                    closeStoryViewer();
-                    return;
-                }
-                if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
-                    if (dx < 0) {
-                        if (storyViewerState.groupIdx + 1 < storyViewerState.groups.length) {
-                            storyViewerState.groupIdx++;
-                            storyViewerState.storyIdx = 0;
-                            renderCurrentStoryViewer('next');
-                        } else {
-                            closeStoryViewer();
-                        }
-                    } else if (storyViewerState.groupIdx > 0) {
-                        storyViewerState.groupIdx--;
-                        storyViewerState.storyIdx = 0;
-                        renderCurrentStoryViewer('prev');
+                const endX = (e && typeof e.clientX === 'number') ? e.clientX : startX;
+                const endY = (e && typeof e.clientY === 'number') ? e.clientY : startY;
+                const dx = endX - startX;
+                const dy = endY - startY;
+
+                if (!wasMouse) {
+                    if (dy > 75 && Math.abs(dy) > Math.abs(dx)) {
+                        closeStoryViewer();
+                        return;
                     }
-                    return;
+                    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+                        if (dx < 0) nextStorySlide();
+                        else prevStorySlide();
+                        return;
+                    }
                 }
                 const dt = Date.now() - startT;
-                if (!axis && dt < 300 && Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+                if (!axis && dt < 320 && Math.abs(dx) < 22 && Math.abs(dy) < 22) {
                     const rect = zones.getBoundingClientRect();
-                    const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
-                    if (relX < 0.32) prevStorySlide();
-                    else nextStorySlide();
+                    if (endX >= rect.left && endX <= rect.right && endY >= rect.top && endY <= rect.bottom) {
+                        const relX = (endX - rect.left) / Math.max(1, rect.width);
+                        if (relX < 0.32) prevStorySlide();
+                        else nextStorySlide();
+                    }
                 }
             };
-            zones.addEventListener('pointerup', onEnd);
-            zones.addEventListener('pointercancel', () => {
-                clearTimeout(holdTimer);
-                pointerActive = false;
-                draggingAxis = null;
-                resetStageTransform();
-                if (didHold) { didHold = false; setStoryViewerPaused(false); }
-            });
+            const overlayEl = document.getElementById('story-viewer-overlay');
+            const carouselEl = document.getElementById('story-viewer-carousel');
+            let backdropPointerDown = false;
+            if (overlayEl) {
+                overlayEl.addEventListener('pointerdown', (e) => {
+                    backdropPointerDown = (e.target === overlayEl || e.target === carouselEl);
+                });
+                overlayEl.addEventListener('click', (e) => {
+                    const shouldClose = backdropPointerDown && (e.target === overlayEl || e.target === carouselEl);
+                    backdropPointerDown = false;
+                    if (shouldClose && storyViewerState.open) closeStoryViewer();
+                });
+            }
+
+            window.addEventListener('pointerup', onEnd);
+            window.addEventListener('pointercancel', cancelGesture);
+            window.addEventListener('blur', cancelGesture);
 
             document.addEventListener('keydown', (e) => {
                 if (!storyViewerState.open) return;
@@ -50677,30 +51511,47 @@ function getCalisthenicsExpertResponse(query) {
                     if (genStateChanged) saveSeenNotificationState();
                 }, (error) => console.error("Errore nel calcolo dei messaggi non letti:", error));
 
+            // Helper rigoroso: una conversazione conta come chat/gruppo attivo SOLO se non è eliminata/nascosta e ha almeno 2 partecipanti reali inclusi me
+            function isActiveSharedConversation(data, myUid) {
+                if (!data || !myUid) return false;
+                if (data.deleted === true || data.status === 'deleted') return false;
+                const myId = String(myUid);
+                if (Array.isArray(data.deletedFor) && data.deletedFor.some(u => String(u) === myId)) return false;
+                if (Array.isArray(data.hiddenFor) && data.hiddenFor.some(u => String(u) === myId)) return false;
+                const parts = Array.isArray(data.participants) ? Array.from(new Set(data.participants.filter(Boolean).map(String))) : [];
+                if (parts.length < 2 || !parts.includes(myId)) return false;
+                return true;
+            }
+            window.isActiveSharedConversation = isActiveSharedConversation;
+
             unreadConversationsUnsubscribe = db.collection("conversations")
                 .where("participants", "array-contains", currentUser.uid)
                 .onSnapshot((snapshot) => {
                     unreadConversationsCache = [];
                     const nextPrivateContacts = new Set();
                     snapshot.forEach(doc => {
-                        const data = doc.data();
+                        const data = doc.data() || {};
+                        if (!isActiveSharedConversation(data, currentUser.uid)) return;
                         unreadConversationsCache.push({
                             id: doc.id,
+                            participants: Array.isArray(data.participants) ? data.participants.map(String) : [],
                             lastMessageAt: data.lastMessageAt,
                             lastMessageSenderUid: data.lastMessageSenderUid,
                             lastRead: data.lastRead
                         });
-                        if (Array.isArray(data.participants)) {
-                            data.participants.forEach(pUid => {
-                                if (pUid) nextPrivateContacts.add(String(pUid));
-                            });
-                        }
+                        data.participants.forEach(pUid => {
+                            if (pUid && String(pUid) !== String(currentUser.uid)) {
+                                nextPrivateContacts.add(String(pUid));
+                            }
+                        });
                     });
                     const prevContactsKey = Array.from(userPrivateContactsSet).sort().join(',');
                     userPrivateContactsSet = nextPrivateContacts;
                     const nextContactsKey = Array.from(userPrivateContactsSet).sort().join(',');
-                    if (prevContactsKey !== nextContactsKey && typeof renderStoriesStrip === 'function') {
-                        renderStoriesStrip();
+                    if (prevContactsKey !== nextContactsKey) {
+                        if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
+                        if (typeof renderFilteredLeaderboard === 'function') renderFilteredLeaderboard();
+                        if (typeof enforceOpenStoryViewerPrivacy === 'function') enforceOpenStoryViewerPrivacy();
                     }
                     if (chatPanelOpen && activeChatView === 'private-thread' && activeConversationId && !document.hidden) {
                         const currentConv = unreadConversationsCache.find(c => c.id === activeConversationId);
@@ -52783,7 +53634,34 @@ function getCalisthenicsExpertResponse(query) {
             } catch(e) {}
             try {
                 await db.collection("conversations").doc(convId).delete();
-            } catch(e) {}
+            } catch(e) {
+                // Fallback sicuro: se le regole Firestore impediscono delete, svuota participants e marca deleted=true così la chat eliminata non concede mai accesso alle storie private!
+                try {
+                    await db.collection("conversations").doc(convId).set({
+                        deleted: true,
+                        participants: [],
+                        participantNames: {}
+                    }, { merge: true });
+                } catch (_) {}
+            }
+            // Aggiorna immediatamente in locale i contatti chat attivi per revocare subito la visibilità delle storie private
+            try {
+                if (Array.isArray(unreadConversationsCache)) {
+                    unreadConversationsCache = unreadConversationsCache.filter(c => c && c.id !== convId);
+                    const rebuilt = new Set();
+                    unreadConversationsCache.forEach(c => {
+                        if (Array.isArray(c.participants) && c.participants.length >= 2) {
+                            c.participants.forEach(p => {
+                                if (p && (!currentUser || String(p) !== String(currentUser.uid))) rebuilt.add(String(p));
+                            });
+                        }
+                    });
+                    userPrivateContactsSet = rebuilt;
+                }
+                if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
+                if (typeof renderFilteredLeaderboard === 'function') renderFilteredLeaderboard();
+                if (typeof enforceOpenStoryViewerPrivacy === 'function') enforceOpenStoryViewerPrivacy();
+            } catch (_) {}
         }
 
         // Calcola in modo coerente le 3 liste dello stato inviti di una group chat:
@@ -64611,10 +65489,11 @@ function getCalisthenicsExpertResponse(query) {
         // RUOLI, SUPERADMIN & SISTEMA CERTIFICAZIONI SKILL CON AI COACH
         // =========================================================================
         let isAdminPanelOpen = true;
-        let adminActiveTab = 'verifications'; // 'verifications' | 'roles' | 'storage'
-        let storageActiveSubTab = 'verifications'; // 'verifications' | 'chat'
+        let adminActiveTab = 'verifications'; // 'verifications' | 'moderation' | 'reports' | 'roles' | 'storage'
+        let storageActiveSubTab = 'verifications'; // 'verifications' | 'chat' | 'stories' | 'orphans'
         let cachedStorageVerifications = [];
         let cachedStorageChatMedia = [];
+        let cachedStorageStories = [];
         let storageStats = {
             totalBytes: 0,
             verifBytes: 0,
@@ -64890,6 +65769,15 @@ function getCalisthenicsExpertResponse(query) {
         function switchAdminTab(tabName) {
             const activeUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (typeof window !== 'undefined' ? window.currentUser : null);
             if (!isAdminUser(activeUser)) return;
+            if (tabName === 'stories') {
+                if (isSuperAdminUser(activeUser)) {
+                    adminActiveTab = 'storage';
+                    storageActiveSubTab = 'stories';
+                    renderAdminPanel();
+                    return;
+                }
+                tabName = 'storage';
+            }
             if ((tabName === 'roles' || tabName === 'storage') && !isSuperAdminUser(activeUser)) {
                 adminActiveTab = 'verifications';
                 if (typeof showAppToast === 'function') {
@@ -65632,11 +66520,7 @@ function getCalisthenicsExpertResponse(query) {
 
             const modTabSvg = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>`;
             const reportTabSvg = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
-            const storiesTabSvg = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>`;
             const openReportsCount = (typeof getOpenProblemReportsCount === 'function') ? getOpenProblemReportsCount() : 0;
-            const activeStoriesCnt = (typeof activeStoriesCache !== 'undefined' && Array.isArray(activeStoriesCache))
-                ? activeStoriesCache.filter(s => s && !isStoryExpired(s)).length
-                : 0;
 
             let html = `
                 <div class="admin-tab-nav">
@@ -65645,9 +66529,6 @@ function getCalisthenicsExpertResponse(query) {
                     </button>
                     <button type="button" class="admin-tab-btn ${adminActiveTab === 'moderation' ? 'active' : ''}" id="admin-tab-btn-moderation" onclick="switchAdminTab('moderation')">
                         ${modTabSvg} <span>Moderazione Utenti</span>
-                    </button>
-                    <button type="button" class="admin-tab-btn ${adminActiveTab === 'stories' ? 'active' : ''}" id="admin-tab-btn-stories" onclick="switchAdminTab('stories')">
-                        ${storiesTabSvg} <span>Storie (${activeStoriesCnt})</span>
                     </button>
                     <button type="button" class="admin-tab-btn ${adminActiveTab === 'reports' ? 'active' : ''}" id="admin-tab-btn-reports" onclick="switchAdminTab('reports')">
                         ${reportTabSvg} <span>Segnalazioni</span>
@@ -65715,23 +66596,6 @@ function getCalisthenicsExpertResponse(query) {
                 `;
                 container.innerHTML = html;
                 loadAdminModerationUsersList();
-            } else if (adminActiveTab === 'stories') {
-                html += `
-                    <div style="font-size:0.8rem; color:var(--subtext); margin-bottom:11px; line-height:1.4;">
-                        Gestisci tutte le <strong>Storie 24h</strong> attive della community. Puoi aprirle o eliminarle definitivamente (rimozione automatica anche dai server media).
-                    </div>
-                    <div style="margin-bottom:10px; position:relative;">
-                        <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; display:flex;">
-                            ${getSvgSearch(16)}
-                        </span>
-                        <input type="text" id="admin-stories-search-input" placeholder="Cerca storia per autore o didascalia..." oninput="renderAdminStoriesList()" style="width:100%; box-sizing:border-box; padding:9px 12px 9px 38px; border-radius:10px; border:1px solid var(--line-color); background:var(--surface-2, rgba(255,255,255,0.05)); color:var(--text); font-size:0.85rem; outline:none;">
-                    </div>
-                    <div id="admin-stories-list-container" style="max-height:460px; overflow-y:auto; padding-bottom:24px;">
-                        <p style="text-align:center; color:var(--subtext); font-size:0.8rem;">Caricamento storie attive...</p>
-                    </div>
-                `;
-                container.innerHTML = html;
-                if (typeof loadAdminStoriesList === 'function') loadAdminStoriesList();
             } else if (adminActiveTab === 'reports') {
                 html += `
                     <div style="font-size:0.8rem; color:var(--subtext); margin-bottom:11px; line-height:1.4;">
@@ -67881,6 +68745,8 @@ function getCalisthenicsExpertResponse(query) {
             if (countVerifSubtab) countVerifSubtab.innerText = cachedStorageVerifications.length;
             const countChatSubtab = document.getElementById('subtab-count-chat');
             if (countChatSubtab) countChatSubtab.innerText = cachedStorageChatMedia.length;
+            const countStoriesSubtab = document.getElementById('subtab-count-stories');
+            if (countStoriesSubtab) countStoriesSubtab.innerText = (cachedStorageStories || []).length;
             const countOrphansSubtab = document.getElementById('subtab-count-orphans');
             if (countOrphansSubtab) countOrphansSubtab.innerText = (cachedStorageOrphans || []).length;
         }
@@ -68060,13 +68926,16 @@ function getCalisthenicsExpertResponse(query) {
                     <input type="password" id="cld-api-secret-input" value="${getCloudinaryApiSecret()}">
                 </div>
 
-                <!-- SOTTO-NAVIGAZIONE CATEGORIE: VERIFICHE AI vs MEDIA CHAT vs ORFANI CLOUDINARY -->
+                <!-- SOTTO-NAVIGAZIONE CATEGORIE: VERIFICHE AI vs MEDIA CHAT vs STORIE vs ORFANI CLOUDINARY -->
                 <div style="display:flex; gap:8px; margin-bottom:12px; border-bottom:1px solid var(--line-color); padding-bottom:8px; flex-wrap:wrap;">
                     <button type="button" id="subtab-btn-verif" class="admin-tab-btn ${storageActiveSubTab === 'verifications' ? 'active' : ''}" onclick="switchStorageSubTab('verifications')" style="${storageActiveSubTab === 'verifications' ? 'background:rgba(16,185,129,0.18); border-color:#10b981; color:#10b981;' : ''}">
                         📹 Verifiche AI (<span id="subtab-count-verif">${cachedStorageVerifications.length}</span>)
                     </button>
                     <button type="button" id="subtab-btn-chat" class="admin-tab-btn ${storageActiveSubTab === 'chat' ? 'active' : ''}" onclick="switchStorageSubTab('chat')" style="${storageActiveSubTab === 'chat' ? 'background:rgba(56,189,248,0.18); border-color:#38bdf8; color:#38bdf8;' : ''}">
                         💬 Media Chat (<span id="subtab-count-chat">${cachedStorageChatMedia.length}</span>)
+                    </button>
+                    <button type="button" id="subtab-btn-stories" class="admin-tab-btn ${storageActiveSubTab === 'stories' ? 'active' : ''}" onclick="switchStorageSubTab('stories')" style="${storageActiveSubTab === 'stories' ? 'background:rgba(14,165,233,0.2); border-color:#0ea5e9; color:#38bdf8;' : ''}">
+                        🔵 Storie (<span id="subtab-count-stories">${(cachedStorageStories || []).length}</span>)
                     </button>
                     ${(bridgeUrl || (cachedStorageOrphans && cachedStorageOrphans.length > 0)) ? `
                     <button type="button" id="subtab-btn-orphans" class="admin-tab-btn ${storageActiveSubTab === 'orphans' ? 'active' : ''}" onclick="switchStorageSubTab('orphans')" style="${storageActiveSubTab === 'orphans' ? 'background:rgba(245,158,11,0.18); border-color:#f59e0b; color:#fbbf24;' : ''}">
@@ -68112,8 +68981,75 @@ function getCalisthenicsExpertResponse(query) {
             }).join('');
         }
 
+        function renderStorageStoriesListHtml(list) {
+            const nowMs = Date.now();
+            const activeList = (Array.isArray(list) ? list : []).filter(s => s && !(typeof isStoryExpired === 'function' && isStoryExpired(s, nowMs)));
+            if (activeList.length === 0) {
+                return '<p style="color:var(--subtext); font-size:0.82rem; text-align:center; padding:24px 0;">Nessuna storia attiva nelle ultime 24 ore nello storage.</p>';
+            }
+            return activeList.map(s => {
+                const viewsCnt = s.viewedBy ? Object.keys(s.viewedBy).filter(u => u !== s.uid).length : 0;
+                const likesCnt = typeof getStoryLikesCount === 'function' ? getStoryLikesCount(s) : 0;
+                const commentsCnt = typeof getStoryCommentsList === 'function'
+                    ? getStoryCommentsList(s).reduce((acc, c) => acc + 1 + (typeof getStoryCommentRepliesList === 'function' ? getStoryCommentRepliesList(c).length : 0), 0)
+                    : 0;
+                const remMs = Math.max(0, (typeof getStoryExpiresAtMs === 'function' ? getStoryExpiresAtMs(s) : 0) - nowMs);
+                const remTxt = typeof formatMuteRemainingTime === 'function' ? formatMuteRemainingTime(remMs) : '';
+                const isPriv = (typeof userPrivacyCache === 'object' && userPrivacyCache[s.uid] === false) || s.authorIsPublic === false;
+                const safeId = escapeJsAttr(s.id);
+                const safeUid = escapeJsAttr(s.uid || '');
+                const sizeBytes = Number(s.bytes) || Number(s.fileSize) || (typeof getMediaSizeEstimate === 'function' ? getMediaSizeEstimate(s) : 0);
+                const sizeLabel = sizeBytes > 0 ? `${s._probed ? '' : '~'}${formatStorageBytes(sizeBytes)}` : 'n/d';
+                const thumbHtml = s.mediaType === 'video'
+                    ? `<div class="admin-story-thumb" onclick="openStoryById('${safeId}', '${safeUid}', { adminPreview: true })" style="display:flex; align-items:center; justify-content:center; color:#38bdf8; font-size:0.72rem; font-weight:800;">VIDEO</div>`
+                    : `<img src="${escapeHtml(s.mediaUrl || '')}" class="admin-story-thumb" alt="Storia" onclick="openStoryById('${safeId}', '${safeUid}', { adminPreview: true })">`;
+                return `
+                    <div class="admin-story-card" id="storage-item-story-${escapeHtml(s.id)}" data-admin-story-id="${escapeHtml(s.id)}">
+                        ${thumbHtml}
+                        <div style="flex:1; min-width:0;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <strong style="font-size:0.86rem; color:var(--text);">${escapeHtml(s.nickname || 'Atleta')}</strong>
+                                <span style="font-size:0.66rem; font-weight:800; padding:2px 6px; border-radius:999px; background:${isPriv ? 'rgba(245,158,11,0.16)' : 'rgba(14,165,233,0.16)'}; color:${isPriv ? '#f59e0b' : '#38bdf8'};">${isPriv ? 'Privato' : 'Pubblico'}</span>
+                                <span style="font-size:0.66rem; padding:2px 6px; border-radius:999px; background:rgba(148,163,184,0.14); color:var(--subtext); font-weight:700;">${s.mediaType === 'video' ? 'Video' : 'Foto'} · ${sizeLabel}</span>
+                            </div>
+                            ${s.caption ? `<div style="font-size:0.76rem; color:var(--text); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(s.caption)}</div>` : ''}
+                            <div style="font-size:0.71rem; color:var(--subtext); margin-top:3px;">
+                                Scade tra ${escapeHtml(remTxt)} · 👁 ${viewsCnt} · ♥ ${likesCnt} · 💬 ${commentsCnt}
+                            </div>
+                            <div class="admin-mod-actions" style="margin-top:7px;">
+                                <button type="button" class="admin-mod-btn is-unmute" onclick="openStoryById('${safeId}', '${safeUid}', { adminPreview: true })">Apri</button>
+                                <button type="button" class="admin-mod-btn is-ban" onclick="adminDeleteSingleStorageMedia('stories', '${safeId}')">Elimina</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderStorageCurrentSubTabHtml() {
-            if (storageActiveSubTab === 'orphans') {
+            if (storageActiveSubTab === 'stories') {
+                return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:200px; position:relative;">
+                            <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; display:flex;">
+                                ${getSvgSearch(16)}
+                            </span>
+                            <input type="text" id="admin-storage-search-stories" placeholder="Cerca storia per autore o didascalia..." oninput="filterStorageStories(this.value)" style="width:100%; box-sizing:border-box; padding:9px 12px 9px 38px; border-radius:10px; border:1px solid var(--line-color); background:var(--surface-2, rgba(255,255,255,0.05)); color:var(--text); font-size:0.85rem; outline:none;">
+                        </div>
+                        ${(cachedStorageStories && cachedStorageStories.length > 0) ? `
+                        <button type="button" class="btn-cancel" onclick="adminPurgeStorageCategory('stories')" style="padding:9px 14px; font-size:0.82rem; font-weight:800; background:rgba(239,68,68,0.15); border:1px solid #ef4444; color:#f87171; border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                            🗑️ <span>Svuota Storie</span>
+                        </button>
+                        ` : ''}
+                    </div>
+                    <div id="admin-storage-stories-count-info" style="font-size:0.75rem; color:var(--subtext); margin-bottom:10px;">
+                        ${(cachedStorageStories && cachedStorageStories.length > 0) ? `Totale storie attive (24h) nello storage: ${cachedStorageStories.length}` : ''}
+                    </div>
+                    <div id="admin-storage-stories-items-list" style="max-height:420px; overflow-y:auto; padding-bottom:24px;">
+                        ${renderStorageStoriesListHtml(cachedStorageStories)}
+                    </div>
+                `;
+            } else if (storageActiveSubTab === 'orphans') {
                 return `
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
                         <div style="font-size:0.78rem; color:var(--subtext); flex:1;">
@@ -68550,6 +69486,31 @@ function getCalisthenicsExpertResponse(query) {
                     });
                 }
 
+                // 2b. SCANSIONE STORIE ATTIVE (24H) PER SOTTOSEZIONE MONITOR STORAGE -> STORIE
+                try {
+                    const storiesSnapForTab = await db.collection("stories").get().catch(() => null);
+                    const nowMsSt = Date.now();
+                    const nextStories = [];
+                    if (storiesSnapForTab && storiesSnapForTab.forEach) {
+                        storiesSnapForTab.forEach(doc => {
+                            const item = Object.assign({ id: doc.id, colType: 'story' }, doc.data() || {});
+                            if (!(typeof isStoryExpired === 'function' && isStoryExpired(item, nowMsSt))) {
+                                nextStories.push(item);
+                            }
+                        });
+                    } else if (typeof activeStoriesCache !== 'undefined' && Array.isArray(activeStoriesCache)) {
+                        activeStoriesCache.forEach(s => {
+                            if (s && !(typeof isStoryExpired === 'function' && isStoryExpired(s, nowMsSt))) {
+                                nextStories.push(Object.assign({ colType: 'story' }, s));
+                            }
+                        });
+                    }
+                    nextStories.sort((a, b) => (getStoryCreatedAtMs ? (getStoryCreatedAtMs(b) - getStoryCreatedAtMs(a)) : 0));
+                    cachedStorageStories = nextStories;
+                } catch (stScanErr) {
+                    console.warn('[Storage Monitor] Scansione storie:', stScanErr);
+                }
+
                 // 3. SINCRONIZZAZIONE REALE CON CLOUDINARY ADMIN API (se il Bridge è collegato — gestisce anche 0 file residui!)
                 const [, liveResources] = await Promise.all([liveUsagePromise, liveResourcesPromise]);
                 if (bridgeUrl && liveCloudinaryResourcesLoaded && Array.isArray(liveResources)) {
@@ -68587,11 +69548,11 @@ function getCalisthenicsExpertResponse(query) {
 
                     syncExactBytes(cachedStorageVerifications);
                     syncExactBytes(cachedStorageChatMedia);
+                    syncExactBytes(cachedStorageStories);
 
-                    // Collega anche le Storie attive, le Foto Profilo utenti e gli allegati delle Segnalazioni così NON risultino falsi File Orfani!
+                    // Collega anche le Foto Profilo utenti e gli allegati delle Segnalazioni così NON risultino falsi File Orfani!
                     try {
-                        const [storiesSnap, usersAvatarSnap, reportsSnap] = await Promise.all([
-                            db.collection("stories").get().catch(() => null),
+                        const [usersAvatarSnap, reportsSnap] = await Promise.all([
                             db.collection("users").get().catch(() => null),
                             db.collection("problemReports").get().catch(() => null)
                         ]);
@@ -68599,14 +69560,6 @@ function getCalisthenicsExpertResponse(query) {
                             const finalPid = pid || (url && String(url).includes('cloudinary.com') ? extractCloudinaryPublicId(url, rType || '') : null);
                             if (finalPid && liveByPublicId.has(finalPid)) matchedPublicIds.add(finalPid);
                         };
-                        if (storiesSnap && storiesSnap.forEach) {
-                            const nowMs = Date.now();
-                            storiesSnap.forEach(doc => {
-                                const sd = doc.data() || {};
-                                if (typeof isStoryExpired === 'function' && isStoryExpired(Object.assign({ id: doc.id }, sd), nowMs)) return;
-                                registerLivePid(sd.mediaPublicId, sd.mediaUrl, sd.mediaResourceType || sd.mediaType);
-                            });
-                        }
                         if (usersAvatarSnap && usersAvatarSnap.forEach) {
                             usersAvatarSnap.forEach(doc => {
                                 const ud = doc.data() || {};
@@ -68624,7 +69577,7 @@ function getCalisthenicsExpertResponse(query) {
                             });
                         }
                     } catch (extraMatchErr) {
-                        console.warn('[Storage Monitor] Match storie/avatar/report:', extraMatchErr);
+                        console.warn('[Storage Monitor] Match avatar/report:', extraMatchErr);
                     }
 
                     // Identifica i file ORFANI reali presenti su Cloudinary ma non collegati ad alcun documento Firestore
@@ -68694,6 +69647,7 @@ function getCalisthenicsExpertResponse(query) {
             storageActiveSubTab = subTab;
             const btnVerif = document.getElementById('subtab-btn-verif');
             const btnChat = document.getElementById('subtab-btn-chat');
+            const btnStories = document.getElementById('subtab-btn-stories');
             const btnOrphans = document.getElementById('subtab-btn-orphans');
             const resetBtn = (b) => {
                 if (!b) return;
@@ -68704,6 +69658,7 @@ function getCalisthenicsExpertResponse(query) {
             };
             resetBtn(btnVerif);
             resetBtn(btnChat);
+            resetBtn(btnStories);
             resetBtn(btnOrphans);
 
             if (subTab === 'verifications' && btnVerif) {
@@ -68711,6 +69666,11 @@ function getCalisthenicsExpertResponse(query) {
                 btnVerif.style.background = 'rgba(16,185,129,0.18)';
                 btnVerif.style.borderColor = '#10b981';
                 btnVerif.style.color = '#10b981';
+            } else if (subTab === 'stories' && btnStories) {
+                btnStories.className = 'admin-tab-btn active';
+                btnStories.style.background = 'rgba(14,165,233,0.2)';
+                btnStories.style.borderColor = '#0ea5e9';
+                btnStories.style.color = '#38bdf8';
             } else if (subTab === 'orphans' && btnOrphans) {
                 btnOrphans.className = 'admin-tab-btn active';
                 btnOrphans.style.background = 'rgba(245,158,11,0.18)';
@@ -68742,7 +69702,7 @@ function getCalisthenicsExpertResponse(query) {
 
             const itemDesc = category === 'verifications'
                 ? "questo video di verifica"
-                : (category === 'orphans' ? "questo file orfano da Cloudinary" : "questo allegato chat");
+                : (category === 'stories' ? "questa storia" : (category === 'orphans' ? "questo file orfano da Cloudinary" : "questo allegato chat"));
             if (!confirm(`Sei sicuro di voler eliminare definitivamente ${itemDesc} per liberare spazio su Cloudinary?`)) return;
 
             verifyCloudinaryConfigBeforeDelete();
@@ -68789,6 +69749,20 @@ function getCalisthenicsExpertResponse(query) {
                         }
                     } catch(fsErr) {}
                     cachedStorageChatMedia = cachedStorageChatMedia.filter(x => x.id !== id);
+                } else if (category === 'stories') {
+                    const item = (cachedStorageStories || []).find(x => x.id === id) || (typeof activeStoriesCache !== 'undefined' ? activeStoriesCache.find(x => x.id === id) : null);
+                    if (item && (item.mediaUrl || item.publicId || item.mediaPublicId)) {
+                        cldRes = await cleanMediaFromStorage(item.mediaUrl, item.mediaType || 'image', item.publicId || item.mediaPublicId || null, item.mediaResourceType || (item.mediaType === 'video' ? 'video' : 'image'));
+                    }
+                    try {
+                        await db.collection("stories").doc(id).delete();
+                    } catch(fsErr) {}
+                    cachedStorageStories = (cachedStorageStories || []).filter(x => x.id !== id);
+                    if (typeof activeStoriesCache !== 'undefined' && Array.isArray(activeStoriesCache)) {
+                        activeStoriesCache = activeStoriesCache.filter(x => x.id !== id);
+                    }
+                    if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
+                    if (typeof renderFilteredLeaderboard === 'function') renderFilteredLeaderboard();
                 } else if (category === 'orphans') {
                     const item = (cachedStorageOrphans || []).find(x => x.id === id);
                     if (item) {
@@ -68836,13 +69810,13 @@ function getCalisthenicsExpertResponse(query) {
 
             const categoryName = category === 'verifications'
                 ? "TUTTI i video delle Verifiche AI"
-                : (category === 'orphans' ? "TUTTI i file orfani su Cloudinary" : "TUTTI i file multimediali della Chat");
+                : (category === 'stories' ? "TUTTE le Storie attive (24h)" : (category === 'orphans' ? "TUTTI i file orfani su Cloudinary" : "TUTTI i file multimediali della Chat"));
             if (!confirm(`⚠️ ATTENZIONE: Sei sicuro di voler eliminare ${categoryName}?\n\nQuesta operazione rimuoverà definitivamente i file multimediali e libererà lo storage di Cloudinary e Firestore.`)) {
                 return;
             }
 
             try {
-                showAppToast(`Svuotamento ${category === 'verifications' ? 'video verifiche' : (category === 'orphans' ? 'file orfani Cloudinary' : 'media chat')} in corso...`, "info");
+                showAppToast(`Svuotamento ${category === 'verifications' ? 'video verifiche' : (category === 'stories' ? 'storie attive' : (category === 'orphans' ? 'file orfani Cloudinary' : 'media chat'))} in corso...`, "info");
 
                 let deletedCount = 0;
                 let cldConfirmed = 0;
@@ -68914,6 +69888,29 @@ function getCalisthenicsExpertResponse(query) {
 
                     deletedCount = itemsToPurge.length;
                     cachedStorageChatMedia = [];
+                } else if (category === 'stories') {
+                    const storiesToPurge = [...(cachedStorageStories || [])];
+                    for (let i = 0; i < storiesToPurge.length; i += 4) {
+                        const chunk = storiesToPurge.slice(i, i + 4);
+                        const results = await Promise.all(chunk.map(s => {
+                            if (s && (s.mediaUrl || s.publicId || s.mediaPublicId)) {
+                                return cleanMediaFromStorage(s.mediaUrl, s.mediaType || 'image', s.publicId || s.mediaPublicId || null, s.mediaResourceType || (s.mediaType === 'video' ? 'video' : 'image')).catch(() => ({ verified: false }));
+                            }
+                            return Promise.resolve({ skipped: true });
+                        }));
+                        results.forEach(tallyRes);
+                    }
+                    for (let i = 0; i < storiesToPurge.length; i += 400) {
+                        const slice = storiesToPurge.slice(i, i + 400);
+                        const batch = db.batch();
+                        slice.forEach(s => { if (s && s.id) batch.delete(db.collection("stories").doc(s.id)); });
+                        await batch.commit().catch(() => {});
+                        deletedCount += slice.length;
+                    }
+                    cachedStorageStories = [];
+                    if (typeof activeStoriesCache !== 'undefined') activeStoriesCache = [];
+                    if (typeof renderStoriesStrip === 'function') renderStoriesStrip();
+                    if (typeof renderFilteredLeaderboard === 'function') renderFilteredLeaderboard();
                 } else if (category === 'orphans') {
                     const orphansToPurge = [...(cachedStorageOrphans || [])];
                     const remaining = [];
@@ -69014,6 +70011,28 @@ function getCalisthenicsExpertResponse(query) {
             listEl.innerHTML = renderStorageChatMediaListHtml(filtered);
         }
 
+        function filterStorageStories(query) {
+            const listEl = document.getElementById('admin-storage-stories-items-list');
+            const countEl = document.getElementById('admin-storage-stories-count-info');
+            if (!listEl) return;
+
+            const q = (typeof normalizeUserSearchText === 'function') ? normalizeUserSearchText(query) : String(query || '').trim().toLowerCase();
+            let filtered = cachedStorageStories || [];
+            if (q) {
+                filtered = filtered.filter(s => {
+                    const nick = (typeof normalizeUserSearchText === 'function') ? normalizeUserSearchText(s.nickname) : String(s.nickname || '').toLowerCase();
+                    const cap = (typeof normalizeUserSearchText === 'function') ? normalizeUserSearchText(s.caption) : String(s.caption || '').toLowerCase();
+                    return nick.includes(q) || cap.includes(q);
+                });
+            }
+            if (countEl) {
+                countEl.innerText = q
+                    ? `Trovate ${filtered.length} di ${(cachedStorageStories || []).length} storie per "${query}"`
+                    : `Totale storie attive (24h) nello storage: ${(cachedStorageStories || []).length}`;
+            }
+            listEl.innerHTML = renderStorageStoriesListHtml(filtered);
+        }
+
         function refreshStorageData(force = false) {
             showAppToast("Ricalcolo spazio storage in tempo reale...", "info");
             loadAdminStorageData(force).then(() => {
@@ -69038,6 +70057,8 @@ function getCalisthenicsExpertResponse(query) {
             window.adminPurgeStorageCategory = adminPurgeStorageCategory;
             window.filterStorageVerifications = filterStorageVerifications;
             window.filterStorageChatMedia = filterStorageChatMedia;
+            window.filterStorageStories = filterStorageStories;
+            window.renderStorageStoriesListHtml = renderStorageStoriesListHtml;
             window.refreshStorageData = refreshStorageData;
             window.recalculateStorageStats = recalculateStorageStats;
             window.loadAdminStorageData = loadAdminStorageData;
