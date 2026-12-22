@@ -3760,6 +3760,10 @@
 
         .chat-mode-toggle button {
             flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
             padding: 8px;
             border-radius: 6px;
             border: 1px solid var(--locked);
@@ -3767,6 +3771,11 @@
             color: var(--subtext);
             cursor: pointer;
             font-size: 0.8rem;
+            line-height: 1;
+        }
+        .chat-mode-toggle button svg {
+            display: block;
+            flex-shrink: 0;
         }
 
         .chat-mode-toggle button.active {
@@ -10221,14 +10230,32 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 6px;
-            padding: 4px 8px;
-            border-radius: 7px;
+            gap: 8px;
+            padding: 5px 8px;
+            border-radius: 8px;
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid var(--line-color);
             font-size: 0.74rem;
             line-height: 1.25;
             flex-shrink: 0;
+        }
+        body.theme-light .referral-invited-row {
+            background: rgba(0, 0, 0, 0.025);
+        }
+        .referral-invited-user {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+        .referral-invited-name {
+            font-weight: 700;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            min-width: 0;
         }
 
         /* =========================================================================
@@ -41018,11 +41045,14 @@ function updateUI() {
                     </div>
                 ` : '';
 
+                const myAiAvatarHtml = (!isAi && typeof renderUserAvatarHtml === 'function')
+                    ? `<span class="chat-msg-avatar-slot" data-avatar-uid="${escapeHtml((currentUser && currentUser.uid) || '')}" data-avatar-size="avatar-chat-msg" data-avatar-nick="${escapeHtml(userNickname || 'Tu')}">${renderUserAvatarHtml((typeof resolveUserPhotoForUid === 'function' && currentUser) ? resolveUserPhotoForUid(currentUser.uid, '') : '', userNickname || 'Tu', 'avatar-chat-msg')}</span>`
+                    : '';
                 const metaBadge = isAi 
                     ? (isOfflineBot 
                         ? '<span class="ai-chat-meta-badge-offline">🤖 Coach AI (modalità offline)</span>' 
                         : '<span class="ai-chat-meta-badge-ai">🤖 Coach AI Calisthenics</span>')
-                    : '<span class="ai-chat-meta-badge-user">Tu 👤</span>';
+                    : `<span class="ai-chat-meta-badge-user" style="display:inline-flex; align-items:center; gap:5px;">${myAiAvatarHtml}<span>Tu</span></span>`;
 
                 messagesHtml += `
                     <div class="ai-chat-msg-wrapper ${isAi ? "ai" : "user"}" id="${msgDomId}">
@@ -41666,15 +41696,15 @@ function getCalisthenicsExpertResponse(query) {
     }
 
     if (has("cambia nickname", "cambiare nickname", "cambio nickname", "nickname", "foto profilo", "cambia foto", "avatar", "dati account", "dati fisici", "impostare bmi", "calcolo bmi", "uomo o donna", "genere", "altezza e peso")) {
-        return `👤 **Profilo → Dati Account & Fisico (BMI)**\n\n` +
-            `• **Foto Profilo**: puoi caricarla già alla prima registrazione oppure cambiarla/rimuoverla quando vuoi qui (appare in forma rotonda in Profilo, Classifica e Storie; senza foto mostra l'iniziale del nickname).\n` +
+        return `🪪 **Profilo → Dati Account & Fisico (BMI)**\n\n` +
+            `• **Foto Profilo**: puoi caricarla già alla prima registrazione oppure cambiarla/rimuoverla quando vuoi qui (appare in forma rotonda in Profilo, Classifica, Chat e Storie; senza foto mostra le iniziali del nickname).\n` +
             `• **Nickname**: premi **Cambia Nickname** (mostra le modifiche mensili disponibili).\n` +
             `• **Genere (Uomo / Donna)**: calibra sia le soglie del **BMI** sia i livelli di forza **× BW** dell'Albero Palestra.\n` +
             `• **Altezza (120–220 cm) e Peso (40–140 kg)**: calcolano il **BMI** in tempo reale. Ricordati di premere **Salva Profilo** in fondo dopo ogni modifica!`;
     }
 
     if (has("sezione profilo", "sezioni del profilo", "nel profilo", "cosa c'è nel profilo", "impostazioni profilo", "come funziona il profilo", "statistiche duelli", "win rate")) {
-        return `👤 **Guida Completa alla Sezione Profilo**\n\n` +
+        return `🪪 **Guida Completa alla Sezione Profilo**\n\n` +
             `Nella schermata principale trovi la tua **Hero Card** (Foto Profilo o iniziali, Nickname, Streak, Rank, XP Totali e pulsante **Scheda**) e **7 sezioni dedicate**:\n\n` +
             `1. **Statistiche Duelli 1vs1**: duelli Totali, Vinti, Persi, Pari, barra e percentuale **Win Rate %**.\n` +
             `2. **Aspetto & Tema**: tema **Sistema / Obsidian / Chiaro**.\n` +
@@ -46052,9 +46082,14 @@ function getCalisthenicsExpertResponse(query) {
                         } else if (item.status === 'dup_device') {
                             statusBadge = '<span style="color:#f59e0b; font-weight:700;">🛡️ Dispositivo già usato</span>';
                         }
+                        const invFriendPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(item.uid, item.photoUrl || '') : '';
+                        if (item.uid && !invFriendPhoto && typeof ensureUserPhotoHydrated === 'function') ensureUserPhotoHydrated(item.uid, item.nickname);
+                        const invFriendAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                            ? `<span class="chat-msg-avatar-slot" data-avatar-uid="${escapeHtml(item.uid || '')}" data-avatar-size="avatar-chat-msg" data-avatar-nick="${escapeHtml(item.nickname)}">${renderUserAvatarHtml(invFriendPhoto, item.nickname, 'avatar-chat-msg')}</span>`
+                            : '';
                         return `
                             <div class="referral-invited-row">
-                                <span style="font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👤 ${escapeHtml(item.nickname)}</span>
+                                <span class="referral-invited-user">${invFriendAvatarHtml}<span class="referral-invited-name">${escapeHtml(item.nickname)}</span></span>
                                 <span style="flex-shrink:0;">${statusBadge}</span>
                             </div>
                         `;
@@ -46376,7 +46411,7 @@ function getCalisthenicsExpertResponse(query) {
                 activeConversationData = null;
                 threadHeader.style.display = 'none';
                 if (aiHeaderBar) aiHeaderBar.style.display = 'none';
-                if (titleEl) titleEl.innerHTML = `${window.APP_ICONS ? window.APP_ICONS.user : '👤'} <span>Chat Private</span>`;
+                if (titleEl) titleEl.innerHTML = `${window.APP_ICONS ? window.APP_ICONS.user : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'} <span>Chat Private</span>`;
                 tabGeneral.classList.remove('active');
                 tabPrivate.classList.add('active');
                 if (tabAi) tabAi.classList.remove('active');
@@ -53165,7 +53200,7 @@ function getCalisthenicsExpertResponse(query) {
                             }
                             avatarBlockHtml = (typeof renderUserAvatarHtml === 'function')
                                 ? `<span class="chat-list-avatar-slot" data-avatar-uid="${escapeHtml(otherUid)}" data-avatar-size="avatar-chat-list" data-avatar-nick="${escapeHtml(title)}">${renderUserAvatarHtml(otherPhoto, title, 'avatar-chat-list')}</span>`
-                                : `<span class="chat-list-icon">👤</span>`;
+                                : `<span class="chat-list-group-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>`;
                         }
 
                         // Controllo se la specifica chat ha messaggi non letti per l'utente corrente
@@ -53586,8 +53621,8 @@ function getCalisthenicsExpertResponse(query) {
             bodyContent.innerHTML = `
                 <div class="auth-error" id="new-chat-error"></div>
                 <div class="chat-mode-toggle">
-                    <button type="button" id="new-chat-mode-dm" class="active" onclick="setNewChatMode('dm')">👤 Messaggio privato</button>
-                    <button type="button" id="new-chat-mode-group" onclick="setNewChatMode('group')">👥 Crea gruppo</button>
+                    <button type="button" id="new-chat-mode-dm" class="active" onclick="setNewChatMode('dm')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Messaggio privato</span></button>
+                    <button type="button" id="new-chat-mode-group" onclick="setNewChatMode('group')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Crea gruppo</span></button>
                 </div>
                 <div class="auth-form-group" id="new-chat-group-name-wrap" style="display:none;">
                     <label>Nome del gruppo</label>
@@ -54096,6 +54131,16 @@ function getCalisthenicsExpertResponse(query) {
             const { accepted, pending, declined } = getGroupInviteStatusLists(conv, livePendingInvites);
             const totalRows = accepted.length + pending.length + declined.length;
 
+            const renderMemberAvatarAndName = (m, textColor = 'var(--text)') => {
+                const fallbackPhoto = (conv && conv.participantPhotos && m.uid && conv.participantPhotos[m.uid]) ? conv.participantPhotos[m.uid] : '';
+                const mPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(m.uid, fallbackPhoto) : '';
+                if (m.uid && !mPhoto && typeof ensureUserPhotoHydrated === 'function') ensureUserPhotoHydrated(m.uid, m.name);
+                const avHtml = (typeof renderUserAvatarHtml === 'function')
+                    ? `<span class="chat-msg-avatar-slot" data-avatar-uid="${escapeHtml(m.uid || '')}" data-avatar-size="avatar-chat-msg" data-avatar-nick="${escapeHtml(m.name)}">${renderUserAvatarHtml(mPhoto, m.name, 'avatar-chat-msg')}</span>`
+                    : '';
+                return `<span class="referral-invited-user">${avHtml}<span class="referral-invited-name" style="color:${textColor};">${escapeHtml(m.name)}</span></span>`;
+            };
+
             const acceptedRows = accepted.map(m => {
                 const showRemove = isCreator && !m.isCreator;
                 const roleOrStatusBadge = m.isCreator
@@ -54103,7 +54148,7 @@ function getCalisthenicsExpertResponse(query) {
                     : '<span style="color:#10b981; font-weight:700;">✅ Accettato</span>';
                 return `
                     <div class="referral-invited-row">
-                        <span style="font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👤 ${escapeHtml(m.name)}</span>
+                        ${renderMemberAvatarAndName(m, 'var(--text)')}
                         <span style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
                             ${roleOrStatusBadge}
                             ${showRemove ? `<button class="chat-msg-action-btn" style="padding:1px 6px; font-size:0.72rem;" title="Rimuovi dal gruppo" onclick="askRemoveMember('${escapeJsAttr(m.uid)}', '${escapeJsAttr(m.name)}')">✕</button>` : ''}
@@ -54114,14 +54159,14 @@ function getCalisthenicsExpertResponse(query) {
 
             const pendingRows = pending.map(m => `
                 <div class="referral-invited-row">
-                    <span style="font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👤 ${escapeHtml(m.name)}</span>
+                    ${renderMemberAvatarAndName(m, 'var(--text)')}
                     <span style="color:#38bdf8; font-weight:700; flex-shrink:0;">⏳ In attesa</span>
                 </div>
             `).join('');
 
             const declinedRows = declined.map(m => `
                 <div class="referral-invited-row">
-                    <span style="font-weight:700; color:var(--subtext); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👤 ${escapeHtml(m.name)}</span>
+                    ${renderMemberAvatarAndName(m, 'var(--subtext)')}
                     <span style="color:#ef4444; font-weight:700; flex-shrink:0;">❌ Rifiutato</span>
                 </div>
             `).join('');
@@ -54226,10 +54271,14 @@ function getCalisthenicsExpertResponse(query) {
                     try {
                         const userDoc = await db.collection("users").doc(uid).get();
                         if (userDoc.exists) {
-                            const data = userDoc.data();
+                            const data = userDoc.data() || {};
+                            const photoUrl = typeof data.photoUrl === 'string' ? data.photoUrl.trim() : '';
+                            if (typeof userPhotoCache === 'object' && userPhotoCache) userPhotoCache[uid] = photoUrl;
                             memberProfiles.push({
                                 uid: uid,
                                 nickname: data.nickname || fallbackName,
+                                photoUrl: photoUrl,
+                                streak: typeof data.streak === 'number' ? data.streak : 0,
                                 totalXp: typeof data.totalXp === 'number' ? data.totalXp : 0,
                                 isMe: uid === currentUser.uid
                             });
@@ -54237,6 +54286,8 @@ function getCalisthenicsExpertResponse(query) {
                             memberProfiles.push({
                                 uid: uid,
                                 nickname: fallbackName,
+                                photoUrl: (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(uid, '') : '',
+                                streak: 0,
                                 totalXp: 0,
                                 isMe: uid === currentUser.uid
                             });
@@ -54245,6 +54296,8 @@ function getCalisthenicsExpertResponse(query) {
                         memberProfiles.push({
                             uid: uid,
                             nickname: fallbackName,
+                            photoUrl: (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(uid, '') : '',
+                            streak: 0,
                             totalXp: 0,
                             isMe: uid === currentUser.uid
                         });
@@ -54269,11 +54322,15 @@ function getCalisthenicsExpertResponse(query) {
                     const pos = idx + 1;
                     const rankMedal = pos === 1 ? '🥇' : (pos === 2 ? '🥈' : (pos === 3 ? '🥉' : `#${pos}`));
                     const rankObj = getCurrentRank(m.totalXp);
+                    const mAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                        ? `<span class="chat-list-avatar-slot" data-avatar-uid="${escapeHtml(m.uid)}" data-avatar-size="avatar-chat-hdr" data-avatar-nick="${escapeHtml(m.nickname)}">${renderUserAvatarHtml(m.photoUrl || '', m.nickname, 'avatar-chat-hdr')}</span>`
+                        : '';
                     html += `
                         <div class="leaderboard-item ${m.isMe ? 'current-user-item' : ''}" onclick="openUserProfileModal('${m.uid}')" style="cursor:pointer;">
                             <div class="leaderboard-left">
                                 <span class="leaderboard-rank-pos" style="min-width:28px; font-weight:700;">${rankMedal}</span>
-                                <div class="leaderboard-avatar" style="width:28px; height:28px;">${rankObj.iconSvg}</div>
+                                ${mAvatarHtml}
+                                <div class="leaderboard-avatar" style="width:24px; height:24px;">${rankObj.iconSvg}</div>
                                 <span class="leaderboard-name">${escapeHtml(m.nickname)} ${m.isMe ? '<strong style="color:var(--primary);">(Tu)</strong>' : ''}</span>
                                 ${(m.streak && m.streak > 0) ? `<span class="streak-badge" title="${m.streak} allenamenti consecutivi" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.35); color:#f87171; border-radius:999px; padding:2px 7px; font-size:0.75rem; font-weight:800; margin-left:4px; display:inline-flex; align-items:center; justify-content:center; gap:3px; white-space:nowrap; flex-shrink:0; line-height:1;">🔥 ${m.streak}</span>` : ''}
                             </div>
@@ -54340,7 +54397,9 @@ function getCalisthenicsExpertResponse(query) {
                     const data = doc.data() || {};
                     const rawNick = data.nickname || data.displayName || (data.email ? data.email.split('@')[0] : '');
                     const name = (rawNick && rawNick.trim().length > 0) ? rawNick.trim() : ('Atleta ' + doc.id.slice(0, 5));
-                    addMembersAllUsers.push({ uid: doc.id, nickname: name });
+                    const photoUrl = typeof data.photoUrl === 'string' ? data.photoUrl.trim() : '';
+                    if (typeof userPhotoCache === 'object' && userPhotoCache) userPhotoCache[doc.id] = photoUrl;
+                    addMembersAllUsers.push({ uid: doc.id, nickname: name, photoUrl: photoUrl });
                 });
                 addMembersAllUsers.sort((a, b) => a.nickname.localeCompare(b.nickname));
                 renderAddMembersList('');
@@ -54365,10 +54424,15 @@ function getCalisthenicsExpertResponse(query) {
 
             listEl.innerHTML = filtered.map(u => {
                 const isSelected = !!addMembersSelectedUsers[u.uid];
+                const uPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(u.uid, u.photoUrl || '') : (u.photoUrl || '');
+                const uAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                    ? `<span class="chat-list-avatar-slot" data-avatar-uid="${escapeHtml(u.uid)}" data-avatar-size="avatar-chat-hdr" data-avatar-nick="${escapeHtml(u.nickname)}">${renderUserAvatarHtml(uPhoto, u.nickname, 'avatar-chat-hdr')}</span>`
+                    : '';
                 return `
-                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleAddMemberPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
+                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleAddMemberPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 10px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
                         <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleAddMemberPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">
-                        <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: #ffffff !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
+                        ${uAvatarHtml}
+                        <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: var(--text) !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
                     </div>
                 `;
             }).join('');
@@ -58721,10 +58785,15 @@ function getCalisthenicsExpertResponse(query) {
 
             listEl.innerHTML = filtered.map(u => {
                 const isSelected = (duelSelectedOpponentUid === u.uid);
+                const uPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(u.uid, u.photoUrl || '') : (u.photoUrl || '');
+                const uAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                    ? `<span class="chat-list-avatar-slot" data-avatar-uid="${escapeHtml(u.uid)}" data-avatar-size="avatar-chat-hdr" data-avatar-nick="${escapeHtml(u.nickname)}">${renderUserAvatarHtml(uPhoto, u.nickname, 'avatar-chat-hdr')}</span>`
+                    : '';
                 return `
-                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleDuelOpponentPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(245, 158, 11, 0.15)' : 'transparent'} !important;">
+                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleDuelOpponentPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 10px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(245, 158, 11, 0.15)' : 'transparent'} !important;">
                         <input type="radio" name="duel_opponent_radio" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleDuelOpponentPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: #f59e0b !important;">
-                        <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: #ffffff !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
+                        ${uAvatarHtml}
+                        <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: var(--text) !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
                     </div>
                 `;
             }).join('');
@@ -58764,7 +58833,9 @@ function getCalisthenicsExpertResponse(query) {
                     const data = doc.data() || {};
                     const rawNick = data.nickname || data.displayName || (data.email ? data.email.split('@')[0] : '');
                     const name = (rawNick && rawNick.trim().length > 0) ? rawNick.trim() : ('Atleta ' + doc.id.slice(0, 5));
-                    challengeAllUsers.push({ uid: doc.id, nickname: name });
+                    const photoUrl = typeof data.photoUrl === 'string' ? data.photoUrl.trim() : '';
+                    if (typeof userPhotoCache === 'object' && userPhotoCache) userPhotoCache[doc.id] = photoUrl;
+                    challengeAllUsers.push({ uid: doc.id, nickname: name, photoUrl: photoUrl });
                 });
                 challengeAllUsers.sort((a, b) => a.nickname.localeCompare(b.nickname));
                 renderChallengeUserList('');
@@ -58794,10 +58865,15 @@ function getCalisthenicsExpertResponse(query) {
 
             listEl.innerHTML = filtered.map(u => {
                 const isSelected = !!challengeSelectedUsers[u.uid];
+                const uPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(u.uid, u.photoUrl || '') : (u.photoUrl || '');
+                const uAvatarHtml = (typeof renderUserAvatarHtml === 'function')
+                    ? `<span class="chat-list-avatar-slot" data-avatar-uid="${escapeHtml(u.uid)}" data-avatar-size="avatar-chat-hdr" data-avatar-nick="${escapeHtml(u.nickname)}">${renderUserAvatarHtml(uPhoto, u.nickname, 'avatar-chat-hdr')}</span>`
+                    : '';
                 return `
-                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleChallengeUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 12px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
+                    <div class="user-picker-item ${isSelected ? 'selected' : ''}" onclick="toggleChallengeUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; padding: 10px 14px !important; box-sizing: border-box !important; gap: 10px !important; border-bottom: 1px solid var(--line-color) !important; cursor: pointer !important; text-align: left !important; background: ${isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent'} !important;">
                         <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleChallengeUserPick('${escapeJsAttr(u.uid)}', '${escapeJsAttr(u.nickname)}')" style="flex: 0 0 18px !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; margin: 0 !important; cursor: pointer !important; accent-color: var(--accent) !important; display: inline-block !important;">
-                        <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: #ffffff !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
+                        ${uAvatarHtml}
+                        <span style="flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; color: var(--text) !important; font-size: 0.95rem !important; font-weight: 600 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;">${escapeHtml(u.nickname)}</span>
                     </div>
                 `;
             }).join('');
@@ -60366,9 +60442,13 @@ function getCalisthenicsExpertResponse(query) {
                 }
                 listEl.innerHTML = filtered.slice(0, 35).map(u => {
                     const isSel = !!selectedMap[u.uid];
+                    const uPhoto = (typeof resolveUserPhotoForUid === 'function') ? resolveUserPhotoForUid(u.uid, u.photoUrl || '') : (u.photoUrl || '');
+                    const avHtml = (typeof renderUserAvatarHtml === 'function')
+                        ? `<span class="chat-msg-avatar-slot" data-avatar-uid="${escapeHtml(u.uid)}" data-avatar-size="avatar-chat-msg" data-avatar-nick="${escapeHtml(u.nickname)}">${renderUserAvatarHtml(uPhoto, u.nickname, 'avatar-chat-msg')}</span>`
+                        : '';
                     return `
                         <div class="arena-picker-row ${isSel ? 'selected' : ''}" data-uid="${escapeHtml(u.uid)}">
-                            <span class="arena-picker-name">${escapeHtml(u.nickname)}</span>
+                            <span class="referral-invited-user">${avHtml}<span class="arena-picker-name">${escapeHtml(u.nickname)}</span></span>
                             <span class="arena-picker-btn ${isSel ? 'is-selected' : ''}">${isSel ? '✓ Invitato' : '+ Seleziona'}</span>
                         </div>
                     `;
@@ -60423,7 +60503,9 @@ function getCalisthenicsExpertResponse(query) {
                     const arr = [];
                     snap.forEach(d => {
                         const dt = d.data() || {};
-                        if (dt.nickname) arr.push({ uid: d.id, nickname: dt.nickname });
+                        const pUrl = typeof dt.photoUrl === 'string' ? dt.photoUrl.trim() : '';
+                        if (typeof userPhotoCache === 'object' && userPhotoCache) userPhotoCache[d.id] = pUrl;
+                        if (dt.nickname) arr.push({ uid: d.id, nickname: dt.nickname, photoUrl: pUrl });
                     });
                     arr.sort((a, b) => a.nickname.localeCompare(b.nickname));
                     challengeAllUsers = arr;
@@ -63937,7 +64019,7 @@ function getCalisthenicsExpertResponse(query) {
                     if (typeof hideGroupInviteStatusBar === 'function') hideGroupInviteStatusBar();
                     if (typeof updateChatThreadHeaderAvatar === 'function') updateChatThreadHeaderAvatar(null);
                     if (aiHeaderBar) aiHeaderBar.style.display = 'none';
-                    if (titleEl) titleEl.innerHTML = `${window.APP_ICONS ? window.APP_ICONS.user : '👤'} <span>Chat Private</span>`;
+                    if (titleEl) titleEl.innerHTML = `${window.APP_ICONS ? window.APP_ICONS.user : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'} <span>Chat Private</span>`;
                     if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
                     initConversationsListener();
                     renderChatInputState();
@@ -65623,7 +65705,7 @@ function getCalisthenicsExpertResponse(query) {
             }
             if (emailEl) emailEl.innerText = currentUser ? (currentUser.email || 'Utente Autenticato') : 'Salvataggio Locale (Offline)';
             if (xpEl) xpEl.innerText = 'XP Totali: ' + currentXp;
-            if (avatarBox) { avatarBox.className = 'bento-hero-avatar rank-badge-wrap rank-tier-' + (currentRank.tierId || 'bronze'); avatarBox.innerHTML = currentRank.iconSvg || '👤'; }
+            if (avatarBox) { avatarBox.className = 'bento-hero-avatar rank-badge-wrap rank-tier-' + (currentRank.tierId || 'bronze'); avatarBox.innerHTML = currentRank.iconSvg || '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'; }
 
             // Dati corporei input sync
             const wInput = document.getElementById('bento-body-weight');
