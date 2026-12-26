@@ -20967,27 +20967,62 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
             margin-bottom: 10px;
+            align-items: start;
         }
         .body-field {
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 4px;
+            min-width: 0;
+            max-width: 100%;
         }
         .body-field label {
             font-size: 0.71rem;
             font-weight: 700;
             color: var(--subtext);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .body-field input {
             width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            height: 42px;
+            min-height: 42px;
+            max-height: 42px;
+            line-height: 1.2;
             box-sizing: border-box;
-            padding: 8px 9px;
+            padding: 0 10px;
+            margin: 0;
             border-radius: 9px;
             border: 1px solid var(--line-color);
             background: var(--bg-color);
             color: var(--text);
             font-size: 0.84rem;
             font-weight: 600;
+            -webkit-appearance: none;
+            appearance: none;
+            text-align: left;
+        }
+        .body-field input[type="date"] {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            height: 42px !important;
+            min-height: 42px !important;
+            max-height: 42px !important;
+            line-height: 40px !important;
+            padding: 0 10px !important;
+            text-align: left !important;
+            overflow: hidden !important;
+            -webkit-appearance: none !important;
+            appearance: none !important;
+        }
+        .body-field input[type="date"]::-webkit-date-and-time-value {
+            text-align: left !important;
+            margin: 0 !important;
         }
         .body-history-list {
             display: flex;
@@ -78132,13 +78167,15 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
         window.setProgressChartGymExercise = setProgressChartGymExercise;
 
         function buildSvgLineChart(points, opts = {}) {
-            const W = 320, H = 154;
-            const padL = 38, padR = 16, padT = 22, padB = 26;
+            const W = 320, H = 166;
+            const padL = 40, padR = 16, padT = 24, padB = 34;
             const plotW = W - padL - padR;
             const plotH = H - padT - padB;
             const color = opts.color || '#10b981';
             const unit = opts.unit || '';
             const targetVal = Number(opts.targetVal) || 0;
+            const isLight = typeof document !== 'undefined' && document.body && document.body.classList.contains('theme-light');
+            const badgeBg = isLight ? '#ffffff' : '#111622';
 
             if (!Array.isArray(points) || points.length === 0) {
                 return `<div style="padding:26px 12px; text-align:center; font-size:0.77rem; color:var(--subtext);">${escapeHtml(opts.emptyText || 'Nessun dato disponibile ancora.')}</div>`;
@@ -78149,7 +78186,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             let minV = Math.min(...vals);
             let maxV = Math.max(...vals);
             if (minV === maxV) { minV = Math.max(0, minV - 5); maxV = maxV + 5; }
-            const padRange = (maxV - minV) * 0.16;
+            const padRange = (maxV - minV) * 0.2;
             minV = Math.max(0, minV - padRange);
             maxV = maxV + padRange;
             const span = Math.max(0.01, maxV - minV);
@@ -78177,23 +78214,62 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             if (targetVal > 0 && targetVal >= minV && targetVal <= maxV) {
                 const ty = (padT + plotH - ((targetVal - minV) / span) * plotH).toFixed(1);
                 targetLineSvg = `<line x1="${padL}" y1="${ty}" x2="${W - padR}" y2="${ty}" stroke="#f59e0b" stroke-dasharray="5 3" stroke-width="1.4"/>
-                                 <text x="${W - padR}" y="${Math.max(12, Number(ty) - 4)}" text-anchor="end" fill="#f59e0b" font-size="8.5" font-weight="700">Target ${targetVal}${unit}</text>`;
+                                 <text x="${padL + 4}" y="${Math.max(12, Number(ty) - 4)}" text-anchor="start" fill="#f59e0b" font-size="8.5" font-weight="700">Target ${targetVal}${unit}</text>`;
             }
+
+            // Calcolo anti-collisione per il badge del valore finale (sceglie automaticamente SOPRA o SOTTO rispetto alla pendenza della curva)
+            const last = coords[coords.length - 1];
+            const lastFmt = last.value >= 100 ? Math.round(last.value) : Number(last.value.toFixed(1));
+            const lastTxt = `${lastFmt}${unit}`;
+            const pillH = 16;
+            const pillW = Math.max(42, Math.round(lastTxt.length * 5.7 + 12));
+            const pillX = coords.length === 1
+                ? Math.max(padL + 2, Math.min(W - padR - pillW, last.x - pillW / 2))
+                : Math.max(padL + 2, Math.min(W - padR - pillW, last.x - pillW + 4));
+
+            const evalSlotClearance = (candY) => {
+                const boxTop = candY;
+                const boxBot = candY + pillH;
+                if (boxTop < 2 || boxBot > H - 19) return -999;
+                let minDist = 999;
+                for (let i = 1; i < coords.length; i++) {
+                    const a = coords[i - 1], b = coords[i];
+                    const segMinX = Math.min(a.x, b.x), segMaxX = Math.max(a.x, b.x);
+                    const ovL = Math.max(segMinX, pillX - 3);
+                    const ovR = Math.min(segMaxX, pillX + pillW + 3);
+                    if (ovR < ovL) continue;
+                    const dx = b.x - a.x;
+                    for (let s = 0; s <= 4; s++) {
+                        const sx = ovL + ((ovR - ovL) * s) / 4;
+                        const t = Math.abs(dx) < 0.001 ? 0 : (sx - a.x) / dx;
+                        const sy = a.y + t * (b.y - a.y);
+                        const d = (sy < boxTop) ? (boxTop - sy) : (sy > boxBot ? (sy - boxBot) : -Math.min(sy - boxTop, boxBot - sy));
+                        if (d < minDist) minDist = d;
+                    }
+                }
+                return minDist;
+            };
+
+            const candAbove = Math.max(3, last.y - pillH - 9);
+            const candBelow = Math.min(H - 19 - pillH, last.y + 9);
+            const clearAbove = evalSlotClearance(candAbove);
+            const clearBelow = evalSlotClearance(candBelow);
+            const pillY = (clearBelow > clearAbove + 1.5) ? candBelow : candAbove;
+            const calloutSvg = `
+                <g>
+                    <rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="5" fill="${badgeBg}" fill-opacity="0.94" stroke="${color}" stroke-opacity="0.5" stroke-width="1"/>
+                    <text x="${(pillX + pillW / 2).toFixed(1)}" y="${(pillY + 11.2).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="9.2" font-weight="800">${escapeHtml(lastTxt)}</text>
+                </g>
+            `;
 
             const dotsSvg = coords.map((c, idx) => {
                 const isLast = idx === coords.length - 1;
                 const showLbl = idx === 0 || isLast || (coords.length <= 5) || idx === Math.floor(coords.length / 2);
                 const fmtVal = c.value >= 100 ? Math.round(c.value) : Number(c.value.toFixed(1));
-                const anchor = isLast && coords.length > 1 ? 'end' : 'middle';
-                const valX = isLast && coords.length > 1 ? Math.min(W - padR, c.x + 2) : c.x;
-                const valCallout = isLast
-                    ? `<text x="${valX}" y="${Math.max(12, c.y - 8)}" text-anchor="${anchor}" fill="${color}" font-size="9.5" font-weight="800">${fmtVal}${escapeHtml(unit)}</text>`
-                    : '';
                 return `<g><title>${escapeHtml(c.label)}: ${fmtVal}${escapeHtml(unit)}</title>`
                     + (isLast ? `<circle cx="${c.x}" cy="${c.y}" r="6.5" fill="${color}" opacity="0.22"/>` : '')
-                    + `<circle cx="${c.x}" cy="${c.y}" r="${isLast ? '4.2' : '3.4'}" fill="${color}" stroke="var(--card-bg, #0f172a)" stroke-width="1.6"/>`
-                    + valCallout
-                    + (showLbl ? `<text x="${c.x}" y="${H - 7}" text-anchor="middle" fill="var(--subtext)" font-size="8.5" font-weight="600">${escapeHtml(c.label)}</text>` : '')
+                    + `<circle cx="${c.x}" cy="${c.y}" r="${isLast ? '4.2' : '3.4'}" fill="${color}" stroke="${badgeBg}" stroke-width="1.6"/>`
+                    + (showLbl ? `<text x="${c.x}" y="${H - 6}" text-anchor="middle" fill="var(--subtext)" font-size="8.5" font-weight="600">${escapeHtml(c.label)}</text>` : '')
                     + `</g>`;
             }).join('');
 
@@ -78211,6 +78287,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                     ${areaPts ? `<polygon points="${areaPts}" fill="url(#${gradId})"/>` : ''}
                     ${coords.length > 1 ? `<polyline points="${polyPts}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
                     ${dotsSvg}
+                    ${calloutSvg}
                 </svg>
             `;
         }
@@ -79967,7 +80044,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                         <label for="body-target-weight-input">Peso Target (kg, opzionale)</label>
                         <input type="number" id="body-target-weight-input" min="35" max="200" step="0.5" placeholder="Es. 75.0" value="${cfg.targetWeightKg > 0 ? cfg.targetWeightKg : ''}">
                     </div>
-                    <button type="button" class="btn-auth-secondary" onclick="saveBodyTargetWeight()" style="padding:9px 14px; font-size:0.78rem; font-weight:700; white-space:nowrap;">Salva Target</button>
+                    <button type="button" class="btn-auth-secondary" onclick="saveBodyTargetWeight()" style="height:42px; padding:0 14px; font-size:0.78rem; font-weight:700; white-space:nowrap;">Salva Target</button>
                 </div>
 
                 <div class="analytics-card" style="margin-bottom:12px;">
