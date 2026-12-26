@@ -23027,11 +23027,25 @@
                                 OneSignal.Notifications.addEventListener('click', function(event) {
                                     try {
                                         const n = event && event.notification;
+                                        const resUrl = (event && event.result && event.result.url) ? event.result.url : '';
+                                        const mergedNotif = n ? Object.assign({}, n, resUrl && !n.launchURL ? { launchURL: resUrl } : {}) : (resUrl ? { launchURL: resUrl } : null);
                                         const d = (typeof extractOneSignalNotificationData === 'function')
-                                            ? extractOneSignalNotificationData(n)
-                                            : ((n && n.additionalData && typeof n.additionalData === 'object') ? n.additionalData : null);
+                                            ? extractOneSignalNotificationData(mergedNotif)
+                                            : ((mergedNotif && mergedNotif.additionalData && typeof mergedNotif.additionalData === 'object') ? mergedNotif.additionalData : null);
                                         if (d && d.type && typeof handleNotificationClick === 'function') {
-                                            setTimeout(() => handleNotificationClick(Object.assign({ fromPushClick: true }, d)), 120);
+                                            const payload = Object.assign({ fromPushClick: true }, d);
+                                            if (typeof currentUser !== 'undefined' && currentUser) {
+                                                setTimeout(() => handleNotificationClick(payload), 140);
+                                            } else {
+                                                // Se auth non è ancora pronta al risveglio, accoda il deep-link per consumarlo appena carica l'account
+                                                window._pendingNotificationDeepLink = payload;
+                                                setTimeout(() => {
+                                                    if (window._pendingNotificationDeepLink === payload && typeof currentUser !== 'undefined' && currentUser) {
+                                                        window._pendingNotificationDeepLink = null;
+                                                        handleNotificationClick(payload);
+                                                    }
+                                                }, 450);
+                                            }
                                         }
                                     } catch (clkErr) {}
                                 });
@@ -23270,7 +23284,7 @@
             if (!opts || typeof opts !== 'object') return null;
             const t = String(opts.type || '');
             const mode = String(opts.challengeMode || '');
-            if (t === 'test' || t === 'activation' || t === 'problemReport' || t === 'banUpdate') return null; // sempre consentiti
+            if (t === 'test' || t === 'activation' || t === 'problemReport' || t === 'banUpdate' || t === 'generalMute' || t === 'achievement') return null; // sempre consentiti
             if (t === 'story') {
                 const ev = String(opts.storyEvent || '');
                 if (ev === 'reply') return 'storyReplies';
@@ -23405,6 +23419,10 @@
                 if (data.storyId) params.set('notifStoryId', String(data.storyId));
                 if (data.storyOwnerUid) params.set('notifStoryOwnerUid', String(data.storyOwnerUid));
                 if (data.openComments) params.set('notifOpenComments', '1');
+                if (data.commentId) params.set('notifCommentId', String(data.commentId));
+                if (data.parentCommentId) params.set('notifParentCommentId', String(data.parentCommentId));
+                if (data.replyId) params.set('notifReplyId', String(data.replyId));
+                if (data.storyEvent) params.set('notifStoryEvent', String(data.storyEvent));
                 const qs = params.toString();
                 return qs ? `${base}?${qs}` : base;
             } catch (_) {
@@ -29478,6 +29496,14 @@ let currentUser = null;
                 category = 'default';
                 if (!tag) tag = 'Account';
                 if (!emoji) emoji = '✅';
+            } else if (type === 'generalMute') {
+                category = 'warning';
+                if (!tag) tag = 'Moderazione';
+                if (!emoji) emoji = '';
+            } else if (type === 'achievement') {
+                category = 'default';
+                if (!tag) tag = 'Trofeo';
+                if (!emoji) emoji = '';
             } else if (rawCat === 'error' || rawCat === 'warning') {
                 category = 'warning';
                 if (!tag) tag = 'Avviso';
@@ -29690,6 +29716,7 @@ let currentUser = null;
 
                     convRef.update({
                         lastMessageText: cleanText,
+                        lastMessageId: msgId,
                         lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
                         lastMessageSenderUid: currentUser.uid,
                         [`lastRead.${currentUser.uid}`]: firebase.firestore.FieldValue.serverTimestamp()
@@ -29843,6 +29870,13 @@ let currentUser = null;
                     if (!out.challengeMode && p.get('notifMode')) out.challengeMode = p.get('notifMode');
                     if (!out.msgId && p.get('notifMsgId')) out.msgId = p.get('notifMsgId');
                     if (!out.pollId && p.get('notifPollId')) out.pollId = p.get('notifPollId');
+                    if (!out.storyId && p.get('notifStoryId')) out.storyId = p.get('notifStoryId');
+                    if (!out.storyOwnerUid && p.get('notifStoryOwnerUid')) out.storyOwnerUid = p.get('notifStoryOwnerUid');
+                    if (out.openComments === undefined && p.get('notifOpenComments') === '1') out.openComments = true;
+                    if (!out.commentId && p.get('notifCommentId')) out.commentId = p.get('notifCommentId');
+                    if (!out.parentCommentId && p.get('notifParentCommentId')) out.parentCommentId = p.get('notifParentCommentId');
+                    if (!out.replyId && p.get('notifReplyId')) out.replyId = p.get('notifReplyId');
+                    if (!out.storyEvent && p.get('notifStoryEvent')) out.storyEvent = p.get('notifStoryEvent');
                 }
             } catch (_) {}
             return out;
@@ -30392,55 +30426,96 @@ let currentUser = null;
 
         // Evidenzia con pulsazioni luminose il corpo esatto oggetto della notifica (con attesa async se i dati Firestore stanno renderizzando)
         let _notifPulseTimer = null;
-        function pulseNotificationTargetElement(selectors, maxWaitMs = 2800) {
+        function isNotificationTargetVisible(el) {
+            if (!el) return false;
+            try {
+                if (typeof el.getClientRects === 'function') {
+                    const rects = el.getClientRects();
+                    if (rects && rects.length > 0) return true;
+                }
+                if (el.offsetParent !== null) return true;
+            } catch (_) {
+                return true;
+            }
+            return false;
+        }
+
+        function pulseNotificationTargetElement(selectors, maxWaitMs = 4200, fallbackSelectors = []) {
             if (typeof document === 'undefined' || !Array.isArray(selectors) || selectors.length === 0) return;
             if (_notifPulseTimer) {
                 clearInterval(_notifPulseTimer);
                 _notifPulseTimer = null;
             }
             const startedAt = Date.now();
-            const tryHighlight = () => {
-                for (const sel of selectors) {
+            const fallbackList = Array.isArray(fallbackSelectors) ? fallbackSelectors.filter(Boolean) : [];
+            const fallbackDelayMs = fallbackList.length > 0 ? Math.min(1800, Math.floor(maxWaitMs * 0.45)) : 0;
+
+            const findInList = (list, allowHidden) => {
+                for (const sel of list) {
                     if (!sel) continue;
                     let el = null;
                     try {
                         if (sel.endsWith(':last')) {
-                            const all = document.querySelectorAll(sel.slice(0, -5));
-                            if (all && all.length > 0) el = all[all.length - 1];
+                            const all = Array.from(document.querySelectorAll(sel.slice(0, -5)));
+                            const vis = all.filter(isNotificationTargetVisible);
+                            const pool = vis.length > 0 ? vis : (allowHidden ? all : []);
+                            if (pool.length > 0) el = pool[pool.length - 1];
                         } else {
-                            el = document.querySelector(sel);
+                            const all = Array.from(document.querySelectorAll(sel));
+                            el = all.find(isNotificationTargetVisible) || (allowHidden ? all[0] : null);
                         }
                     } catch (_) {}
-                    if (el) {
-                        if (_notifPulseTimer) {
-                            clearInterval(_notifPulseTimer);
-                            _notifPulseTimer = null;
-                        }
-                        try {
-                            document.querySelectorAll('.notif-target-pulse-highlight').forEach(prev => prev.classList.remove('notif-target-pulse-highlight'));
-                        } catch (_) {}
-                        try {
-                            if (typeof el.scrollIntoView === 'function') {
-                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }
-                        } catch (_) {}
-                        try { void el.offsetWidth; } catch (_) {}
-                        el.classList.add('notif-target-pulse-highlight');
-                        setTimeout(() => {
-                            try { el.classList.remove('notif-target-pulse-highlight'); } catch (_) {}
-                        }, 1450);
-                        return true;
-                    }
+                    if (el) return el;
                 }
-                if (Date.now() - startedAt >= maxWaitMs && _notifPulseTimer) {
+                return null;
+            };
+
+            const applyHighlight = (el) => {
+                if (_notifPulseTimer) {
                     clearInterval(_notifPulseTimer);
                     _notifPulseTimer = null;
+                }
+                try {
+                    document.querySelectorAll('.notif-target-pulse-highlight').forEach(prev => prev.classList.remove('notif-target-pulse-highlight'));
+                } catch (_) {}
+                try {
+                    if (typeof el.scrollIntoView === 'function') {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } catch (_) {}
+                try { void el.offsetWidth; } catch (_) {}
+                el.classList.add('notif-target-pulse-highlight');
+                setTimeout(() => {
+                    try { el.classList.remove('notif-target-pulse-highlight'); } catch (_) {}
+                }, 1650);
+                return true;
+            };
+
+            const tryHighlight = () => {
+                const elapsed = Date.now() - startedAt;
+                // 1. Cerca SEMPRE prima i target esatti (es. messaggio, sondaggio, banner mute, commento, sfida)
+                const exactEl = findInList(selectors, false);
+                if (exactEl) return applyHighlight(exactEl);
+
+                // 2. Solo dopo la finestra di attesa Firestore, consenti eventuali fallback generici di contenitore
+                if (fallbackList.length > 0 && elapsed >= fallbackDelayMs) {
+                    const fbEl = findInList(fallbackList, false);
+                    if (fbEl) return applyHighlight(fbEl);
+                }
+
+                if (elapsed >= maxWaitMs) {
+                    if (_notifPulseTimer) {
+                        clearInterval(_notifPulseTimer);
+                        _notifPulseTimer = null;
+                    }
+                    const lastResort = findInList(selectors, true) || findInList(fallbackList, true);
+                    if (lastResort) return applyHighlight(lastResort);
                 }
                 return false;
             };
 
             if (!tryHighlight()) {
-                _notifPulseTimer = setInterval(tryHighlight, 160);
+                _notifPulseTimer = setInterval(tryHighlight, 120);
             }
         }
         window.pulseNotificationTargetElement = pulseNotificationTargetElement;
@@ -30459,16 +30534,21 @@ let currentUser = null;
                     challengeMode: sp.get('notifMode') || '',
                     msgId: sp.get('notifMsgId') || '',
                     pollId: sp.get('notifPollId') || '',
+                    storyId: sp.get('notifStoryId') || '',
+                    storyOwnerUid: sp.get('notifStoryOwnerUid') || '',
+                    openComments: sp.get('notifOpenComments') === '1',
+                    commentId: sp.get('notifCommentId') || '',
+                    parentCommentId: sp.get('notifParentCommentId') || '',
+                    replyId: sp.get('notifReplyId') || '',
+                    storyEvent: sp.get('notifStoryEvent') || '',
                     fromPushClick: true
                 };
                 window._pendingNotificationDeepLink = deepLink;
-                sp.delete('notifType');
-                sp.delete('notifId');
-                sp.delete('notifConvId');
-                sp.delete('notifChallengeId');
-                sp.delete('notifMode');
-                sp.delete('notifMsgId');
-                sp.delete('notifPollId');
+                [
+                    'notifType', 'notifId', 'notifConvId', 'notifChallengeId', 'notifMode',
+                    'notifMsgId', 'notifPollId', 'notifStoryId', 'notifStoryOwnerUid',
+                    'notifOpenComments', 'notifCommentId', 'notifParentCommentId', 'notifReplyId', 'notifStoryEvent'
+                ].forEach(k => sp.delete(k));
                 const cleanQs = sp.toString();
                 const cleanUrl = window.location.pathname + (cleanQs ? '?' + cleanQs : '') + (window.location.hash || '');
                 if (window.history && typeof window.history.replaceState === 'function') {
@@ -30485,7 +30565,7 @@ let currentUser = null;
             const pending = window._pendingNotificationDeepLink;
             if (!pending || !pending.type) return false;
             window._pendingNotificationDeepLink = null;
-            setTimeout(() => handleNotificationClick(pending), 220);
+            setTimeout(() => handleNotificationClick(pending), 260);
             return true;
         }
         window.consumePendingNotificationDeepLink = consumePendingNotificationDeepLink;
@@ -30494,46 +30574,82 @@ let currentUser = null;
             return String(v || '').replace(/["\\]/g, '\\$&');
         }
 
+        function dismissBlockingOverlaysForNotification(targetType) {
+            try {
+                if (typeof closeCustomModal === 'function') closeCustomModal(true);
+                else {
+                    const cm = document.getElementById('custom-modal');
+                    if (cm) cm.classList.remove('active');
+                }
+            } catch (_) {}
+            try { if (typeof closeSkillDetailDrawer === 'function') closeSkillDetailDrawer(); } catch (_) {}
+            try { if (typeof closeSkillVerifyModal === 'function') closeSkillVerifyModal(); } catch (_) {}
+            try {
+                if (targetType !== 'story' && typeof closeStoryViewer === 'function' && typeof storyViewerState !== 'undefined' && storyViewerState && storyViewerState.open) {
+                    closeStoryViewer();
+                }
+            } catch (_) {}
+            try {
+                const tourEl = document.getElementById('app-onboarding-tour-overlay');
+                if (tourEl && tourEl.classList.contains('active') && typeof closeAppOnboardingTour === 'function') {
+                    closeAppOnboardingTour(false);
+                }
+            } catch (_) {}
+        }
+
         function handleNotificationClick(options) {
             if (!options || typeof options !== 'object') return;
             const t = String(options.type || '');
+            if (!t) return;
+
+            dismissBlockingOverlaysForNotification(t);
+
+            const resolvedConvId = String(options.convId || options.chatId || (t === 'chat' ? (options.id || '') : '') || '');
             const safeId = options.id ? escapeCssAttrVal(options.id) : '';
+            const safeConvId = resolvedConvId ? escapeCssAttrVal(resolvedConvId) : '';
             const safeChId = options.challengeId ? escapeCssAttrVal(options.challengeId) : '';
             const safeMsgId = options.msgId ? escapeCssAttrVal(options.msgId) : '';
             const safePollId = options.pollId ? escapeCssAttrVal(options.pollId) : '';
 
-            if (t === 'chat' && options.id) {
+            if (t === 'chat' && resolvedConvId) {
                 if (typeof switchMainTab === 'function') switchMainTab('chat');
                 else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
                 if (typeof switchChatTab === 'function') switchChatTab('private');
-                if (typeof openConversation === 'function') openConversation(options.id);
-                const selectors = [];
-                if (safePollId) selectors.push(`#chat-poll-${safePollId}`);
-                if (safeMsgId) selectors.push(`#chat-messages .chat-message[data-msg-id="${safeMsgId}"]`);
-                selectors.push('#chat-messages .chat-message:not(.chat-message-mine):last');
-                selectors.push('#chat-messages .chat-message:last');
-                pulseNotificationTargetElement(selectors, 3000);
+                if (typeof openConversation === 'function') openConversation(resolvedConvId);
+                const primary = [];
+                if (safePollId) primary.push(`#chat-poll-${safePollId}`);
+                if (safeMsgId) primary.push(`#chat-messages .chat-message[data-msg-id="${safeMsgId}"]`);
+                const fallback = ['#chat-messages .chat-message:not(.chat-message-mine):last', '#chat-messages .chat-message:last', '#chat-messages'];
+                pulseNotificationTargetElement(primary.length ? primary : fallback, 4200, primary.length ? fallback : []);
+            } else if (t === 'chat') {
+                if (typeof switchMainTab === 'function') switchMainTab('chat');
+                else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
+                if (typeof switchChatTab === 'function') switchChatTab('private');
+                pulseNotificationTargetElement(['#chat-messages .chat-conv-item'], 3200, ['#chat-messages']);
+            } else if (t === 'generalMute') {
+                if (typeof switchMainTab === 'function') switchMainTab('chat');
+                else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
+                if (typeof switchChatTab === 'function') switchChatTab('general');
+                if (typeof renderChatInputState === 'function') renderChatInputState();
+                pulseNotificationTargetElement(['#chat-general-muted-banner'], 3500, ['#chat-input-box', '#chat-messages']);
             } else if (t === 'general') {
                 if (typeof switchMainTab === 'function') switchMainTab('chat');
                 else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
                 if (typeof switchChatTab === 'function') switchChatTab('general');
-                const selectors = [];
-                if (safeMsgId) selectors.push(`#chat-messages .chat-message[data-msg-id="${safeMsgId}"]`);
-                selectors.push('#chat-messages .chat-message:not(.chat-message-mine):last');
-                selectors.push('#chat-messages .chat-message:last');
-                pulseNotificationTargetElement(selectors, 3000);
+                const primary = [];
+                if (safeMsgId) primary.push(`#chat-messages .chat-message[data-msg-id="${safeMsgId}"]`);
+                const fallback = ['#chat-messages .chat-message:not(.chat-message-mine):last', '#chat-messages .chat-message:last'];
+                pulseNotificationTargetElement(primary.length ? primary : fallback, 4200, primary.length ? fallback : []);
             } else if (t === 'chatInvite') {
                 if (typeof switchMainTab === 'function') switchMainTab('chat');
                 else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
                 if (typeof switchChatTab === 'function') switchChatTab('private');
-                const safeConvId = options.convId ? escapeCssAttrVal(options.convId) : '';
-                const selectors = [];
-                if (safeId) selectors.push(`.chat-invite-item[data-chat-invite-id="${safeId}"]`);
-                if (safeConvId) selectors.push(`.chat-invite-item[data-conv-id="${safeConvId}"]`);
-                if (safeId) selectors.push(`.chat-invite-item[data-conv-id="${safeId}"]`);
-                selectors.push('#chat-messages .chat-invites-section');
-                selectors.push('#chat-messages .chat-invite-item');
-                pulseNotificationTargetElement(selectors, 3000);
+                const primary = [];
+                if (safeId) primary.push(`.chat-invite-item[data-chat-invite-id="${safeId}"]`);
+                if (safeConvId) primary.push(`.chat-invite-item[data-conv-id="${safeConvId}"]`);
+                if (safeId) primary.push(`.chat-invite-item[data-conv-id="${safeId}"]`);
+                const fallback = ['#chat-messages .chat-invites-section', '#chat-messages .chat-invite-item'];
+                pulseNotificationTargetElement(primary.length ? primary : fallback, 4200, primary.length ? fallback : []);
             } else if (t === 'challenge' || t === 'challengeInvite' || t === 'challengeDuel' || t === 'challengeKing' || t === 'challengeLadder' || t === 'challengeRaid' || t === 'challengeGymMeet' || t === 'challengeGymDuel' || t === 'challengeGymRaid') {
                 if (typeof switchMainTab === 'function') switchMainTab('arena');
                 const mode = options.challengeMode || (
@@ -30555,57 +30671,113 @@ let currentUser = null;
                 } else if (!challengesPanelOpen && typeof toggleChallengesPanel === 'function') {
                     toggleChallengesPanel();
                 }
-                const selectors = [];
                 if (mode === 'king') {
-                    selectors.push('.king-throne-box');
-                    selectors.push('.arena-mode-hero-banner');
+                    pulseNotificationTargetElement(['.king-throne-box'], 4200, ['.arena-mode-hero-banner']);
                 } else {
-                    if (safeId) selectors.push(`.chat-invite-item[data-challenge-invite-id="${safeId}"]`);
-                    if (safeChId) selectors.push(`.chat-invite-item[data-challenge-id="${safeChId}"]`);
-                    if (safeId) selectors.push(`.chat-invite-item[data-challenge-id="${safeId}"]`);
-                    if (safeChId) selectors.push(`.challenge-card[data-challenge-id="${safeChId}"]`);
-                    if (safeId) selectors.push(`.challenge-card[data-challenge-id="${safeId}"]`);
-                    selectors.push('#challenges-list .chat-invites-section');
-                    selectors.push('#challenges-list .challenge-card');
+                    const primary = [];
+                    if (safeId) primary.push(`.chat-invite-item[data-challenge-invite-id="${safeId}"]`);
+                    if (safeChId) primary.push(`.chat-invite-item[data-challenge-id="${safeChId}"]`);
+                    if (safeId) primary.push(`.chat-invite-item[data-challenge-id="${safeId}"]`);
+                    if (safeChId) primary.push(`.challenge-card[data-challenge-id="${safeChId}"]`);
+                    if (safeId) primary.push(`.challenge-card[data-challenge-id="${safeId}"]`);
+                    const fallback = ['#challenges-list .chat-invites-section', '#challenges-list .challenge-card'];
+                    pulseNotificationTargetElement(primary.length ? primary : fallback, 4200, primary.length ? fallback : []);
                 }
-                pulseNotificationTargetElement(selectors, 3000);
             } else if (t === 'event' || t === 'pollVote') {
-                if (typeof switchMainTab === 'function') switchMainTab('workouts');
-                if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('events');
-                const selectors = [];
-                if (safePollId) selectors.push(`.event-card[data-event-id="${safePollId}"]`);
-                if (safeId) selectors.push(`.event-card[data-event-id="${safeId}"]`);
-                selectors.push('#events-list .event-card');
-                pulseNotificationTargetElement(selectors, 3000);
+                if (resolvedConvId) {
+                    if (typeof switchMainTab === 'function') switchMainTab('chat');
+                    else if (!chatPanelOpen && typeof toggleChatPanel === 'function') toggleChatPanel();
+                    if (typeof switchChatTab === 'function') switchChatTab('private');
+                    if (typeof openConversation === 'function') openConversation(resolvedConvId);
+                    const primary = [];
+                    if (safePollId) primary.push(`#chat-poll-${safePollId}`);
+                    if (safeId && safeId !== safeConvId) primary.push(`#chat-poll-${safeId}`);
+                    const fallback = ['#chat-messages .chat-poll-card:last', '#chat-messages'];
+                    pulseNotificationTargetElement(primary.length ? primary : fallback, 4200, primary.length ? fallback : []);
+                } else {
+                    if (typeof switchMainTab === 'function') switchMainTab('workouts');
+                    if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('events');
+                    const primary = [];
+                    if (safePollId) primary.push(`.event-card[data-event-id="${safePollId}"]`);
+                    if (safeId) primary.push(`.event-card[data-event-id="${safeId}"]`);
+                    const fallback = ['#events-list .event-card'];
+                    pulseNotificationTargetElement(primary.length ? primary : fallback, 4200, primary.length ? fallback : []);
+                }
             } else if (t === 'referralBonus') {
                 if (typeof switchMainTab === 'function') switchMainTab('profile');
                 if (typeof openProfileHubPanel === 'function') openProfileHubPanel('share');
-                pulseNotificationTargetElement(['#share-section', '#profile-panel-share'], 2600);
+                const primary = safeId ? [`.referral-invited-row[data-referral-uid="${safeId}"]`] : ['#share-section .referral-invited-row'];
+                pulseNotificationTargetElement(primary, 3400, ['#share-section .referral-invited-row', '#share-section', '#profile-panel-share']);
             } else if (t === 'problemReport') {
                 if (typeof switchMainTab === 'function') switchMainTab('profile');
                 if (typeof openProfileHubPanel === 'function') openProfileHubPanel('admin');
                 if (typeof switchAdminTab === 'function') switchAdminTab('reports');
-                const selectors = [];
-                if (safeId) selectors.push(`.admin-report-card[data-report-id="${safeId}"]`);
-                selectors.push('#admin-reports-list-container .admin-report-card');
-                selectors.push('#admin-panel-body');
-                pulseNotificationTargetElement(selectors, 3000);
+                const primary = safeId ? [`.admin-report-card[data-report-id="${safeId}"]`] : ['#admin-reports-list-container .admin-report-card'];
+                pulseNotificationTargetElement(primary, 4200, ['#admin-reports-list-container .admin-report-card', '#admin-panel-body']);
             } else if (t === 'story') {
                 const sId = options.storyId || options.id || '';
                 const sUid = options.storyOwnerUid || options.uid || '';
+                const wantComments = !!(options.openComments || options.commentId || options.replyId || options.parentCommentId);
+                const storyOpts = {
+                    openComments: wantComments,
+                    commentId: options.commentId || '',
+                    parentCommentId: options.parentCommentId || '',
+                    replyId: options.replyId || ''
+                };
+                if (typeof switchMainTab === 'function') switchMainTab('chat');
+                if (typeof switchChatTab === 'function') switchChatTab('general');
                 if (typeof openStoryById === 'function' && sId) {
-                    openStoryById(sId, sUid, { openComments: !!options.openComments });
+                    openStoryById(sId, sUid, storyOpts);
                 } else if (typeof openStoryViewer === 'function' && sUid) {
-                    openStoryViewer(sUid);
+                    openStoryViewer(sUid, null, storyOpts);
+                } else {
+                    pulseNotificationTargetElement(['#stories-strip-wrap', '#stories-strip'], 2800);
                 }
+            } else if (t === 'banUpdate') {
+                if (typeof switchMainTab === 'function') switchMainTab('profile');
+                if (typeof closeProfileHubPanel === 'function') closeProfileHubPanel(true);
+                pulseNotificationTargetElement(['#profile-hero-card'], 3000);
+            } else if (t === 'activation' || t === 'test') {
+                if (typeof switchMainTab === 'function') switchMainTab('profile');
+                if (typeof openProfileHubPanel === 'function') openProfileHubPanel('privacy');
+                pulseNotificationTargetElement(['#profile-push-toggle'], 3200, ['#profile-subpanel-privacy', '#profile-panel-settings']);
+            } else if (t === 'achievement') {
+                if (typeof switchMainTab === 'function') switchMainTab('profile');
+                if (typeof openProfileHubPanel === 'function') openProfileHubPanel('achievements');
+                if (typeof setAchievementsPanelMode === 'function') setAchievementsPanelMode('trophies');
+                if (typeof setAchievementsFilter === 'function') setAchievementsFilter('all');
+                const primary = safeId ? [`.ach-card[data-ach-id="${safeId}"]`] : ['#achievements-panel-body .ach-card'];
+                pulseNotificationTargetElement(primary, 3400, ['#achievements-panel-body .ach-card', '#achievements-panel-body']);
+            } else if (t === 'mission') {
+                if (typeof switchMainTab === 'function') switchMainTab('profile');
+                if (typeof openProfileHubPanel === 'function') openProfileHubPanel('achievements');
+                if (typeof setAchievementsPanelMode === 'function') setAchievementsPanelMode('missions');
+                pulseNotificationTargetElement(['#achievements-panel-body .wm-card', '#achievements-panel-body'], 3400);
             } else if (t === 'inactivity') {
                 if (typeof switchMainTab === 'function') switchMainTab('workouts');
                 if (typeof switchWorkoutsSubTab === 'function') switchWorkoutsSubTab('live');
                 else if (typeof openWorkoutsSection === 'function') openWorkoutsSection();
-                pulseNotificationTargetElement(['#workouts-subtab-live .lw-hub-card', '#workouts-subtab-live'], 2400);
+                pulseNotificationTargetElement(['#workouts-subtab-live .lw-hub-card'], 3000, ['#workouts-subtab-live']);
             }
         }
         window.handleNotificationClick = handleNotificationClick;
+
+        // Ascolta eventuali deep-link inoltrati dal Service Worker (click su notifiche locali / push)
+        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof navigator.serviceWorker.addEventListener === 'function') {
+            navigator.serviceWorker.addEventListener('message', (event) => {
+                try {
+                    const msg = event && event.data;
+                    if (msg && msg.action === 'notification_deep_link' && msg.data && msg.data.type) {
+                        const payload = Object.assign({ fromPushClick: true }, msg.data);
+                        if (typeof currentUser !== 'undefined' && currentUser) {
+                            handleNotificationClick(payload);
+                        } else {
+                            window._pendingNotificationDeepLink = payload;
+                        }
+                    }
+                } catch (_) {}
+            });
+        }
 
         // Controllo automatico inattività (7 giorni senza allenarsi)
         function checkInactivityReminder() {
@@ -31621,11 +31793,19 @@ let currentUser = null;
             if (muteNow.untilMs !== prevMuteUntil) {
                 if (box) box.dataset.chatViewKey = '';
                 if (typeof renderChatInputState === 'function') renderChatInputState();
-                if (isRealtime && typeof showAppToast === 'function') {
-                    if (muteNow.active) {
-                        showAppToast(`Sei stato silenziato in Chat Generale per ${muteNow.formattedRemaining}${muteNow.reason ? ' · ' + muteNow.reason : ''}.`, "warning");
-                    } else if (prevMuteUntil > Date.now()) {
-                        showAppToast("Il tuo mute in Chat Generale è stato rimosso dallo staff.", "success");
+                if (isRealtime) {
+                    if (muteNow.active && typeof showAppNotification === 'function') {
+                        showAppNotification(
+                            'Mute Chat Generale',
+                            `Sei stato silenziato in Chat Generale per ${muteNow.formattedRemaining}${muteNow.reason ? ' · ' + muteNow.reason : ''}.`,
+                            { type: 'generalMute', category: 'warning', subtitle: 'Moderazione' }
+                        );
+                    } else if (!muteNow.active && prevMuteUntil > Date.now() && typeof showAppNotification === 'function') {
+                        showAppNotification(
+                            'Mute rimosso',
+                            'Il tuo mute in Chat Generale è stato rimosso dallo staff.',
+                            { type: 'general', category: 'success', subtitle: 'Moderazione' }
+                        );
                     }
                 }
             }
@@ -39866,6 +40046,7 @@ function updateUI() {
                         : previewText;
                     convRef.update({
                         lastMessageText: resolvedPreview,
+                        lastMessageId: addedRef ? addedRef.id : '',
                         lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
                         lastMessageSenderUid: currentUser.uid,
                         [`lastRead.${currentUser.uid}`]: firebase.firestore.FieldValue.serverTimestamp()
@@ -48355,7 +48536,7 @@ function getCalisthenicsExpertResponse(query) {
                             ? `<span class="chat-msg-avatar-slot" data-avatar-uid="${escapeHtml(item.uid || '')}" data-avatar-size="avatar-chat-msg" data-avatar-nick="${escapeHtml(item.nickname)}">${renderUserAvatarHtml(invFriendPhoto, item.nickname, 'avatar-chat-msg')}</span>`
                             : '';
                         return `
-                            <div class="referral-invited-row">
+                            <div class="referral-invited-row" data-referral-uid="${escapeHtml(item.uid || '')}">
                                 <span class="referral-invited-user">${invFriendAvatarHtml}<span class="referral-invited-name">${escapeHtml(item.nickname)}</span></span>
                                 <span style="flex-shrink:0;">${statusBadge}</span>
                             </div>
@@ -49636,10 +49817,26 @@ function getCalisthenicsExpertResponse(query) {
             if (overlay) overlay.classList.add('active');
             try { document.body.style.overflow = 'hidden'; } catch (_) {}
             renderCurrentStoryViewer('open');
-            if (opts && opts.openComments) {
+            if (opts && (opts.openComments || opts.commentId || opts.replyId || opts.parentCommentId)) {
+                if (opts.parentCommentId && typeof _expandedStoryCommentReplies !== 'undefined') {
+                    _expandedStoryCommentReplies.add(String(opts.parentCommentId));
+                }
                 setTimeout(() => {
-                    if (storyViewerState.open) toggleStoryCommentsSheet(true);
-                }, 120);
+                    if (!storyViewerState.open) return;
+                    toggleStoryCommentsSheet(true);
+                    const selectors = [];
+                    if (opts.replyId) selectors.push(`.story-comment-reply-row[data-reply-id="${escapeCssAttrVal(opts.replyId)}"]`);
+                    if (opts.commentId) selectors.push(`.story-comment-item[data-comment-id="${escapeCssAttrVal(opts.commentId)}"]`);
+                    if (opts.parentCommentId) selectors.push(`.story-comment-item[data-comment-id="${escapeCssAttrVal(opts.parentCommentId)}"]`);
+                    selectors.push('#story-comments-list .story-comment-item:last');
+                    if (typeof pulseNotificationTargetElement === 'function') {
+                        pulseNotificationTargetElement(selectors, 2600);
+                    }
+                }, 140);
+            } else if (typeof pulseNotificationTargetElement === 'function') {
+                setTimeout(() => {
+                    if (storyViewerState.open) pulseNotificationTargetElement(['#story-viewer-stage'], 1500);
+                }, 140);
             }
         }
 
@@ -50239,6 +50436,8 @@ function getCalisthenicsExpertResponse(query) {
 
             let nextComments;
             let parentCommentObj = null;
+            let createdCommentId = '';
+            let createdReplyId = '';
 
             if (replyTarget) {
                 const newReply = {
@@ -50251,6 +50450,7 @@ function getCalisthenicsExpertResponse(query) {
                     likes: {},
                     likedByAuthor: false
                 };
+                createdReplyId = newReply.id;
                 nextComments = getStoryCommentsList(targetStory).map(c => {
                     if (c.id === replyTarget.commentId) {
                         parentCommentObj = c;
@@ -50273,6 +50473,7 @@ function getCalisthenicsExpertResponse(query) {
                     likedByAuthor: false,
                     replies: []
                 };
+                createdCommentId = newComment.id;
                 nextComments = getStoryCommentsList(targetStory).concat([newComment]);
             }
 
@@ -50291,14 +50492,14 @@ function getCalisthenicsExpertResponse(query) {
                 }
             }
 
-            // Notifiche Push + Live In-App
+            // Notifiche Push + Live In-App (con ID esatto del commento/risposta per evidenziazione immediata)
             if (replyTarget && parentCommentObj) {
                 if (parentCommentObj.uid && parentCommentObj.uid !== myUid) {
                     dispatchUserSocialNotification({
                         toUid: parentCommentObj.uid,
                         title: `💬 ${myNick} ha risposto al tuo commento`,
                         body: `"${text.slice(0, 110)}"`,
-                        data: { type: 'story', storyEvent: 'reply', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                        data: { type: 'story', storyEvent: 'reply', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true, parentCommentId: parentCommentObj.id, replyId: createdReplyId }
                     });
                 }
                 if (targetStory.uid && targetStory.uid !== myUid && targetStory.uid !== parentCommentObj.uid) {
@@ -50306,7 +50507,7 @@ function getCalisthenicsExpertResponse(query) {
                         toUid: targetStory.uid,
                         title: `💬 Nuova risposta sulla tua storia · ${myNick}`,
                         body: `"${text.slice(0, 110)}"`,
-                        data: { type: 'story', storyEvent: 'comment', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                        data: { type: 'story', storyEvent: 'comment', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true, parentCommentId: parentCommentObj.id, replyId: createdReplyId }
                     });
                 }
             } else if (targetStory.uid && targetStory.uid !== myUid) {
@@ -50314,7 +50515,7 @@ function getCalisthenicsExpertResponse(query) {
                     toUid: targetStory.uid,
                     title: `💬 ${myNick} ha commentato la tua storia`,
                     body: `"${text.slice(0, 110)}"`,
-                    data: { type: 'story', storyEvent: 'comment', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                    data: { type: 'story', storyEvent: 'comment', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true, commentId: createdCommentId }
                 });
             }
         }
@@ -50377,7 +50578,7 @@ function getCalisthenicsExpertResponse(query) {
                     toUid: targetCommentAuthorUid,
                     title: `❤️ ${myNick} ha messo Mi piace al tuo commento`,
                     body: `"${targetCommentText.slice(0, 100)}"`,
-                    data: { type: 'story', storyEvent: 'commentLike', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                    data: { type: 'story', storyEvent: 'commentLike', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true, commentId: commentId }
                 });
             }
         }
@@ -50432,7 +50633,7 @@ function getCalisthenicsExpertResponse(query) {
                     toUid: replyAuthorUid,
                     title: `❤️ ${myNick} ha messo Mi piace alla tua risposta`,
                     body: `"${replyText.slice(0, 100)}"`,
-                    data: { type: 'story', storyEvent: 'commentLike', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true }
+                    data: { type: 'story', storyEvent: 'commentLike', storyId: targetStory.id, storyOwnerUid: targetStory.uid, openComments: true, parentCommentId: commentId, replyId: replyId }
                 });
             }
         }
@@ -50544,7 +50745,7 @@ function getCalisthenicsExpertResponse(query) {
                 if (hasExistingDm) {
                     const myRankObj = (typeof getCurrentRank === 'function' && typeof getTotalXp === 'function') ? getCurrentRank(getTotalXp()) : null;
                     const myStoryReplyPhoto = (typeof userProfileData === 'object' && userProfileData && typeof userProfileData.photoUrl === 'string') ? userProfileData.photoUrl.trim() : '';
-                    await convRef.collection("messages").add({
+                    const addedStoryReplyRef = await convRef.collection("messages").add({
                         uid: myUid,
                         nickname: myNick,
                         userPhotoUrl: myStoryReplyPhoto,
@@ -50553,8 +50754,10 @@ function getCalisthenicsExpertResponse(query) {
                         storyReply: storyQuote,
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
                     });
+                    const addedStoryReplyMsgId = addedStoryReplyRef ? addedStoryReplyRef.id : '';
                     await convRef.set({
                         lastMessageText: `Risposta alla storia: ${text}`,
+                        lastMessageId: addedStoryReplyMsgId,
                         lastMessageSenderUid: myUid,
                         lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
                         [`lastRead.${myUid}`]: firebase.firestore.FieldValue.serverTimestamp()
@@ -50565,7 +50768,7 @@ function getCalisthenicsExpertResponse(query) {
                             targetUids: [targetUid],
                             title: `${myNick} · Risposta alla storia`,
                             body: text,
-                            data: { type: 'chat', id: convId }
+                            data: { type: 'chat', id: convId, msgId: addedStoryReplyMsgId }
                         });
                     }
                     if (input) { input.value = ''; input.blur(); }
@@ -54257,7 +54460,7 @@ function getCalisthenicsExpertResponse(query) {
                                     showAppNotification(
                                         title,
                                         bodyText,
-                                        { type: 'chat', id: convId, category: 'message', subtitle: isGroup ? 'Gruppo' : 'Messaggio', icon: isGroup ? '👥' : '💬' }
+                                        { type: 'chat', id: convId, msgId: c.lastMessageId || '', category: 'message', subtitle: isGroup ? 'Gruppo' : 'Messaggio', icon: isGroup ? '👥' : '💬' }
                                     );
                                 }
                             }
@@ -54365,8 +54568,8 @@ function getCalisthenicsExpertResponse(query) {
                                             "Nuovo voto al tuo sondaggio!",
                                             `Un atleta ha appena votato ${eventTitle}. Tocca per vedere le risposte.`,
                                             ev.convId
-                                                ? { type: 'chat', id: ev.convId, category: 'poll', subtitle: 'Sondaggio', icon: '📊' }
-                                                : { type: 'event', id: evId, category: 'poll', subtitle: 'Sondaggio', icon: '📊' }
+                                                ? { type: 'chat', id: ev.convId, pollId: evId, category: 'poll', subtitle: 'Sondaggio', icon: '📊' }
+                                                : { type: 'event', id: evId, pollId: evId, category: 'poll', subtitle: 'Sondaggio', icon: '📊' }
                                         );
                                     }
                                 } else {
@@ -54394,8 +54597,8 @@ function getCalisthenicsExpertResponse(query) {
                                     ev.convId ? "Nuovo Sondaggio di Gruppo!" : "Nuovo Sondaggio Allenamento!",
                                     `${creator} ha proposto: ${detail}. Fai sapere se ci sarai!`,
                                     ev.convId
-                                        ? { type: 'chat', id: ev.convId, category: 'poll', subtitle: 'Sondaggio', icon: '📊' }
-                                        : { type: 'event', id: evId, category: 'poll', subtitle: 'Sondaggio', icon: '📊' }
+                                        ? { type: 'chat', id: ev.convId, pollId: evId, category: 'poll', subtitle: 'Sondaggio', icon: '📊' }
+                                        : { type: 'event', id: evId, pollId: evId, category: 'poll', subtitle: 'Sondaggio', icon: '📊' }
                                 );
                             }
                         }
@@ -55213,6 +55416,7 @@ function getCalisthenicsExpertResponse(query) {
             if (isPrivateThread) {
                 db.collection("conversations").doc(activeConversationId).update({
                     lastMessageText: previewText,
+                    lastMessageId: addedMsgId,
                     lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
                     lastMessageSenderUid: currentUser.uid,
                     [`lastRead.${currentUser.uid}`]: firebase.firestore.FieldValue.serverTimestamp()
@@ -57646,7 +57850,7 @@ function getCalisthenicsExpertResponse(query) {
                             targetUids: targetUids,
                             title: `📊 Nuovo sondaggio in "${gName}"!`,
                             body: `${creator} ha proposto un allenamento: ${dayLabel} ore ${time}. Vota adesso!`,
-                            data: { type: 'chat', id: targetConvId }
+                            data: { type: 'chat', id: targetConvId, pollId: docRef ? docRef.id : '' }
                         });
                     }
                     showAppToast("Sondaggio di gruppo creato!", "success");
@@ -57658,7 +57862,7 @@ function getCalisthenicsExpertResponse(query) {
                         excludeUids: [currentUser.uid],
                         title: "📅 Nuovo Sondaggio Allenamento!",
                         body: `${creator} ha proposto un allenamento per ${dayLabel} ore ${time} presso ${place.slice(0, 50)}. Fai sapere se ci sarai!`,
-                        data: { type: 'event' }
+                        data: { type: 'event', id: docRef ? docRef.id : '', pollId: docRef ? docRef.id : '' }
                     });
                     showAppToast("Sondaggio pubblico creato!", "success");
                 }
@@ -61358,7 +61562,7 @@ function getCalisthenicsExpertResponse(query) {
                     targetUids: selectedUids,
                     title: "🏹 Nuova sfida ricevuta!",
                     body: `${creatorName} ti ha invitato alla sfida "${title}" da ${targetXp} XP! Accetta e dimostra la tua forza!`,
-                    data: { type: 'challenge', id: challengeDoc.id }
+                    data: { type: 'challenge', id: challengeDoc.id, challengeId: challengeDoc.id, challengeMode: 'standard' }
                 });
 
                 upsertActiveChallenge({
@@ -61661,7 +61865,7 @@ function getCalisthenicsExpertResponse(query) {
                     targetUids: [duelSelectedOpponentUid],
                     title: "⚔️ Nuovo Duello Ricevuto!",
                     body: `${creatorName} ti ha sfidato a un Duello su 3 Round (R1: ${roundExercises['1']}, R2: ${roundExercises['2']}, R3: ${roundExercises['3']})! Accetta per combattere!`,
-                    data: { type: 'challengeDuel', id: duelDoc.id }
+                    data: { type: 'challengeDuel', id: duelDoc.id, challengeId: duelDoc.id, challengeMode: 'duel' }
                 });
 
                 upsertActiveChallenge({
@@ -70582,7 +70786,7 @@ function getCalisthenicsExpertResponse(query) {
                         targetUids: [targetUid],
                         title: '🔇 Mute Chat Generale',
                         body: `Sei stato silenziato in Chat Generale per ${durText} da ${actorName}${reason ? ' · ' + reason : ''}.`,
-                        data: { type: 'general' }
+                        data: { type: 'generalMute' }
                     });
                 }
             } catch (err) {
@@ -77516,20 +77720,46 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                     mediaType: 'image',
                     mediaPublicId: upRes.publicId || '',
                     mediaResourceType: upRes.resourceType || 'image',
-                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
                     clientTs: Date.now()
                 };
 
                 if (targetType === 'chat' && convId) {
-                    await db.collection('conversations').doc(convId).collection('messages').add(msgPayload);
+                    const addedCardRef = await db.collection('conversations').doc(convId).collection('messages').add(msgPayload);
+                    const addedCardMsgId = addedCardRef ? addedCardRef.id : '';
                     await db.collection('conversations').doc(convId).update({
-                        lastMessage: captionText,
+                        lastMessageText: captionText,
+                        lastMessageId: addedCardMsgId,
                         lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        lastMessageTimestamp: Date.now(),
-                        lastSenderUid: currentUser.uid
+                        lastMessageSenderUid: currentUser.uid,
+                        [`lastRead.${currentUser.uid}`]: firebase.firestore.FieldValue.serverTimestamp()
                     }).catch(() => {});
+                    try {
+                        const convDoc = await db.collection('conversations').doc(convId).get();
+                        const cData = convDoc && convDoc.exists ? (convDoc.data() || {}) : {};
+                        const recipients = (cData.participants || []).filter(u => u && u !== currentUser.uid);
+                        if (recipients.length > 0 && typeof dispatchBackgroundPush === 'function') {
+                            const chatTitle = cData.type === 'group' ? (cData.name || 'Gruppo') : senderName;
+                            dispatchBackgroundPush({
+                                targetUids: recipients,
+                                title: chatTitle,
+                                body: `${senderName}: ${captionText}`,
+                                data: { type: 'chat', id: convId, msgId: addedCardMsgId }
+                            });
+                        }
+                    } catch (_) {}
                 } else {
-                    await db.collection('chatMessages').add(msgPayload);
+                    const addedGenRef = await db.collection('chatMessages').add(msgPayload);
+                    const addedGenMsgId = addedGenRef ? addedGenRef.id : '';
+                    if (typeof dispatchBackgroundPush === 'function') {
+                        dispatchBackgroundPush({
+                            sendToAll: true,
+                            excludeUids: [currentUser.uid],
+                            title: `Chat Generale · ${senderName}`,
+                            body: captionText,
+                            data: { type: 'general', msgId: addedGenMsgId }
+                        });
+                    }
                 }
 
                 closeCustomModal(true);
@@ -79169,7 +79399,14 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                 const newly = all.filter(a => a.unlocked && !prevSet.has(a.id));
                 if (newly.length > 0) {
                     localStorage.setItem(key, JSON.stringify([...new Set([...prevSet, ...unlockedIds])]));
-                    if (typeof showAppToast === 'function') {
+                    if (typeof showAppNotification === 'function') {
+                        const first = newly[0];
+                        showAppNotification(
+                            'Nuovo trofeo sbloccato',
+                            `${first.title}${newly.length > 1 ? ' (+' + (newly.length - 1) + ' altri)' : ''}. Tocca per aprire la Bacheca Trofei.`,
+                            { type: 'achievement', id: first.id, category: 'success', subtitle: 'Trofei' }
+                        );
+                    } else if (typeof showAppToast === 'function') {
                         const first = newly[0];
                         showAppToast(`Nuovo trofeo sbloccato: ${first.title}${newly.length > 1 ? ' (+' + (newly.length - 1) + ' altri)' : ''}.`, 'success');
                     }
@@ -79264,7 +79501,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                             ? `<button type="button" class="ach-pin-btn ${isPinned ? 'pinned' : ''}" onclick="togglePinAchievement('${a.id}')">${isPinned ? 'Fissato nel profilo' : 'Fissa nel profilo'}</button>`
                             : `<span style="font-size:0.69rem; font-weight:700; color:var(--subtext);">Bloccato</span>`;
                         return `
-                            <div class="ach-card ${a.unlocked ? 'is-unlocked' : 'is-locked'}">
+                            <div class="ach-card ${a.unlocked ? 'is-unlocked' : 'is-locked'}" data-ach-id="${escapeHtml(a.id)}">
                                 <div class="ach-badge-icon tier-${a.tier}">${ico}</div>
                                 <div class="ach-info">
                                     <div class="ach-head-row">
