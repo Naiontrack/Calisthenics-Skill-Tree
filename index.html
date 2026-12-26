@@ -13254,17 +13254,66 @@
             }
         }
 
-        /* 5. ARENA HUB — CLASSIFICA IN ALTO + 3 CARD VISIVE FULL-SCREEN (ZERO SCROLL MOBILE) */
+        /* 5. ARENA HUB — CLASSIFICA + MISSIONI SETTIMANALI IN ALTO + CARD VISIVE (ZERO SCROLL MOBILE) */
         .arena-hub-screen.active {
             display: flex !important;
             flex-direction: column !important;
             gap: 10px !important;
         }
-        .arena-leaderboard-hub-card {
+        .arena-top-quick-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+        .arena-leaderboard-hub-card,
+        .arena-missions-hub-card {
             margin: 0 !important;
             min-height: 58px !important;
-            padding: 10px 14px !important;
+            padding: 9px 11px !important;
             flex-shrink: 0 !important;
+            gap: 9px !important;
+            position: relative !important;
+        }
+        .arena-top-quick-grid .profile-hub-icon {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 10px !important;
+            flex-shrink: 0 !important;
+        }
+        .arena-top-quick-grid .profile-hub-meta {
+            min-width: 0 !important;
+        }
+        .arena-top-quick-grid .profile-hub-title {
+            font-size: 0.84rem !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .arena-top-quick-grid .profile-hub-sub {
+            font-size: 0.69rem !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .arena-top-quick-grid .profile-hub-chevron {
+            font-size: 1.05rem !important;
+            margin-left: -2px;
+        }
+        .arena-missions-ready-dot {
+            position: absolute;
+            top: 7px;
+            right: 8px;
+            min-width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #10b981;
+            box-shadow: 0 0 0 2px var(--surface-1), 0 0 8px rgba(16, 185, 129, 0.85);
+            display: none;
+        }
+        .arena-missions-ready-dot.has-ready {
+            display: inline-block;
         }
         .arena-challenge-hero-grid {
             display: grid;
@@ -13627,10 +13676,28 @@
                 gap: 6px !important;
                 overflow: hidden !important;
             }
-            body.arena-hub-locked .arena-leaderboard-hub-card {
+            body.arena-hub-locked .arena-top-quick-grid {
+                gap: 6px !important;
+            }
+            body.arena-hub-locked .arena-leaderboard-hub-card,
+            body.arena-hub-locked .arena-missions-hub-card {
                 min-height: 46px !important;
-                padding: 6px 11px !important;
+                padding: 6px 8px !important;
                 border-radius: 13px !important;
+                gap: 7px !important;
+            }
+            body.arena-hub-locked .arena-top-quick-grid .profile-hub-icon {
+                width: 30px !important;
+                height: 30px !important;
+            }
+            body.arena-hub-locked .arena-top-quick-grid .profile-hub-title {
+                font-size: 0.78rem !important;
+            }
+            body.arena-hub-locked .arena-top-quick-grid .profile-hub-sub {
+                font-size: 0.65rem !important;
+            }
+            body.arena-hub-locked .arena-top-quick-grid .profile-hub-chevron {
+                display: none !important;
             }
             body.arena-hub-locked .arena-discipline-switch-bar {
                 padding: 3px !important;
@@ -15765,7 +15832,8 @@
             border-color: rgba(0, 0, 0, 0.11) !important;
             color: #111113 !important;
         }
-        body.theme-light .arena-leaderboard-hub-card {
+        body.theme-light .arena-leaderboard-hub-card,
+        body.theme-light .arena-missions-hub-card {
             background: #ffffff !important;
             border-color: rgba(0, 0, 0, 0.10) !important;
             color: #111113 !important;
@@ -19670,11 +19738,11 @@
         .sc-preview-canvas {
             width: auto;
             max-width: 100%;
-            height: 196px;
+            height: min(236px, 34dvh);
             aspect-ratio: 9 / 16;
-            border-radius: 14px;
+            border-radius: 15px;
             border: 1px solid var(--line-color);
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
             background: #090b10;
             display: block;
         }
@@ -20250,34 +20318,501 @@
             line-height: 1.4;
         }
 
-        /* 4. BACHECA TROFEI & BADGE FISSATI NEL PROFILO */
+        /* 4. BACHECA TROFEI, MISSIONI SETTIMANALI PER RANK & TITOLI PROFILO (ALTO CONTRASTO) */
         .profile-pinned-trophies-strip {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 8px;
+            align-items: center;
+            gap: 7px;
+            margin-top: 10px;
         }
         .profile-pinned-trophies-strip:empty { display: none; }
+        .profile-pinned-trophies-strip.is-public-strip {
+            margin: 2px 0 10px;
+            padding: 8px 9px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.028);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        body.theme-light .profile-pinned-trophies-strip.is-public-strip {
+            background: #f8fafc;
+            border-color: rgba(15, 23, 42, 0.09);
+        }
         .pinned-trophy-chip {
             display: inline-flex;
             align-items: center;
+            gap: 7px;
+            padding: 4px 11px 4px 5px;
+            border-radius: 10px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.012em;
+            line-height: 1.2;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: linear-gradient(135deg, rgba(39, 39, 46, 0.92), rgba(24, 24, 30, 0.96));
+            color: #f8fafc;
+            max-width: 100%;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 10px rgba(0, 0, 0, 0.32);
+            transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .pinned-trophy-chip:active {
+            transform: scale(0.98);
+        }
+        .pinned-trophy-emblem {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+        }
+        .pinned-trophy-label {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        }
+        /* Tier Bronze */
+        .pinned-trophy-chip.tier-bronze {
+            background: linear-gradient(135deg, rgba(180, 83, 9, 0.56), rgba(92, 42, 12, 0.78));
+            border-color: rgba(251, 191, 36, 0.62);
+            color: #fef3c7;
+            box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.24), 0 3px 10px rgba(180, 83, 9, 0.28);
+        }
+        .pinned-trophy-chip.tier-bronze .pinned-trophy-emblem {
+            background: rgba(245, 158, 11, 0.28);
+            border-color: rgba(251, 191, 36, 0.55);
+            color: #fcd34d;
+        }
+        /* Tier Silver */
+        .pinned-trophy-chip.tier-silver {
+            background: linear-gradient(135deg, rgba(100, 116, 139, 0.52), rgba(30, 41, 59, 0.84));
+            border-color: rgba(203, 213, 225, 0.58);
+            color: #f8fafc;
+            box-shadow: inset 0 1px 0 rgba(248, 250, 252, 0.22), 0 3px 10px rgba(15, 23, 42, 0.34);
+        }
+        .pinned-trophy-chip.tier-silver .pinned-trophy-emblem {
+            background: rgba(226, 232, 240, 0.20);
+            border-color: rgba(226, 232, 240, 0.45);
+            color: #e2e8f0;
+        }
+        /* Tier Gold */
+        .pinned-trophy-chip.tier-gold {
+            background: linear-gradient(135deg, rgba(202, 138, 4, 0.58), rgba(113, 63, 18, 0.82));
+            border-color: rgba(250, 204, 21, 0.76);
+            color: #fefce8;
+            box-shadow: inset 0 1px 0 rgba(254, 249, 195, 0.30), 0 4px 12px rgba(202, 138, 4, 0.30);
+        }
+        .pinned-trophy-chip.tier-gold .pinned-trophy-emblem {
+            background: rgba(250, 204, 21, 0.28);
+            border-color: rgba(253, 224, 71, 0.65);
+            color: #fde047;
+        }
+        /* Tier Elite */
+        .pinned-trophy-chip.tier-elite {
+            background: linear-gradient(135deg, rgba(5, 150, 105, 0.56), rgba(6, 78, 59, 0.84));
+            border-color: rgba(52, 211, 153, 0.76);
+            color: #ecfdf5;
+            box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.28), 0 4px 13px rgba(16, 185, 129, 0.30);
+        }
+        .pinned-trophy-chip.tier-elite .pinned-trophy-emblem {
+            background: rgba(16, 185, 129, 0.28);
+            border-color: rgba(52, 211, 153, 0.65);
+            color: #6ee7b7;
+        }
+        /* Tier Mission (Titoli Esclusivi Missioni Settimanali) */
+        .pinned-trophy-chip.tier-mission {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.58), rgba(37, 99, 235, 0.68));
+            border-color: rgba(196, 181, 253, 0.78);
+            color: #f5f3ff;
+            box-shadow: inset 0 1px 0 rgba(237, 233, 254, 0.32), 0 4px 14px rgba(124, 58, 237, 0.34);
+        }
+        .pinned-trophy-chip.tier-mission .pinned-trophy-emblem {
+            background: rgba(167, 139, 250, 0.28);
+            border-color: rgba(196, 181, 253, 0.68);
+            color: #ddd6fe;
+        }
+        /* High-Contrast Light Theme Variants for Profile Titles */
+        body.theme-light .pinned-trophy-chip {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+        body.theme-light .pinned-trophy-label {
+            text-shadow: none;
+        }
+        body.theme-light .pinned-trophy-chip.tier-bronze {
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border-color: rgba(180, 83, 9, 0.45);
+            color: #78350f;
+        }
+        body.theme-light .pinned-trophy-chip.tier-bronze .pinned-trophy-emblem {
+            background: rgba(217, 119, 6, 0.16);
+            border-color: rgba(180, 83, 9, 0.32);
+            color: #b45309;
+        }
+        body.theme-light .pinned-trophy-chip.tier-silver {
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-color: rgba(71, 85, 105, 0.38);
+            color: #1e293b;
+        }
+        body.theme-light .pinned-trophy-chip.tier-silver .pinned-trophy-emblem {
+            background: rgba(100, 116, 139, 0.16);
+            border-color: rgba(71, 85, 105, 0.28);
+            color: #334155;
+        }
+        body.theme-light .pinned-trophy-chip.tier-gold {
+            background: linear-gradient(135deg, #fefce8, #fef08a);
+            border-color: rgba(161, 98, 7, 0.48);
+            color: #713f12;
+        }
+        body.theme-light .pinned-trophy-chip.tier-gold .pinned-trophy-emblem {
+            background: rgba(202, 138, 4, 0.18);
+            border-color: rgba(161, 98, 7, 0.35);
+            color: #a16207;
+        }
+        body.theme-light .pinned-trophy-chip.tier-elite {
+            background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+            border-color: rgba(5, 150, 105, 0.48);
+            color: #064e3b;
+        }
+        body.theme-light .pinned-trophy-chip.tier-elite .pinned-trophy-emblem {
+            background: rgba(5, 150, 105, 0.16);
+            border-color: rgba(5, 150, 105, 0.34);
+            color: #047857;
+        }
+        body.theme-light .pinned-trophy-chip.tier-mission {
+            background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+            border-color: rgba(109, 40, 217, 0.46);
+            color: #4c1d95;
+        }
+        body.theme-light .pinned-trophy-chip.tier-mission .pinned-trophy-emblem {
+            background: rgba(124, 58, 237, 0.16);
+            border-color: rgba(109, 40, 217, 0.34);
+            color: #6d28d9;
+        }
+
+        /* MISSIONI SETTIMANALI PER RANK (TROFEI & OBIETTIVI + ARENA) */
+        .ach-mode-switch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 5px;
-            padding: 3px 8px 3px 6px;
+            padding: 4px;
+            border-radius: 12px;
+            background: var(--surface-1);
+            border: 1px solid var(--line-color);
+            margin-bottom: 12px;
+        }
+        .ach-mode-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 8px 6px;
+            border-radius: 9px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--subtext);
+            font-size: 0.75rem;
+            font-weight: 800;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .ach-mode-tab.active {
+            background: var(--surface-2);
+            border-color: rgba(16, 185, 129, 0.42);
+            color: var(--text);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+        }
+        body.theme-light .ach-mode-tab.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+        }
+        .ach-mode-badge {
+            font-size: 0.66rem;
+            font-weight: 800;
+            padding: 2px 6px;
             border-radius: 999px;
+            background: rgba(148, 163, 184, 0.18);
+            color: var(--subtext);
+        }
+        .ach-mode-badge.is-ready {
+            background: rgba(16, 185, 129, 0.22);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.48);
+        }
+        body.theme-light .ach-mode-badge.is-ready {
+            background: rgba(5, 150, 105, 0.14);
+            color: #047857;
+        }
+        .wm-rank-banner {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 13px 13px;
+            border-radius: 15px;
+            border: 1px solid var(--line-color);
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.09), rgba(14, 165, 233, 0.05) 55%, var(--surface-1));
+            margin-bottom: 11px;
+        }
+        body.theme-light .wm-rank-banner {
+            background: linear-gradient(145deg, #ecfdf5, #f0f9ff 55%, #ffffff);
+            border-color: rgba(15, 23, 42, 0.11);
+        }
+        .wm-rank-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .wm-rank-id {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+        .wm-rank-icon-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: var(--surface-2);
+            border: 1px solid var(--line-color);
+        }
+        .wm-rank-name {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.2;
+        }
+        .wm-rank-sub {
+            font-size: 0.72rem;
+            color: var(--subtext);
+            margin-top: 2px;
+        }
+        .wm-reset-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-color);
+            color: var(--subtext);
             font-size: 0.69rem;
             font-weight: 700;
+            white-space: nowrap;
+        }
+        .wm-kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .wm-kpi-box {
+            padding: 7px 6px;
+            border-radius: 10px;
             border: 1px solid var(--line-color);
             background: var(--surface-2);
-            color: var(--text);
-            max-width: 100%;
+            text-align: center;
         }
-        .pinned-trophy-chip.tier-bronze { border-color: rgba(217, 119, 6, 0.42); background: rgba(217, 119, 6, 0.12); color: #f59e0b; }
-        .pinned-trophy-chip.tier-silver { border-color: rgba(148, 163, 184, 0.45); background: rgba(148, 163, 184, 0.13); color: var(--text); }
-        .pinned-trophy-chip.tier-gold { border-color: rgba(234, 179, 8, 0.5); background: rgba(234, 179, 8, 0.14); color: #eab308; }
-        .pinned-trophy-chip.tier-elite { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.14); color: #10b981; }
-        body.theme-light .pinned-trophy-chip.tier-bronze { color: #b45309; }
-        body.theme-light .pinned-trophy-chip.tier-gold { color: #a16207; }
-        body.theme-light .pinned-trophy-chip.tier-elite { color: #059669; }
+        body.theme-light .wm-kpi-box {
+            background: rgba(255, 255, 255, 0.85);
+        }
+        .wm-kpi-val {
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .wm-kpi-lbl {
+            font-size: 0.65rem;
+            color: var(--subtext);
+            margin-top: 1px;
+        }
+        .wm-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .wm-card {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px 12px;
+            border-radius: 14px;
+            border: 1px solid var(--line-color);
+            background: var(--surface-1);
+            box-sizing: border-box;
+        }
+        body.theme-light .wm-card {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.10);
+        }
+        .wm-card.is-ready {
+            border-color: rgba(16, 185, 129, 0.58);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.10), var(--surface-1));
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.12);
+        }
+        body.theme-light .wm-card.is-ready {
+            background: linear-gradient(135deg, #ecfdf5, #ffffff);
+            border-color: rgba(5, 150, 105, 0.50);
+        }
+        .wm-card.is-claimed {
+            opacity: 0.84;
+            border-color: rgba(148, 163, 184, 0.25);
+        }
+        .wm-card-top {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .wm-card-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 1px solid var(--line-color);
+            background: var(--surface-2);
+            color: var(--accent);
+        }
+        .wm-card-icon.is-title-reward {
+            color: #c4b5fd;
+            background: rgba(124, 58, 237, 0.16);
+            border-color: rgba(167, 139, 250, 0.45);
+        }
+        body.theme-light .wm-card-icon.is-title-reward {
+            color: #6d28d9;
+            background: rgba(124, 58, 237, 0.10);
+        }
+        .wm-card-body {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .wm-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .wm-card-title {
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .wm-reward-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.69rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .wm-reward-pill.is-xp {
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.44);
+            color: #34d399;
+        }
+        body.theme-light .wm-reward-pill.is-xp {
+            background: rgba(5, 150, 105, 0.11);
+            color: #047857;
+        }
+        .wm-reward-pill.is-title {
+            background: rgba(124, 58, 237, 0.18);
+            border: 1px solid rgba(167, 139, 250, 0.52);
+            color: #ddd6fe;
+        }
+        body.theme-light .wm-reward-pill.is-title {
+            background: rgba(124, 58, 237, 0.11);
+            border-color: rgba(109, 40, 217, 0.35);
+            color: #5b21b6;
+        }
+        .wm-card-desc {
+            font-size: 0.74rem;
+            color: var(--subtext);
+            margin-top: 3px;
+            line-height: 1.38;
+        }
+        .wm-card-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 2px;
+            font-size: 0.72rem;
+            color: var(--subtext);
+            flex-wrap: wrap;
+        }
+        .wm-claim-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 9px;
+            border: none;
+            background: linear-gradient(135deg, #0ea5e9, #10b981);
+            color: #ffffff;
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.32);
+        }
+        .wm-claim-btn.is-title {
+            background: linear-gradient(135deg, #7c3aed, #2563eb);
+            box-shadow: 0 3px 10px rgba(124, 58, 237, 0.34);
+        }
+        .wm-claimed-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.71rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+        .wm-next-rank-note {
+            margin-top: 11px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px dashed var(--line-color);
+            background: var(--surface-1);
+            font-size: 0.73rem;
+            color: var(--subtext);
+            line-height: 1.42;
+            text-align: center;
+        }
+        .ach-mission-titles-shelf {
+            margin-bottom: 12px;
+            padding: 11px 11px;
+            border-radius: 13px;
+            border: 1px solid rgba(167, 139, 250, 0.34);
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.08), var(--surface-1));
+        }
+        body.theme-light .ach-mission-titles-shelf {
+            background: linear-gradient(135deg, #f5f3ff, #ffffff);
+            border-color: rgba(109, 40, 217, 0.24);
+        }
+        .ach-badge-icon.tier-mission {
+            color: #c4b5fd;
+            border-color: rgba(167, 139, 250, 0.55);
+            background: rgba(124, 58, 237, 0.18);
+        }
+        body.theme-light .ach-badge-icon.tier-mission {
+            color: #6d28d9;
+            background: rgba(124, 58, 237, 0.11);
+        }
         .ach-summary-banner {
             display: flex;
             align-items: center;
@@ -21084,17 +21619,28 @@
             <p>Scala la classifica o scegli la tua sfida.</p>
         </div>
 
-        <!-- ARENA HUB: Classifica Globale in alto + Switch Calisthenics | Palestra + Card Visive No-Scroll -->
+        <!-- ARENA HUB: Classifica Globale + Missioni Settimanali in alto + Switch Calisthenics | Palestra + Card Visive No-Scroll -->
         <div class="arena-hub-screen active" id="arena-hub-screen">
-            <!-- IN ALTO DI TUTTI: CLASSIFICA GLOBALE -->
-            <button type="button" class="arena-hub-card arena-leaderboard-hub-card arena-subtab-btn" id="btn-subtab-leaderboard" onclick="switchArenaSubTab('leaderboard')">
-                <span class="profile-hub-icon" style="background:var(--accent-subtle) !important; border-color:rgba(16,185,129,0.28) !important; color:var(--accent) !important; width:36px !important; height:36px !important;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z"/></svg></span>
-                <span class="profile-hub-meta">
-                    <span class="profile-hub-title">Classifica Globale</span>
-                    <span class="profile-hub-sub">Posizione live, XP totali e schede atleti</span>
-                </span>
-                <span class="profile-hub-chevron">›</span>
-            </button>
+            <!-- IN ALTO: CLASSIFICA GLOBALE + MISSIONI SETTIMANALI (2 COLONNE COMPATTE ZERO-SCROLL) -->
+            <div class="arena-top-quick-grid">
+                <button type="button" class="arena-hub-card arena-leaderboard-hub-card arena-subtab-btn" id="btn-subtab-leaderboard" onclick="switchArenaSubTab('leaderboard')">
+                    <span class="profile-hub-icon" style="background:var(--accent-subtle) !important; border-color:rgba(16,185,129,0.28) !important; color:var(--accent) !important;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z"/></svg></span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title">Classifica</span>
+                        <span class="profile-hub-sub">XP live &amp; atleti</span>
+                    </span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+                <button type="button" class="arena-hub-card arena-missions-hub-card arena-subtab-btn" id="btn-subtab-missions" onclick="switchArenaSubTab('missions')">
+                    <span class="profile-hub-icon" style="background:rgba(124,58,237,0.16) !important; border-color:rgba(167,139,250,0.38) !important; color:#a78bfa !important;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span>
+                    <span class="profile-hub-meta">
+                        <span class="profile-hub-title">Missioni</span>
+                        <span class="profile-hub-sub" id="arena-missions-hub-sub">Settimanali · XP &amp; Titoli</span>
+                    </span>
+                    <span class="arena-missions-ready-dot" id="arena-missions-ready-dot"></span>
+                    <span class="profile-hub-chevron">›</span>
+                </button>
+            </div>
 
             <!-- SELETTORE DISCIPLINA ARENA: CALISTHENICS | PALESTRA (ZERO SCROLL MOBILE) -->
             <div class="arena-discipline-switch-bar" id="arena-discipline-switch-bar" role="tablist" aria-label="Disciplina Arena">
@@ -21352,6 +21898,18 @@
                         <p class="leaderboard-loading-msg">Caricamento classifica...</p>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Schermata dedicata 3: Missioni Settimanali calibrate sul Rank attuale -->
+        <div class="arena-subtab-pane" id="arena-subtab-missions">
+            <div class="arena-detail-nav-bar">
+                <button type="button" class="profile-hub-back-btn" onclick="backToArenaHub()">← Arena</button>
+                <span class="lw-detail-nav-title">Missioni Settimanali</span>
+                <button type="button" class="btn-auth-secondary lw-mini-chip-btn" onclick="switchMainTab('profile'); openProfileHubPanel('achievements'); if(typeof setAchievementsPanelMode==='function') setAchievementsPanelMode('trophies');" style="padding:6px 10px; font-size:0.73rem;">Trofei</button>
+            </div>
+            <div class="arena-card-box" style="margin-bottom:28px;">
+                <div id="arena-missions-panel-body"></div>
             </div>
         </div>
     </div>
@@ -23440,6 +23998,8 @@ let currentUser = null;
             if (!currentUser || !currentUser.uid) {
                 localStorage.setItem('naiontrackWorkouts', JSON.stringify(list));
             }
+            if (typeof updateAchievementsAndBodyHubSubtitles === 'function') updateAchievementsAndBodyHubSubtitles();
+            if (typeof updateArenaMissionsHubCard === 'function') updateArenaMissionsHubCard();
         }
 
         let userWorkoutXp = 0;
@@ -28240,6 +28800,8 @@ let currentUser = null;
                     const achSync = getAchievementSyncPayload();
                     savePayload.pinnedAchievements = achSync.pinnedAchievements;
                     savePayload.unlockedAchievementCount = achSync.unlockedAchievementCount;
+                    if (achSync.weeklyMissions) savePayload.weeklyMissions = achSync.weeklyMissions;
+                    if (Array.isArray(achSync.unlockedMissionTitles)) savePayload.unlockedMissionTitles = achSync.unlockedMissionTitles;
                 }
                 db.collection("users").doc(currentUser.uid).set(savePayload, { merge: true }).catch(error => {
                     console.error("Errore di salvataggio su Firebase: ", error);
@@ -28255,6 +28817,8 @@ let currentUser = null;
             }
             if (typeof checkAndNotifyNewAchievements === 'function') checkAndNotifyNewAchievements();
             if (typeof renderHeroPinnedTrophies === 'function') renderHeroPinnedTrophies();
+            if (typeof updateAchievementsAndBodyHubSubtitles === 'function') updateAchievementsAndBodyHubSubtitles();
+            if (typeof updateArenaMissionsHubCard === 'function') updateArenaMissionsHubCard();
             updateUI();
         }
 
@@ -33596,7 +34160,7 @@ function updateUI() {
                 dock: 'bottom',
                 targetSelectors: ['.workouts-subtabs-nav'],
                 interactivePrompt: false,
-                body: 'Scegli tra <strong>Calisthenics</strong>, <strong>Palestra & Ibrido</strong> o <strong>Personalizzati</strong>:<ul class="app-tour-bullets"><li>Nel <strong>Live</strong> imposti <strong>kg × rip</strong>, controlli 1RM/tonnellaggio e generi in 1 tap la <strong>Card Condivisibile</strong> per Storie 24h o Chat (carichi kg privati di default).</li><li>Nel <strong>Diario</strong> passi da <strong>Cronologia</strong> a <strong>Mappa & Grafici</strong> per la Mappa Muscolare 7/30 giorni e i grafici di progressione 1RM, Volume e Peso.</li></ul>',
+                body: 'Scegli tra <strong>Calisthenics</strong>, <strong>Palestra & Ibrido</strong> o <strong>Personalizzati</strong>:<ul class="app-tour-bullets"><li>Nel <strong>Live</strong> imposti <strong>kg × rip</strong>, controlli 1RM/tonnellaggio e generi in 1 tap la <strong>Card Condivisibile Full HD (1080×1920)</strong> senza troncamenti per Storie 24h, Chat o Galleria (carichi kg privati di default).</li><li>Nel <strong>Diario</strong> passi da <strong>Cronologia</strong> a <strong>Mappa & Grafici</strong> per la Mappa Muscolare 7/30 giorni e i grafici di progressione 1RM, Volume e Peso.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof backToLiveWorkoutHub === 'function') lwSetupScreen = 'hub';
@@ -33613,7 +34177,7 @@ function updateUI() {
                 interactivePrompt: true,
                 advanceDelayMs: 180,
                 tapHint: 'Tocca "Arena" nella barra in basso',
-                body: 'Competi nella <strong>Classifica Globale</strong> e affronta le <strong>6 modalità di sfida</strong> Calisthenics in solo, 1vs1 o squadra.',
+                body: 'Competi nella <strong>Classifica Globale</strong>, completa le <strong>Missioni Settimanali</strong> del tuo grado (XP e Titoli Profilo) e affronta le sfide <strong>Calisthenics</strong> e <strong>Palestra</strong>.',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('workouts');
@@ -33628,7 +34192,7 @@ function updateUI() {
                 interactivePrompt: true,
                 advanceDelayMs: 200,
                 tapHint: 'Tocca "Classifica Globale" qui sopra per aprirla',
-                body: 'In cima hai la <strong>Classifica Globale</strong> (somma XP di Calisthenics + Palestra) e sotto le <strong>6 sfide Arena</strong> dedicate al Calisthenics puro.',
+                body: 'In cima hai <strong>Classifica</strong> e <strong>Missioni Settimanali</strong> (calibrate solo sul tuo grado attuale per guadagnare XP e Titoli Profilo esclusivi), e sotto le sfide <strong>Calisthenics</strong> e <strong>Palestra</strong>.',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
@@ -33642,7 +34206,7 @@ function updateUI() {
                 dock: 'bottom',
                 targetSelectors: ['#arena-subtab-leaderboard .arena-detail-nav-bar', '#arena-subtab-leaderboard'],
                 interactivePrompt: false,
-                body: 'Cerca qualsiasi atleta per nome e toccalo per vedere i suoi progressi <strong>Calisthenics</strong> e <strong>Palestra</strong> in due sezioni separate (senza mai mostrare i carichi kg privati) insieme ai suoi <strong>3 Trofei fissati</strong>:<ul class="app-tour-bullets"><li><strong>Confronto 1v1 & Storie:</strong> usa il tasto <strong>Confronta 1v1</strong> nel profilo di un altro atleta per il grafico radar comparativo, oppure tocca l’anello blu attorno al suo avatar per guardare la sua storia.</li><li>Torna in <strong>← Arena</strong> e usa <strong>Calisthenics | Palestra</strong> per le 6 sfide Calisthenics e le 3 sfide multiplayer Palestra.</li></ul>',
+                body: 'Cerca qualsiasi atleta per nome e toccalo per vedere i suoi progressi <strong>Calisthenics</strong> e <strong>Palestra</strong> (senza mai mostrare i carichi kg privati) insieme ai suoi <strong>3 Titoli Profilo</strong> ad alto contrasto:<ul class="app-tour-bullets"><li><strong>Confronto 1v1 & Storie:</strong> usa il tasto <strong>Confronta 1v1</strong> nel profilo di un altro atleta per il grafico radar comparativo, oppure tocca l’anello blu attorno al suo avatar per guardare la sua storia.</li><li>Torna in <strong>← Arena</strong> per aprire le <strong>Missioni Settimanali</strong> del tuo rank o passare tra le 6 sfide <strong>Calisthenics</strong> e le 3 sfide multiplayer <strong>Palestra</strong>.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('arena');
@@ -33686,7 +34250,7 @@ function updateUI() {
                 dock: 'bottom',
                 targetSelectors: ['#profile-hero-card'],
                 interactivePrompt: false,
-                body: 'Gestisci tutto il tuo account in schermate pulite e ordinate:<ul class="app-tour-bullets"><li><strong>Trofei & Misure Corporee:</strong> sblocca 16 trofei (fissandone fino a 3 sul profilo pubblico) e registra obiettivo fisico, peso e circonferenze con grafico dedicato letto da <strong>Coach Ares</strong>.</li><li><strong>Dati Account, Tema & Segnalazioni:</strong> cambia Foto Profilo, Nickname, imposta <strong>Uomo/Donna</strong>, altezza e peso per <strong>BMI</strong> e <strong>×BW</strong>, scegli tra <strong>Sistema</strong>, Obsidian o Chiaro e usa <strong>Segnala un Problema</strong>.</li></ul>',
+                body: 'Gestisci tutto il tuo account in schermate pulite e ordinate:<ul class="app-tour-bullets"><li><strong>Trofei, Missioni & Titoli:</strong> completa le <strong>Missioni Settimanali</strong> calibrate sul tuo rank (3 premi XP per salire di grado + 2 Titoli Profilo esclusivi) e sblocca i 16 trofei fissando fino a <strong>3 Titoli</strong> visibili sulla tua scheda pubblica.</li><li><strong>Misure Corporee, Tema & Dati:</strong> registra obiettivo fisico, peso e circonferenze (letti da <strong>Coach Ares</strong>), imposta Foto Profilo, Nickname, <strong>Uomo/Donna</strong>, tema <strong>Sistema/Obsidian/Chiaro</strong> e usa <strong>Segnala un Problema</strong>.</li></ul>',
                 navigate: () => {
                     closeAllTourModals();
                     if (typeof switchMainTab === 'function') switchMainTab('profile');
@@ -42031,8 +42595,11 @@ function updateUI() {
                 const compareCtaHtml = (!isOwner && currentUser)
                     ? `<button type="button" class="user-profile-compare-btn" id="btn-user-profile-compare" onclick="openCompareAthletesModal('${safeProfileUid}')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span>Confronta 1v1</span></button>`
                     : '';
+                const effectivePinnedIds = (isOwner && typeof getPinnedAchievementIds === 'function')
+                    ? getPinnedAchievementIds()
+                    : data.pinnedAchievements;
                 const publicPinnedTrophiesHtml = (typeof renderPublicPinnedTrophiesHtml === 'function')
-                    ? renderPublicPinnedTrophiesHtml(data.pinnedAchievements)
+                    ? renderPublicPinnedTrophiesHtml(effectivePinnedIds)
                     : '';
 
                 bodyContent.innerHTML = `
@@ -43049,7 +43616,13 @@ function updateUI() {
                     const achAll = (typeof computeAllAchievements === 'function') ? computeAllAchievements() : [];
                     const achUnlocked = achAll.filter(a => a.unlocked).length;
                     const achPinned = (typeof getPinnedAchievementIds === 'function') ? getPinnedAchievementIds() : [];
-                    profileText += `\n--- OBIETTIVO FISICO, MISURE CORPOREE & TROFEI ---\n`;
+                    const pinnedNames = achPinned.map(id => {
+                        const d = (typeof resolveProfileTitleDef === 'function') ? resolveProfileTitleDef(id) : null;
+                        return d ? d.title : id;
+                    });
+                    const ownedMissionTitles = (typeof getUnlockedMissionTitleIds === 'function') ? getUnlockedMissionTitleIds() : [];
+                    const wmData = (typeof computeCurrentRankWeeklyMissions === 'function') ? computeCurrentRankWeeklyMissions() : null;
+                    profileText += `\n--- OBIETTIVO FISICO, MISURE CORPOREE, TROFEI & MISSIONI SETTIMANALI ---\n`;
                     profileText += `• Obiettivo Fisico: ${bGoalOpt ? bGoalOpt.label : 'Forza & Skill'}${bGoalCfg && bGoalCfg.targetWeightKg > 0 ? ` (Peso target: ${bGoalCfg.targetWeightKg} kg)` : ''}\n`;
                     if (bHist.length > 0) {
                         const latest = bHist[0];
@@ -43068,7 +43641,15 @@ function updateUI() {
                     } else {
                         profileText += `• Diario Misure Corporee: nessuna misurazione registrata ancora.\n`;
                     }
-                    profileText += `• Bacheca Trofei: ${achUnlocked}/${achAll.length || 16} sbloccati (fissati sul profilo: ${achPinned.length}/3)\n`;
+                    profileText += `• Bacheca Trofei & Titoli Profilo: ${achUnlocked}/${achAll.length || 16} trofei sbloccati, ${ownedMissionTitles.length} titoli missione sbloccati, fissati sul profilo (${achPinned.length}/3): ${pinnedNames.length > 0 ? pinnedNames.join(', ') : 'nessuno'}\n`;
+                    if (wmData && Array.isArray(wmData.missions)) {
+                        profileText += `• Missioni Settimanali Grado ${wmData.currentRank ? wmData.currentRank.name : rankName} (${wmData.resetLabel} · riscattate ${wmData.claimedCount}/${wmData.missions.length}${wmData.nextRank ? ` · mancano ${wmData.xpToNext.toLocaleString('it-IT')} XP a ${wmData.nextRank.name}` : ''}):\n`;
+                        wmData.missions.forEach(m => {
+                            const rew = (m.rewardType === 'title' && !m.alreadyOwnedTitle) ? `Titolo "${m.titleName}"` : `+${(m.effectiveXp || 0).toLocaleString('it-IT')} XP`;
+                            const stLbl = m.claimed ? 'Riscattata' : (m.claimable ? 'PRONTA DA RISCATTARE' : `${m.current}/${m.target} ${m.unit}`);
+                            profileText += `  - ${m.title}: ${stLbl} [Premio: ${rew}]\n`;
+                        });
+                    }
                 } catch (_) {}
                 profileText += `====================================================\n`;
 
@@ -43170,11 +43751,12 @@ function updateUI() {
                     "   - Regole chiave Palestra: gli esercizi personalizzati (+ Nuovo) entrano automaticamente in Tier 1 (+60 XP). Solo 5 varianti avanzate hanno prerequisito bloccante (Panca Fermo ← Panca Piana Bilanciere; Pendlay Row ← Rematore Bilanciere; Front Squat ← Back Squat; Arnold Press ← Shoulder Press Manubri; Push Press ← Military Press OHP), tutti gli altri sono liberamente sbloccabili. Per ogni esercizio si registrano in locale (privati sul dispositivo): PR (kg × rip), 1RM Epley automatico, rapporto × BW (calibrato su peso e genere Uomo/Donna dal Profilo), Storico Progressi espandibile e Calcolatore Dischi Bilanciere. La verifica video AI controlla tecnica e numero di ripetizioni (il carico kg è privato e NON influenza gli XP). È sempre possibile ribloccare un esercizio.",
                     "2. ALLENAMENTI (3 sottosezioni: Live, Diario, Sondaggi):",
                     "   - Regole XP giornaliere Live (pulsante Regole XP + toggle Audio ON/OFF): al giorno l'utente può scegliere fino a 5 Allenamenti Rapidi (+150 XP ciascuno, Calisthenics Rapidi o Focus Muscolare Palestra) OPPURE 1 Allenamento Completo (+500 XP, Full Body, Preset Palestra/Ibrido, Personalizzati, Powerlifting Big 3, Test Massimali); i due binari giornalieri sono alternativi.",
-                    "   - Live: preset ordinati in Calisthenics (+150/+500 XP: Smart Skill-Tree, Push & Planche, Pull & Levers, Handstand & Core, Gambe & Potenza, Full Body), Palestra & Ibrido (+150/+500 XP: Powerlifting Big 3 & Forza 5×5 con carichi % 1RM, Focus Muscolare Rapido Bro-Split +150 XP con Drop-Set/Rest-Pause/Piramidale, Push/Pull/Legs, Upper/Lower Forza, Full Body Pesi, Ibrido Streetlifting) e Personalizzati (Crea da Zero con ricerca skill/esercizi, Superset, modalità Classico/EMOM/Tabata/AMRAP; Schede Salvate con barra di ricerca live, filtri disciplina Tutte/Calisthenics/Palestra/Ibride, filtro modalità Tutti/Classico/Timer, ordinamento Recenti/A–Z/Più brevi, duplica e condivisione in Chat). Il Cockpit Live gestisce carichi kg × rip (±1.25/±2.5 kg), riferimento 'Ultima Volta', tonnellaggio, 1RM della serie, rilevazione nuovi PR locali e sync in 1 tap.",
-                    "   - Diario: storico allenamenti con filtro rapido Tutti / Calisthenics / Palestra, riepilogo volume settimanale per muscolo e tonnellaggio, più aggiunta/modifica manuale di una sessione.",
+                    "   - Live: preset ordinati in Calisthenics (+150/+500 XP: Smart Skill-Tree, Push & Planche, Pull & Levers, Handstand & Core, Gambe & Potenza, Full Body), Palestra & Ibrido (+150/+500 XP: Powerlifting Big 3 & Forza 5×5 con carichi % 1RM, Focus Muscolare Rapido Bro-Split +150 XP con Drop-Set/Rest-Pause/Piramidale, Push/Pull/Legs, Upper/Lower Forza, Full Body Pesi, Ibrido Streetlifting) e Personalizzati (Crea da Zero con ricerca skill/esercizi, Superset, modalità Classico/EMOM/Tabata/AMRAP; Schede Salvate con barra di ricerca live, filtri disciplina Tutte/Calisthenics/Palestra/Ibride, filtro modalità Tutti/Classico/Timer, ordinamento Recenti/A–Z/Più brevi, duplica e condivisione in Chat). Il Cockpit Live gestisce carichi kg × rip (±1.25/±2.5 kg), riferimento 'Ultima Volta', tonnellaggio, 1RM della serie, rilevazione nuovi PR locali, sync in 1 tap e Card Condivisibile Full HD 1080×1920 (PNG nitido senza troncamenti '...', 3 temi Obsidian Pro / Emerald Glow / Minimal Chiaro, toggle privacy carichi kg, pubblicazione in Storie 24h, invio in Chat o salvataggio sul dispositivo).",
+                    "   - Diario: switch Cronologia | Mappa & Grafici. In Cronologia trovi storico allenamenti (filtro Tutti / Calisthenics / Palestra), volume settimanale, tonnellaggio, Card Condivisibile Full HD e aggiunta/modifica manuale. In Mappa & Grafici trovi la Mappa Muscolare Interattiva (Heatmap 7gg/30gg fronte/retro cliccabile per distretto) e i Grafici di Progressione (curva 1RM Palestra, Volume 6 settimane Calisthenics vs Palestra, andamento Peso & BMI).",
                     "   - Sondaggi: sondaggi della community con scadenza automatica dell'opzione 'Forse' (dopo la scadenza non si può più votare Forse e arriva la notifica di promemoria).",
-                    "3. ARENA (Tasto Classifica Globale in alto + Switch Calisthenics | Palestra con pallini rossi su ciascuna disciplina e su ogni card):",
-                    "   - Classifica Globale: somma XP Calisthenics + XP Palestra + XP Allenamenti + Bonus Inviti. Include una barra di ricerca per nome (che conserva il rank globale reale #posizione) e mostra gli anelli blu/azzurri cliccabili delle Storie attive sia sulle righe della classifica sia dentro la Scheda Atleta. Cliccando un atleta (se ha Profilo Pubblico) si apre la Scheda Atleta con progressi Calisthenics e Palestra divisi in sezioni separate, senza mai esporre i carichi kg locali altrui.",
+                    "3. ARENA (In alto 2 card rapide affiancate: Classifica Globale + Missioni Settimanali per Rank; sotto Switch Calisthenics | Palestra con pallini rossi su ciascuna disciplina e su ogni card):",
+                    "   - Classifica Globale: somma XP Calisthenics + XP Palestra + XP Allenamenti + Missioni Settimanali + Bonus Inviti. Include ricerca per nome (conservando il rank globale #posizione), anelli blu/azzurri cliccabili delle Storie 24h e pulsante Confronto 1v1 nella Scheda Atleta (grafico radar 5 assi + barre comparative su XP, Calisthenics, Palestra, Streak e Trofei, senza mai mostrare i carichi kg locali altrui). Nella Scheda Atleta appaiono anche i 3 Titoli Profilo ad alto contrasto fissati dall'utente.",
+                    "   - Missioni Settimanali per Rank (accessibili sia da Arena → Missioni sia da Profilo → Trofei & Obiettivi): si resettano ogni lunedì alle 00:00 e mostrano SOLO le 5 missioni calibrate sul grado attuale dell'atleta (mai tutti i rank insieme). Ogni settimana includono 3 missioni XP scalate proporzionalmente al rank (Costanza sessioni, Volume serie, Resistenza minuti — ideali per salire di grado) e 2 missioni Titolo Profilo (Disciplina giorni distinti e Padronanza Tecnica esercizi diversi) che sbloccano titoli profilo permanenti ed esclusivi del grado (se già posseduti assegnano un bonus XP Maestria). Quando sali di grado si sblocca subito il set del nuovo rank!",
                     "   - Arena Calisthenics (6 modalità competitive): Duello Reps 1vs1 (+5.000 XP), Sfida Solitaria PvE (1.000–10k XP), Corsa agli XP (500–25k XP + Ruota), Re della Settimana (+3.000 XP), Scala Infinita (sopravvivenza), Raid di Squadra (Co-op Boss + MVP).",
                     "   - Arena Palestra (3 sfide MULTIPLAYER competitive e cooperative tra amici con inviti, notifiche push/in-app, video verifica Coach Ares AI e ricompense XP da Arena):",
                     "     a) Meet di Forza 1RM (2–6 Atleti · +4.000 XP 1° / +5.000 XP in Totale Big 3 · +1.500 2° · +750 3°): gara massimali su Squat, Panca, Stacco, OHP o Totale Big 3 con 3 tentativi ufficiali, rampa guidata 1RM integrata, classifica equa (Forza Relativa × BW oppure +% Miglioramento PR) e convalida video AI + peer-vote tra gli sfidanti.",
@@ -43184,20 +43766,22 @@ function updateUI() {
                     "   - Storie 24h (sopra Chat Generale, in Classifica e nel Profilo Atleta): foto e video visibili per 24 ore con eliminazione automatica. Il cerchio blu sfumato azzurro indica storie non viste, diventa blu pieno e slitta dietro dopo la visione. Il visualizzatore mostra l'anteprima della storia precedente e successiva sia su telefono sia su PC (click/tap sulle anteprime, tap ai lati o frecce tastiera). Supporta Mi piace alla storia, commenti, like ai commenti per tutti (col badge 'Piace all'autore' + notifica se messo dal creatore), risposte nidificate espandibili ('Risposte (N)') con notifiche, eliminazione silenziosa dei commenti da parte del creatore, e risposta in privato (con approvazione chat 0/3 gg se non esiste già una DM e citazione cliccabile in chat che riapre la storia).",
                     "   - Chat Generale e Private/Gruppi: messaggi di testo, audio vocali, foto/video compressi SD/HD (su telefono il salvataggio foto chiede se salvare in Galleria Foto o File, con zoom nel lightbox), sondaggi di gruppo, inviti a chat/gruppi, e condivisione + importazione in 1 tap di schede allenamento Calisthenics, Palestra o Ibride.",
                     "   - Coach Ares AI: chat multimodale con Form Check fotografico (foto di profilo a 90°) e conoscenza live del profilo atleta e di tutta l'app.",
-                    "5. PROFILO (Hero Card principale + 7 sezioni dedicate + pannello Admin solo per Staff/Founder):",
-                    "   - Hero Card Profilo (visibile sulla schermata principale di Profilo): mostra Foto Profilo rotonda (o iniziali del nickname, 2 lettere per nomi composti), Nickname, badge verificato, Streak giorni consecutivi, Grado/Rank, Email o modalità Locale, XP Totali e pulsante 'Scheda' (apre la propria Scheda Tecnica Completa pubblica).",
-                    "   - Sezione 1 · Statistiche Duelli 1vs1: mostra il riepilogo completo dei duelli competitivi (Totali, Vinti, Persi, Pari, barra grafica e percentuale Win Rate %).",
-                    "   - Sezione 2 · Aspetto & Tema: permette di scegliere fra 3 temi grafici — 'Sistema' (predefinito all'installazione, segue in automatico il tema chiaro/scuro del telefono), 'Obsidian' (scuro ad alto contrasto) e 'Chiaro' (bianco/grigio con status bar chiara coordinata).",
-                    "   - Sezione 3 · Invita Amici & XP: fornisce il link personale di invito (con pulsanti Copia Link, Condividi nativo, Copia Codice Invito e Verifica Inviti). Ogni amico che crea un nuovo account da un dispositivo diverso assegna automaticamente +3.000 XP, fino a un massimo di 3 amici (+9.000 XP totali), con controllo anti-abuso sullo stesso dispositivo e lista stato inviti.",
-                    "   - Sezione 4 · Dati Account & Fisico (BMI): permette di caricare, cambiare o rimuovere la Foto Profilo (mostrata in forma rotonda accanto al nickname in Profilo, in Classifica oltre al rank e nelle Storie; altrimenti appaiono le iniziali del nickname — 2 iniziali se composto da più parole), cambiare il nickname col tasto 'Cambia Nickname' (con quota mensile di modifiche disponibili), selezionare il Genere (Uomo / Donna, usato sia per personalizzare le soglie BMI sia per calibrare i livelli di forza × BW in Palestra) e inserire Altezza (120–220 cm) e Peso (40–140 kg) con calcolo BMI in tempo reale. Ricordare sempre di premere 'Salva Profilo' per confermare.",
-                    "   - Sezione 5 · Privacy, Notifiche & Guida:",
+                    "5. PROFILO (Hero Card principale + 9 sezioni dedicate + pannello Admin solo per Staff/Founder):",
+                    "   - Hero Card Profilo (visibile sulla schermata principale di Profilo): mostra Foto Profilo rotonda (o iniziali del nickname, 2 lettere per nomi composti), Nickname, badge verificato, Streak giorni consecutivi, Grado/Rank, Email o modalità Locale, XP Totali, fino a 3 Titoli Profilo ad alto contrasto fissati (da Trofei o Missioni Settimanali) e pulsante 'Scheda' (apre la propria Scheda Tecnica Completa pubblica).",
+                    "   - Sezione 1 · Trofei & Obiettivi (con switch Missioni Settimanali | Trofei & Titoli): mostra le 5 Missioni Settimanali calibrate SOLO sul grado attuale (3 ricompense XP per salire di rank + 2 Titoli Profilo esclusivi, con reset ogni lunedì), la raccolta di 16 trofei permanenti (filtri Tutti/Sbloccati/In corso) e la bacheca dei Titoli sbloccati da Missioni. Qualsiasi trofeo o titolo missione sbloccato può essere fissato nei 3 slot del profilo pubblico con placche metalliche/vetro ad alto contrasto.",
+                    "   - Sezione 2 · Misure Corporee & Obiettivi (privata): permette di scegliere l'Obiettivo Fisico (Massa, Definizione, Ricomposizione, Forza & Skill, Mantenimento), impostare un Peso Target (kg), registrare data, peso, vita, petto, braccia, cosce e % massa grassa, consultare il grafico andamento Peso & BMI e sincronizzare i dati con Coach Ares.",
+                    "   - Sezione 3 · Statistiche Duelli 1vs1: mostra il riepilogo completo dei duelli competitivi (Totali, Vinti, Persi, Pari, barra grafica e percentuale Win Rate %).",
+                    "   - Sezione 4 · Aspetto & Tema: permette di scegliere fra 3 temi grafici — 'Sistema' (predefinito all'installazione, segue in automatico il tema chiaro/scuro del telefono), 'Obsidian' (scuro ad alto contrasto) e 'Chiaro' (bianco/grigio con status bar chiara coordinata) — più lo Sfondo Galaxy animato.",
+                    "   - Sezione 5 · Invita Amici & XP: fornisce il link personale di invito (con pulsanti Copia Link, Condividi nativo, Copia Codice Invito e Verifica Inviti). Ogni amico che crea un nuovo account da un dispositivo diverso assegna automaticamente +3.000 XP, fino a un massimo di 3 amici (+9.000 XP totali), con controllo anti-abuso sullo stesso dispositivo e lista stato inviti.",
+                    "   - Sezione 6 · Dati Account & Fisico (BMI): permette di caricare, cambiare o rimuovere la Foto Profilo (mostrata in forma rotonda accanto al nickname in Profilo, in Classifica oltre al rank e nelle Storie; altrimenti appaiono le iniziali del nickname — 2 iniziali se composto da più parole), cambiare il nickname col tasto 'Cambia Nickname' (con quota mensile di modifiche disponibili), selezionare il Genere (Uomo / Donna, usato sia per personalizzare le soglie BMI sia per calibrare i livelli di forza × BW in Palestra) e inserire Altezza (120–220 cm) e Peso (40–140 kg) con calcolo BMI in tempo reale. Ricordare sempre di premere 'Salva Profilo' per confermare.",
+                    "   - Sezione 7 · Privacy, Notifiche & Guida:",
                     "     • Guida Interattiva dell'App: riquadro con pulsante 'Apri Guida' per rilanciare in qualsiasi momento il tour interattivo completo.",
                     "     • Profilo Pubblico / Privato & Eccezioni Privacy Storie: decide se gli altri utenti in Classifica possono vedere le tue skill sbloccate, altezza e peso (i carichi kg della Palestra restano sempre privati in locale). Se il profilo è privato, le tue Storie 24h sono visibili SOLO a chi ha una chat privata o un gruppo attivo con te (se la chat viene eliminata o abbandonata, l'accesso si revoca subito). Nel riquadro 'Eccezioni Privacy Storie' puoi aggiungere utenti in 'Consenti anche a' (per fargli vedere le storie anche con profilo privato) o in 'Nascondi a' (per nascondere le storie a utenti specifici anche se il profilo è pubblico o avete chat in comune).",
                     "     • Notifiche Telefono (Push OneSignal): ricezione avvisi anche ad app chiusa (su iPhone richiede iOS 16.4+ e app aggiunta alla Schermata Home), con stato diagnostico.",
                     "     • Suono & Vibrazione in-app: 3 modalità (Auto, Vibra, Muto). Le notifiche in-app si chiudono con swipe verso l'alto e aprono la Risposta Rapida (con tastiera automatica) con swipe verso il basso; toccando una notifica push si apre direttamente la sezione/chat/sfida/storia corrispondente evidenziandola.",
                     "     • Scegli Notifiche per Sezione (14 categorie granulari + 3 preset rapidi 'Attiva tutte', 'Solo Chat Private & Sfide', 'Silenzia tutte'): 1) Chat Private & Gruppi, 2) Chat Generale, 3) Inviti Chat & Gruppi, 4) Commenti alle Storie, 5) Risposte ai Commenti Storie, 6) Like ai Commenti Storie, 7) Sondaggi & Allenamenti (incluse scadenze Forse), 8) Duelli Reps 1vs1, 9) Corsa agli XP & Sfide, 10) Re della Settimana, 11) Scala Infinita, 12) Raid di Squadra, 13) Sfide Arena Palestra, 14) Promemoria & Bonus (inattività 7gg e bonus amici).",
-                    "   - Sezione 6 · Sicurezza & Password: per account Email & Password mostra badge Email Verificata (con rinvio link di verifica se non confermata), modulo Cambia Password (Password Attuale + Nuova Password minimo 8 caratteri e almeno 1 carattere speciale + Conferma) e pulsante 'Password dimenticata?' (invia email di reset). Per account Google Sign-In la password è gestita da Google; per ospiti/locali c'è il pulsante rapido Accedi.",
-                    "   - Sezione 7 · Segnala un Problema: permette a qualsiasi utente di segnalare un bug grafico, bug funzionale, problema notifiche/chat o altro allo staff (Founder e Admin) allegando fino a 3 foto o video (con notifica diretta a Founder e Admin) e seguendo lo stato delle proprie segnalazioni.",
+                    "   - Sezione 8 · Sicurezza & Password: per account Email & Password mostra badge Email Verificata (con rinvio link di verifica se non confermata), modulo Cambia Password (Password Attuale + Nuova Password minimo 8 caratteri e almeno 1 carattere speciale + Conferma) e pulsante 'Password dimenticata?' (invia email di reset). Per account Google Sign-In la password è gestita da Google; per ospiti/locali c'è il pulsante rapido Accedi.",
+                    "   - Sezione 9 · Segnala un Problema: permette a qualsiasi utente di segnalare un bug grafico, bug funzionale, problema notifiche/chat o altro allo staff (Founder e Admin) allegando fino a 3 foto o video (con notifica diretta a Founder e Admin) e seguendo lo stato delle proprie segnalazioni.",
                     "   - Pannello Admin/Founder · Verifiche AI & Gestione Admin: Registro Verifiche AI, Moderazione Utenti (mute temporaneo in Chat Generale e ban a tempo o permanente con notifiche di scadenza/revoca), Segnalazioni utenti; Gestione Ruoli e Monitor Storage Cloudinary (solo Founder, che include le sottosezioni Verifiche AI, Media Chat, Storie 24h e File Orfani Cloudinary). In Classifica Globale solo chi possiede il badge Verificato ha priorità in cima, mai i semplici Admin non verificati.",
                     "   - Verifica Video AI Referee: i video caricati per certificare skill o sfide vengono analizzati a 5 FPS senza audio per garantire precisione tecnica e risparmio dati.",
                     "",
@@ -43290,17 +43874,46 @@ function getCalisthenicsExpertResponse(query) {
             `• **Tracciamento & Privacy**: PR locale (` + "`kg × rip`" + `), **1RM Epley**, rapporto **× BW**, **Storico Progressi** espandibile e **Calcolatore Dischi Bilanciere** restano privati sul tuo dispositivo; la verifica video AI certifica tecnica e ripetizioni e gli XP si sommano alla Classifica Globale!`;
     }
 
+    if (has("missioni settimanali", "missione settimanale", "missioni", "titolo profilo", "titoli profilo", "titoli del profilo", "trofei", "bacheca trofei")) {
+        const wm = (typeof computeCurrentRankWeeklyMissions === 'function') ? computeCurrentRankWeeklyMissions() : null;
+        const achAll = (typeof computeAllAchievements === 'function') ? computeAllAchievements() : [];
+        const achUnlocked = achAll.filter(a => a.unlocked).length;
+        const pinnedIds = (typeof getPinnedAchievementIds === 'function') ? getPinnedAchievementIds() : [];
+        let out = `🎯 **Missioni Settimanali per Rank, Trofei & Titoli Profilo**\n\n`;
+        if (wm && wm.currentRank) {
+            out += `• **Il tuo grado attuale**: **${wm.currentRank.name}** (${wm.resetLabel}${wm.nextRank ? ` · −${wm.xpToNext.toLocaleString('it-IT')} XP a **${wm.nextRank.name}**` : ''})\n`;
+            out += `• **Dove trovarle**: sia in **Arena → Missioni** sia in **Profilo → Trofei & Obiettivi** (visualizzi *solo* le 5 missioni del tuo rank attuale, mai tutte insieme).\n\n`;
+            out += `📋 **Le tue 5 Missioni di questa settimana**:\n`;
+            wm.missions.forEach(m => {
+                const rew = (m.rewardType === 'title' && !m.alreadyOwnedTitle) ? `Titolo **${m.titleName}**` : `**+${(m.effectiveXp || 0).toLocaleString('it-IT')} XP**`;
+                const st = m.claimed ? '✓ Riscattata' : (m.claimable ? '🎁 Pronta da riscattare!' : `${m.current}/${m.target} ${m.unit}`);
+                out += `• **${m.title}** — ${st} · Premio: ${rew}\n`;
+            });
+            out += `\n🏆 **Bacheca Trofei & Titoli**: **${achUnlocked}/${achAll.length || 16}** trofei sbloccati · **${pinnedIds.length}/3** titoli fissati sul profilo pubblico con placche ad alto contrasto.`;
+        } else {
+            out += `Trovi le **Missioni Settimanali** calibrate sul tuo rank sia in **Arena → Missioni** sia in **Profilo → Trofei & Obiettivi**: 3 missioni XP per salire di grado e 2 missioni che sbloccano **Titoli Profilo** esclusivi (fissabili fino a 3 sul profilo pubblico insieme ai 16 trofei).`;
+        }
+        return out;
+    }
+
+    if (has("card condivisibile", "condividi card", "share card", "salva card", "mappa muscolare", "heatmap", "grafici di progressione", "misure corporee", "confronto 1v1", "confronta 1v1")) {
+        return `✨ **Nuove Funzioni Analytics, Card HD & Confronto 1v1**\n\n` +
+            `• **Card Condivisibile Full HD (1080×1920 PNG)**: da Allenamenti Live, Diario, Skill Calisthenics o Esercizi Palestra genera una card verticale nitida (zero troncamenti \`...\`) in 3 temi (*Obsidian Pro*, *Emerald Glow*, *Minimal Chiaro*) da pubblicare nelle Storie 24h, inviare in Chat o salvare in Galleria. I carichi kg della Palestra restano nascosti di default.\n` +
+            `• **Mappa Muscolare & Grafici (Allenamenti → Diario → Mappa & Grafici)**: Heatmap interattiva 7/30 giorni fronte/retro per gruppo muscolare + grafici di progressione **1RM Palestra**, **Volume 6 Settimane** e **Peso & BMI**.\n` +
+            `• **Diario Misure Corporee & Obiettivi (Profilo → Misure Corporee & Obiettivi)**: imposta obiettivo fisico, peso target e registra circonferenze e peso con grafico privato letto da Coach Ares.\n` +
+            `• **Confronto 1v1 (Classifica → Scheda Atleta → Confronta 1v1)**: grafico radar 5 assi e barre comparative su XP, Calisthenics, Palestra, Streak e Trofei (senza mai esporre i carichi kg locali).`;
+    }
+
     if (has("struttura dell'app", "struttura app", "come funziona l'app", "sezioni dell'app", "tutte le sezioni", "cosa posso fare nell'app", "modalità palestra", "powerlifting", "test massimali", "rampa 1rm", "focus muscolare", "bro-split", "ipertrofia rapida")) {
         return `🗺️ **Guida Completa alla Struttura dell'App (5 Tab)**\n\n` +
-            `1. **Albero**: pillola grado espandibile in alto + switch **Calisthenics | Palestra** (${allGymCatalog.length || 48} esercizi in 6 gruppi muscolari + personalizzati), vista **Scheda** o **Albero Grafico** sincronizzata, ricerca con frecce, filtri e Schermo Intero.\n` +
-            `2. **Allenamenti**: **Live** (preset Calisthenics, Palestra & Ibrido, *Crea da Zero* e *Schede Salvate* con ricerca/filtri/ordinamento; quota giornaliera 5 Rapidi +150 XP oppure 1 Completo +500 XP), **Diario** (filtro Tutti/Calisthenics/Palestra + volume e tonnellaggio settimanale) e **Sondaggi**.\n` +
-            `3. **Arena**: **Classifica Globale** in alto + switch **Calisthenics** (6 sfide) e **Palestra** con **3 sfide multiplayer tra amici**:\n` +
+            `1. **Albero**: pillola grado espandibile in alto + switch **Calisthenics | Palestra** (${allGymCatalog.length || 48} esercizi in 6 gruppi muscolari + personalizzati), vista **Scheda** o **Albero Grafico** sincronizzata, ricerca con frecce, filtri, Schermo Intero e **Card Condivisibile Full HD**.\n` +
+            `2. **Allenamenti**: **Live** (preset Calisthenics, Palestra & Ibrido, *Crea da Zero*, *Schede Salvate* e *Card Condivisibile Full HD 1080×1920*; quota giornaliera 5 Rapidi +150 XP oppure 1 Completo +500 XP), **Diario** (**Cronologia** + **Mappa Muscolare 7/30gg & Grafici 1RM/Volume/Peso**) e **Sondaggi**.\n` +
+            `3. **Arena**: **Classifica Globale** (con ricerca, Storie e **Confronto 1v1**) e **Missioni Settimanali per Rank** in alto + switch **Calisthenics** (6 sfide) e **Palestra** con **3 sfide multiplayer tra amici**:\n` +
             `   • **Meet di Forza 1RM** (2–6 atleti · +4.000/+5.000 XP): gara massimali su Squat, Panca, Stacco, OHP o Big 3 con 3 tentativi, rampa 1RM guidata, classifica ×BW o +% PR e video verifica.\n` +
             `   • **Duello Sala Pesi 1vs1** (+5.000 XP): 3 round AMRAP palestra (% BW equo o carico fisso uguale) certificati da Coach Ares AI.\n` +
             `   • **Raid del Titano di Ferro** (Co-op 2–6 · +2k–5k XP + 1.500 MVP): abbatti il Titano a colpi di ripetizioni o tonnellaggio certificati!\n` +
-            `   *(I protocolli singoli Powerlifting Big 3 5×5 e Focus Muscolare Rapido si trovano in Allenamenti → Live → Palestra & Ibrido.)*\n` +
-            `4. **Chat**: Generale, Private & Gruppi (con condivisione/importazione schede in 1 tap e sondaggi di gruppo) e **Coach Ares AI**.\n` +
-            `5. **Profilo**: **Statistiche Duelli 1vs1**, **Aspetto & Tema** (*Sistema, Obsidian, Chiaro* + *Sfondo Galaxy*), **Invita Amici & XP** (+3.000 XP/amico fino a 3 = +9.000 XP), **Dati Account & Fisico (BMI)** (Nickname, Uomo/Donna, Altezza/Peso), **Privacy, Notifiche & Guida** (10 sezioni notifiche, Push, Profilo Pubblico/Privato, *Apri Guida*) e **Sicurezza & Password**.`;
+            `4. **Chat**: Generale con **Storie 24h**, Private & Gruppi (con condivisione/importazione schede in 1 tap e sondaggi di gruppo) e **Coach Ares AI**.\n` +
+            `5. **Profilo**: **Trofei & Obiettivi** (con **Missioni Settimanali per Rank**, 16 trofei e 3 Titoli Profilo ad alto contrasto), **Misure Corporee & Obiettivi**, **Statistiche Duelli 1vs1**, **Aspetto & Tema**, **Invita Amici & XP**, **Dati Account & Fisico (BMI)**, **Privacy, Notifiche & Guida** (14 categorie notifiche, Eccezioni Storie, *Apri Guida*), **Sicurezza & Password** e **Segnala un Problema**.`;
     }
 
     // 1a-bis. Sezione Profilo completa & sottosezioni specifiche (Duelli, Tema/Galaxy, Invita Amici, Dati/BMI/Nickname, Privacy/Notifiche/Guida, Sicurezza/Password, Regole XP)
@@ -43357,14 +43970,16 @@ function getCalisthenicsExpertResponse(query) {
 
     if (has("sezione profilo", "sezioni del profilo", "nel profilo", "cosa c'è nel profilo", "impostazioni profilo", "come funziona il profilo", "statistiche duelli", "win rate")) {
         return `🪪 **Guida Completa alla Sezione Profilo**\n\n` +
-            `Nella schermata principale trovi la tua **Hero Card** (Foto Profilo o iniziali, Nickname, Streak, Rank, XP Totali e pulsante **Scheda**) e **7 sezioni dedicate**:\n\n` +
-            `1. **Statistiche Duelli 1vs1**: duelli Totali, Vinti, Persi, Pari, barra e percentuale **Win Rate %**.\n` +
-            `2. **Aspetto & Tema**: tema **Sistema / Obsidian / Chiaro**.\n` +
-            `3. **Invita Amici & XP**: link e codice personale per ottenere **+3.000 XP** per ogni amico (max 3 amici = **+9.000 XP**).\n` +
-            `4. **Dati Account & Fisico (BMI)**: **Foto Profilo**, cambio Nickname, genere **Uomo/Donna**, Altezza/Peso con calcolo BMI (premi *Salva Profilo*).\n` +
-            `5. **Privacy, Notifiche & Guida**: pulsante **Apri Guida**, toggle **Profilo Pubblico/Privato**, **Eccezioni Privacy Storie** (*Consenti anche a* / *Nascondi a*), Push OneSignal, **Auto/Vibra/Muto** e **14 interruttori notifiche per sezione** (incluse Commenti, Risposte e Like Storie).\n` +
-            `6. **Sicurezza & Password**: verifica email, cambio password (min. 8 caratteri + 1 speciale) e recupero *Password dimenticata?*.\n` +
-            `7. **Segnala un Problema**: invia bug con fino a 3 foto/video allegati direttamente a Founder e Admin.`;
+            `Nella schermata principale trovi la tua **Hero Card** (Foto Profilo o iniziali, Nickname, Streak, Rank, XP Totali, fino a **3 Titoli Profilo** fissati e pulsante **Scheda**) e **9 sezioni dedicate**:\n\n` +
+            `1. **Trofei & Obiettivi**: **Missioni Settimanali** calibrate solo sul tuo rank attuale (3 ricompense XP + 2 Titoli Profilo esclusivi con reset ogni lunedì) + **16 Trofei** e **Titoli Profilo** fissabili (max 3).\n` +
+            `2. **Misure Corporee & Obiettivi**: obiettivo fisico, peso target, storico peso/circonferenze e grafico andamento (privato, letto da Coach Ares).\n` +
+            `3. **Statistiche Duelli 1vs1**: duelli Totali, Vinti, Persi, Pari, barra e percentuale **Win Rate %**.\n` +
+            `4. **Aspetto & Tema**: tema **Sistema / Obsidian / Chiaro** + **Sfondo Galaxy**.\n` +
+            `5. **Invita Amici & XP**: link e codice personale per ottenere **+3.000 XP** per ogni amico (max 3 amici = **+9.000 XP**).\n` +
+            `6. **Dati Account & Fisico (BMI)**: **Foto Profilo**, cambio Nickname, genere **Uomo/Donna**, Altezza/Peso con calcolo BMI (premi *Salva Profilo*).\n` +
+            `7. **Privacy, Notifiche & Guida**: pulsante **Apri Guida**, toggle **Profilo Pubblico/Privato**, **Eccezioni Privacy Storie** (*Consenti anche a* / *Nascondi a*), Push OneSignal, **Auto/Vibra/Muto** e **14 interruttori notifiche per sezione** (incluse Commenti, Risposte e Like Storie).\n` +
+            `8. **Sicurezza & Password**: verifica email, cambio password (min. 8 caratteri + 1 speciale) e recupero *Password dimenticata?*.\n` +
+            `9. **Segnala un Problema**: invia bug con fino a 3 foto/video allegati direttamente a Founder e Admin.`;
     }
 
     if (has("regole xp", "limite giornaliero", "quanti allenamenti al giorno", "5 rapidi", "500 xp", "150 xp")) {
@@ -44295,7 +44910,7 @@ function getCalisthenicsExpertResponse(query) {
                         athleteProfile.profileText + "\n" +
                         "═══════════════════════════════════════════════════════════════\n\n" +
                         "ISTRUZIONI SPECIALI SULLA SCHEDA DELL'ATLETA E SULL'APP:\n" +
-                        "1. Conosci in ogni dettaglio l'intera struttura dell'app: tutte le 5 tab, l'Albero Calisthenics, l'Albero Palestra (48 esercizi + personalizzati, 6 gruppi muscolari, 4 Tier, 5 prerequisiti tecnici, Calcolatore Dischi, verifica video AI a 5 FPS senza audio delle sole ripetizioni), gli Allenamenti Live Ibridi (inclusi Powerlifting Big 3 & Forza 5×5, Focus Muscolare Rapido +150 XP con Drop-Set/Rest-Pause/Piramidale, quota 5 Rapidi +150 XP oppure 1 Completo +500 XP, Schede Salvate con ricerca e filtri, Card Condivisibile 9:16 per Storie 24h/Chat/Galleria con carichi kg privati di default e toggle manuale), il Diario con Cronologia + Mappa Muscolare Interattiva (Heatmap 7gg/30gg) e Grafici di Progressione (1RM Palestra, Volume 6 settimane, Peso & BMI), la Classifica Globale con barra di ricerca per nome, anelli storie cliccabili e Confronto 1v1 tra atleti (grafico radar e barre comparative senza esporre carichi kg privati), le 3 sfide multiplayer Arena Palestra (Meet di Forza 1RM 2–6 atleti, Duello Sala Pesi 1vs1 3 round AMRAP, Raid del Titano di Ferro Co-op 2–6 atleti), le Storie 24h e TUTTE le sezioni del Profilo (Trofei & Obiettivi con 16 traguardi e 3 badge fissati sul profilo pubblico, Misure Corporee & Obiettivi con obiettivo fisico/peso target/storico circonferenze/grafico, Statistiche Duelli 1vs1, Aspetto & Tema, Invita Amici, Dati Account & Fisico, Privacy/Eccezioni Storie/Notifiche/Apri Guida, Sicurezza & Password, Segnala un Problema). NON dire mai che una sezione o funzione non esiste: consulta sempre il blocco sopra!\n" +
+                        "1. Conosci in ogni dettaglio l'intera struttura dell'app: tutte le 5 tab, l'Albero Calisthenics, l'Albero Palestra (48 esercizi + personalizzati, 6 gruppi muscolari, 4 Tier, 5 prerequisiti tecnici, Calcolatore Dischi, verifica video AI a 5 FPS senza audio delle sole ripetizioni), gli Allenamenti Live Ibridi (inclusi Powerlifting Big 3 & Forza 5×5, Focus Muscolare Rapido +150 XP con Drop-Set/Rest-Pause/Piramidale, quota 5 Rapidi +150 XP oppure 1 Completo +500 XP, Schede Salvate con ricerca e filtri, Card Condivisibile Full HD 1080×1920 PNG senza troncamenti '...' per Storie 24h/Chat/Galleria con carichi kg privati di default e toggle manuale), il Diario con Cronologia + Mappa Muscolare Interattiva (Heatmap 7gg/30gg) e Grafici di Progressione (1RM Palestra, Volume 6 settimane, Peso & BMI), la Classifica Globale con barra di ricerca per nome, anelli storie cliccabili e Confronto 1v1 tra atleti (grafico radar e barre comparative senza esporre carichi kg privati), le Missioni Settimanali calibrate per Rank (visibili sia in Arena → Missioni sia in Profilo → Trofei & Obiettivi, mostrando SOLO le 5 missioni del grado corrente: 3 ricompense XP scalate per salire di rank + 2 ricompense Titolo Profilo esclusivo con reset automatico ogni lunedì), le 3 sfide multiplayer Arena Palestra (Meet di Forza 1RM 2–6 atleti, Duello Sala Pesi 1vs1 3 round AMRAP, Raid del Titano di Ferro Co-op 2–6 atleti), le Storie 24h e TUTTE le 9 sezioni del Profilo (Trofei & Obiettivi con Missioni Settimanali per Rank + 16 trofei + 3 Titoli Profilo ad alto contrasto fissati sul profilo pubblico, Misure Corporee & Obiettivi con obiettivo fisico/peso target/storico circonferenze/grafico, Statistiche Duelli 1vs1, Aspetto & Tema, Invita Amici, Dati Account & Fisico, Privacy/Eccezioni Storie/Notifiche/Apri Guida, Sicurezza & Password, Segnala un Problema). NON dire mai che una sezione o funzione non esiste: consulta sempre il blocco sopra!\n" +
                         "2. Sei pienamente consapevole di tutti i dati registrati dell'atleta: nome/nickname, peso corporeo (kg), altezza (cm), BMI, grado/rank attuale, punti XP (Calisthenics, Palestra e Allenamenti), streak di giorni consecutivi di allenamento, skill Calisthenics sbloccate con record, esercizi Palestra sbloccati e i suoi PR locali (carico kg × rip, 1RM stimato Epley, rapporto × BW, livello di forza) più il tonnellaggio settimanale per gruppo muscolare.\n" +
                         "3. Quando l'atleta ti chiede 'chi sono?', 'quanto peso?', 'qual è il mio rank?', 'quali skill ho sbloccato?', 'quali esercizi ci sono nell'albero palestra?', 'come funziona l'app?', 'qual è il mio massimale o 1RM di panca/squat/stacco?', 'qual è il mio tonnellaggio settimanale?', 'cosa dovrei allenare ora?', rispondi citando con precisione i dati reali e le sezioni/skill esatte dell'app.\n" +
                         "4. Personalizza sempre i tuoi consigli biomeccanici e le schede (Calisthenics, Palestra o Ibride Streetlifting) in base alla sua altezza, al suo peso, ai PR Palestra, al volume settimanale e alle skill sbloccate, indicando dove trovare gli esercizi o le modalità nell'app.\n" +
@@ -67047,6 +67662,7 @@ function getCalisthenicsExpertResponse(query) {
             if (hdr) hdr.style.display = '';
             if (typeof setArenaHubDiscipline === 'function') setArenaHubDiscipline(activeArenaDiscipline, false);
             if (typeof updateArenaHubLiveBadges === 'function') updateArenaHubLiveBadges();
+            if (typeof updateArenaMissionsHubCard === 'function') updateArenaMissionsHubCard();
             if (typeof syncArenaHubScrollLock === 'function') syncArenaHubScrollLock();
             if (resetScroll) {
                 arenaHubScrollY = 0;
@@ -67108,6 +67724,8 @@ function getCalisthenicsExpertResponse(query) {
                 } else if (typeof initRealtimeLeaderboard === 'function' && (!leaderboardUnsubscribe || (Array.isArray(cachedLeaderboardUsers) && cachedLeaderboardUsers.length === 0))) {
                     initRealtimeLeaderboard();
                 }
+            } else if (subTabName === 'missions') {
+                if (typeof renderArenaMissionsPanel === 'function') renderArenaMissionsPanel();
             }
             try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
         }
@@ -76282,14 +76900,86 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             ctx.closePath();
         }
 
-        function truncateCanvasText(ctx, text, maxWidth) {
-            const s = String(text || '');
-            if (ctx.measureText(s).width <= maxWidth) return s;
-            let out = s;
-            while (out.length > 1 && ctx.measureText(out + '...').width > maxWidth) {
-                out = out.slice(0, -1);
+        const SC_FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+        function fitCanvasSingleLineFont(ctx, text, maxWidth, startPx, minPx, weight = '800') {
+            const s = String(text || '').trim();
+            let px = Math.round(startPx);
+            const floorPx = Math.max(12, Math.round(minPx));
+            ctx.font = `${weight} ${px}px ${SC_FONT_FAMILY}`;
+            while (px > floorPx && ctx.measureText(s).width > maxWidth) {
+                px -= 1;
+                ctx.font = `${weight} ${px}px ${SC_FONT_FAMILY}`;
             }
-            return out + '...';
+            return { text: s, fontSize: px, width: ctx.measureText(s).width };
+        }
+
+        function wrapCanvasLines(ctx, text, maxWidth, maxLines = 2, startPx = 64, minPx = 38, weight = '900') {
+            const raw = String(text || '').trim();
+            if (!raw) return { lines: [''], fontSize: startPx };
+
+            const splitIntoLines = (str, px) => {
+                ctx.font = `${weight} ${px}px ${SC_FONT_FAMILY}`;
+                if (ctx.measureText(str).width <= maxWidth) return [str];
+                const words = str.split(/\s+/).filter(Boolean);
+                if (words.length <= 1) return [str];
+                if (maxLines === 2) {
+                    // Cerca lo split su 2 righe più equilibrato senza superare maxWidth
+                    let bestPair = null;
+                    let bestDiff = Infinity;
+                    for (let i = 1; i < words.length; i++) {
+                        const l1 = words.slice(0, i).join(' ');
+                        const l2 = words.slice(i).join(' ');
+                        const w1 = ctx.measureText(l1).width;
+                        const w2 = ctx.measureText(l2).width;
+                        if (w1 <= maxWidth && w2 <= maxWidth) {
+                            const diff = Math.abs(w1 - w2);
+                            if (diff < bestDiff) {
+                                bestDiff = diff;
+                                bestPair = [l1, l2];
+                            }
+                        }
+                    }
+                    if (bestPair) return bestPair;
+                }
+                const out = [];
+                let cur = '';
+                words.forEach(w => {
+                    const next = cur ? (cur + ' ' + w) : w;
+                    if (ctx.measureText(next).width <= maxWidth) {
+                        cur = next;
+                    } else {
+                        if (cur) out.push(cur);
+                        cur = w;
+                    }
+                });
+                if (cur) out.push(cur);
+                return out;
+            };
+
+            // 1. Prova prima 1 riga tra startPx e 84% di startPx se il titolo è breve
+            const singleMin = Math.max(minPx, Math.round(startPx * 0.84));
+            for (let px = Math.round(startPx); px >= singleMin; px -= 2) {
+                ctx.font = `${weight} ${px}px ${SC_FONT_FAMILY}`;
+                if (ctx.measureText(raw).width <= maxWidth) {
+                    return { lines: [raw], fontSize: px };
+                }
+            }
+
+            // 2. Wrap pulito fino a maxLines riducendo il font solo quanto basta (ZERO punti di sospensione!)
+            for (let px = Math.round(startPx * 0.92); px >= Math.round(minPx); px -= 2) {
+                const lines = splitIntoLines(raw, px);
+                const allFit = lines.length <= maxLines && lines.every(l => ctx.measureText(l).width <= maxWidth);
+                if (allFit) return { lines, fontSize: px };
+            }
+
+            // 3. Fallback estremo: font minPx, massimo maxLines righe (riempie senza mai usare '...')
+            const floorPx = Math.round(minPx);
+            ctx.font = `${weight} ${floorPx}px ${SC_FONT_FAMILY}`;
+            const words = raw.split(/\s+/).filter(Boolean);
+            if (words.length <= 1 || maxLines <= 1) return { lines: [raw], fontSize: floorPx };
+            const mid = Math.ceil(words.length / 2);
+            return { lines: [words.slice(0, mid).join(' '), words.slice(mid).join(' ')], fontSize: floorPx };
         }
 
         function loadCanvasAvatarImage(url) {
@@ -76308,90 +76998,100 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             const canvas = document.getElementById('sc-preview-canvas');
             const st = _shareCardState;
             if (!canvas || !st) return;
-            const W = 720, H = 1280;
+            // Risoluzione nativa Full HD 9:16 (1080 x 1920) per massima nitidezza su Storie, Chat e Galleria
+            const W = 1080, H = 1920;
             canvas.width = W;
             canvas.height = H;
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
 
             const isLight = st.theme === 'light';
             const isEmerald = st.theme === 'emerald';
+            const padX = 76;
+            const innerW = W - padX * 2;
 
-            // Background gradient
+            // Sfondo sfumato ad alta definizione
             const bgGrad = ctx.createLinearGradient(0, 0, W, H);
             if (isLight) {
                 bgGrad.addColorStop(0, '#f8fafc');
-                bgGrad.addColorStop(0.55, '#eef2f7');
+                bgGrad.addColorStop(0.52, '#f1f5f9');
                 bgGrad.addColorStop(1, '#e2e8f0');
             } else if (isEmerald) {
-                bgGrad.addColorStop(0, '#041f1a');
-                bgGrad.addColorStop(0.5, '#072a24');
-                bgGrad.addColorStop(1, '#090d16');
+                bgGrad.addColorStop(0, '#041e19');
+                bgGrad.addColorStop(0.48, '#062c25');
+                bgGrad.addColorStop(1, '#080c14');
             } else {
-                bgGrad.addColorStop(0, '#080b12');
-                bgGrad.addColorStop(0.55, '#0e1320');
-                bgGrad.addColorStop(1, '#07090f');
+                bgGrad.addColorStop(0, '#070a11');
+                bgGrad.addColorStop(0.52, '#0f1625');
+                bgGrad.addColorStop(1, '#06080e');
             }
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, W, H);
 
-            // Subtle geometric glow orbs
-            const orb1 = ctx.createRadialGradient(W * 0.82, H * 0.14, 10, W * 0.82, H * 0.14, 340);
-            orb1.addColorStop(0, isLight ? 'rgba(16, 185, 129, 0.16)' : (isEmerald ? 'rgba(16, 185, 129, 0.34)' : 'rgba(14, 165, 233, 0.24)'));
+            // Orbs luminosi morbidi
+            const orb1 = ctx.createRadialGradient(W * 0.84, H * 0.13, 18, W * 0.84, H * 0.13, 520);
+            orb1.addColorStop(0, isLight ? 'rgba(16, 185, 129, 0.18)' : (isEmerald ? 'rgba(16, 185, 129, 0.36)' : 'rgba(14, 165, 233, 0.25)'));
             orb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = orb1;
             ctx.fillRect(0, 0, W, H);
 
-            const orb2 = ctx.createRadialGradient(W * 0.16, H * 0.84, 10, W * 0.16, H * 0.84, 320);
-            orb2.addColorStop(0, isLight ? 'rgba(14, 165, 233, 0.14)' : 'rgba(16, 185, 129, 0.22)');
+            const orb2 = ctx.createRadialGradient(W * 0.16, H * 0.85, 18, W * 0.16, H * 0.85, 480);
+            orb2.addColorStop(0, isLight ? 'rgba(14, 165, 233, 0.15)' : 'rgba(16, 185, 129, 0.24)');
             orb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = orb2;
             ctx.fillRect(0, 0, W, H);
 
-            // Subtle architectural grid lines
-            ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.04)' : 'rgba(255, 255, 255, 0.035)';
-            ctx.lineWidth = 1;
-            for (let gx = 60; gx < W; gx += 60) {
+            // Griglia architettonica sottile
+            ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.04)' : 'rgba(255, 255, 255, 0.032)';
+            ctx.lineWidth = 1.5;
+            for (let gx = 90; gx < W; gx += 90) {
                 ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
             }
-            for (let gy = 60; gy < H; gy += 60) {
+            for (let gy = 90; gy < H; gy += 90) {
                 ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
             }
 
-            const textMain = isLight ? '#0f172a' : '#f8fafc';
-            const textSub = isLight ? '#475569' : '#94a3b8';
-            const accent = isLight ? '#059669' : '#10b981';
+            // Palette ad alto contrasto per leggibilità perfetta anche su schermi piccoli
+            const textMain = isLight ? '#0f172a' : '#ffffff';
+            const textSub = isLight ? '#475569' : '#cbd5e1';
+            const accent = isLight ? '#047857' : '#34d399';
             const accent2 = isLight ? '#0284c7' : '#38bdf8';
-            const cardBg = isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(15, 23, 42, 0.72)';
-            const cardBorder = isLight ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.12)';
+            const cardBg = isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(15, 23, 42, 0.82)';
+            const cardBorder = isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.15)';
 
-            // Outer frame
-            drawRoundedRectCanvas(ctx, 28, 28, W - 56, H - 56, 36);
-            ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.1)' : 'rgba(16, 185, 129, 0.28)';
-            ctx.lineWidth = 2;
+            // Cornice esterna nitida
+            drawRoundedRectCanvas(ctx, 38, 38, W - 76, H - 76, 52);
+            ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(52, 211, 153, 0.30)';
+            ctx.lineWidth = 3;
             ctx.stroke();
 
-            // Brand top bar
+            // Brand top bar (sinistra) + Badge disciplina dinamico (destra, ZERO troncamenti!)
+            ctx.textBaseline = 'middle';
             ctx.fillStyle = accent;
-            ctx.font = '800 22px system-ui, -apple-system, Segoe UI, sans-serif';
+            ctx.font = `900 30px ${SC_FONT_FAMILY}`;
             ctx.textAlign = 'left';
-            ctx.fillText('CALISTHENICS TREE', 64, 92);
+            const brandText = 'CALISTHENICS TREE';
+            const brandW = ctx.measureText(brandText).width;
+            ctx.fillText(brandText, padX, 122);
 
-            // Discipline pill right
-            ctx.font = '700 18px system-ui, -apple-system, Segoe UI, sans-serif';
-            const badgeW = Math.min(310, ctx.measureText(st.badge).width + 36);
-            drawRoundedRectCanvas(ctx, W - 64 - badgeW, 64, badgeW, 38, 19);
-            ctx.fillStyle = isLight ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.18)';
+            const maxBadgeOuterW = Math.max(260, innerW - brandW - 28);
+            const fittedBadge = fitCanvasSingleLineFont(ctx, st.badge || 'TRAGUARDO', maxBadgeOuterW - 52, 24, 16, '800');
+            const badgeW = Math.min(maxBadgeOuterW, Math.round(fittedBadge.width + 52));
+            drawRoundedRectCanvas(ctx, W - padX - badgeW, 92, badgeW, 60, 30);
+            ctx.fillStyle = isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.20)';
             ctx.fill();
-            ctx.strokeStyle = isLight ? 'rgba(5, 150, 105, 0.35)' : 'rgba(16, 185, 129, 0.5)';
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = isLight ? 'rgba(5, 150, 105, 0.40)' : 'rgba(52, 211, 153, 0.58)';
+            ctx.lineWidth = 2;
             ctx.stroke();
             ctx.fillStyle = accent;
             ctx.textAlign = 'center';
-            ctx.fillText(truncateCanvasText(ctx, st.badge, badgeW - 24), W - 64 - badgeW / 2, 89);
+            ctx.font = `800 ${fittedBadge.fontSize}px ${SC_FONT_FAMILY}`;
+            ctx.fillText(fittedBadge.text, W - padX - badgeW / 2, 123, badgeW - 32);
 
-            // Athlete row with avatar
-            const avX = 112, avY = 192, avR = 46;
+            // Riga Atleta con Avatar HD
+            const avX = padX + 68, avY = 278, avR = 68;
             const avatarImg = await loadCanvasAvatarImage(st.photoUrl);
             ctx.save();
             ctx.beginPath();
@@ -76409,120 +77109,204 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                 avGrad.addColorStop(1, '#10b981');
                 ctx.fillStyle = avGrad;
                 ctx.fill();
-                const initials = (typeof getUserInitials === 'function') ? getUserInitials(st.nick) : String(st.nick || 'A').slice(0, 2).toUpperCase();
+                const initials = (typeof getNicknameInitial === 'function') ? getNicknameInitial(st.nick) : String(st.nick || 'A').slice(0, 2).toUpperCase();
                 ctx.fillStyle = '#ffffff';
-                ctx.font = '800 32px system-ui, -apple-system, Segoe UI, sans-serif';
+                ctx.font = `900 48px ${SC_FONT_FAMILY}`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(initials, avX, avY + 2);
+                ctx.fillText(initials, avX, avY + 3);
             }
             ctx.restore();
             ctx.beginPath();
-            ctx.arc(avX, avY, avR + 2, 0, Math.PI * 2);
+            ctx.arc(avX, avY, avR + 3, 0, Math.PI * 2);
             ctx.strokeStyle = accent;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 4.5;
             ctx.stroke();
+
+            const athleteTextX = avX + avR + 30;
+            const athleteTextMaxW = W - padX - athleteTextX;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+
+            const fittedNick = fitCanvasSingleLineFont(ctx, st.nick, athleteTextMaxW, 50, 30, '900');
+            ctx.fillStyle = textMain;
+            ctx.font = `900 ${fittedNick.fontSize}px ${SC_FONT_FAMILY}`;
+            ctx.fillText(fittedNick.text, athleteTextX, 272, athleteTextMaxW);
+
+            const fittedRank = fitCanvasSingleLineFont(ctx, st.rankName, athleteTextMaxW, 31, 21, '700');
+            ctx.fillStyle = textSub;
+            ctx.font = `700 ${fittedRank.fontSize}px ${SC_FONT_FAMILY}`;
+            ctx.fillText(fittedRank.text, athleteTextX, 320, athleteTextMaxW);
+
+            // Hero Title Card (altezza dinamica bilanciata su 1 o 2 righe, ZERO punti di sospensione!)
+            const heroY = 402;
+            const heroPadX = 46;
+            const heroInnerW = innerW - heroPadX * 2;
+            const wrappedTitle = wrapCanvasLines(ctx, st.title, heroInnerW, 2, 66, 38, '900');
+            const titleLineHeight = Math.round(wrappedTitle.fontSize * 1.22);
+            const titleBlockH = wrappedTitle.lines.length * titleLineHeight;
+            const barY = (heroY + 146) + (wrappedTitle.lines.length - 1) * titleLineHeight + 34;
+            const heroH = Math.max(228, (barY + 11 + 46) - heroY);
+
+            drawRoundedRectCanvas(ctx, padX, heroY, innerW, heroH, 40);
+            ctx.fillStyle = cardBg;
+            ctx.fill();
+            ctx.strokeStyle = cardBorder;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            const fittedSub = fitCanvasSingleLineFont(ctx, st.subtitle, heroInnerW, 29, 20, '800');
+            ctx.fillStyle = accent2;
+            ctx.font = `800 ${fittedSub.fontSize}px ${SC_FONT_FAMILY}`;
+            ctx.textAlign = 'left';
+            ctx.fillText(fittedSub.text, padX + heroPadX, heroY + 68, heroInnerW);
+
+            ctx.fillStyle = textMain;
+            ctx.font = `900 ${wrappedTitle.fontSize}px ${SC_FONT_FAMILY}`;
+            let titleBaselineY = heroY + 146;
+            wrappedTitle.lines.forEach((line, idx) => {
+                ctx.fillText(line, padX + heroPadX, titleBaselineY + idx * titleLineHeight, heroInnerW);
+            });
+
+            // Barra accent sfumata sotto il titolo
+            const barGrad = ctx.createLinearGradient(padX + heroPadX, barY, padX + heroPadX + 260, barY);
+            barGrad.addColorStop(0, '#0ea5e9');
+            barGrad.addColorStop(1, '#10b981');
+            drawRoundedRectCanvas(ctx, padX + heroPadX, barY, 220, 11, 5.5);
+            ctx.fillStyle = barGrad;
+            ctx.fill();
+
+            // 3 KPI Stat Cards ad alta leggibilità
+            const activeStats = (st.includeGymWeights && st.statsWithKg && st.statsWithKg.length === 3) ? st.statsWithKg : st.statsPublic;
+            const kpiY = heroY + heroH + 40;
+            const kpiH = 200;
+            const kpiGap = 22;
+            const kpiW = (innerW - kpiGap * 2) / 3;
+
+            activeStats.forEach((item, idx) => {
+                const kx = padX + idx * (kpiW + kpiGap);
+                drawRoundedRectCanvas(ctx, kx, kpiY, kpiW, kpiH, 32);
+                ctx.fillStyle = cardBg;
+                ctx.fill();
+                ctx.strokeStyle = idx === 2 ? (isLight ? 'rgba(4,120,87,0.45)' : 'rgba(52,211,153,0.58)') : cardBorder;
+                ctx.lineWidth = idx === 2 ? 2.5 : 2;
+                ctx.stroke();
+
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                const fittedLbl = fitCanvasSingleLineFont(ctx, item.label, kpiW - 32, 23, 15, '800');
+                ctx.fillStyle = textSub;
+                ctx.font = `800 ${fittedLbl.fontSize}px ${SC_FONT_FAMILY}`;
+                ctx.fillText(fittedLbl.text, kx + kpiW / 2, kpiY + 56, kpiW - 28);
+
+                const fittedVal = fitCanvasSingleLineFont(ctx, item.value, kpiW - 30, 42, 23, '900');
+                ctx.fillStyle = idx === 2 ? accent : textMain;
+                ctx.font = `900 ${fittedVal.fontSize}px ${SC_FONT_FAMILY}`;
+                ctx.fillText(fittedVal.text, kx + kpiW / 2, kpiY + 130, kpiW - 26);
+            });
+
+            // Lista Dettagli Sessione / Traguardo (layout intelligente 1 riga o 2 righe, ZERO '...')
+            const activeRows = ((st.includeGymWeights && st.rowsWithKg && st.rowsWithKg.length > 0) ? st.rowsWithKg : st.rowsPublic) || [];
+            const rowsToDraw = activeRows.slice(0, 4);
+            const listTitleY = kpiY + kpiH + 66;
 
             ctx.textAlign = 'left';
             ctx.textBaseline = 'alphabetic';
-            ctx.fillStyle = textMain;
-            ctx.font = '800 34px system-ui, -apple-system, Segoe UI, sans-serif';
-            ctx.fillText(truncateCanvasText(ctx, st.nick, W - 240), 178, 186);
-
             ctx.fillStyle = textSub;
-            ctx.font = '600 22px system-ui, -apple-system, Segoe UI, sans-serif';
-            ctx.fillText(truncateCanvasText(ctx, st.rankName, W - 240), 178, 220);
+            ctx.font = `800 26px ${SC_FONT_FAMILY}`;
+            ctx.fillText(st.kind === 'workout' ? 'DETTAGLIO SESSIONE' : 'DETTAGLI TRAGUARDO', padX + 8, listTitleY);
 
-            // Hero Title Card
-            drawRoundedRectCanvas(ctx, 56, 280, W - 112, 188, 28);
-            ctx.fillStyle = cardBg;
+            const footY = H - 186;
+            const listTopY = listTitleY + 30;
+            const maxListBottomY = footY - 34;
+            const rowPadX = 38;
+            const rowInnerW = innerW - rowPadX * 2;
+            const rowGap = 20;
+
+            let rowY = listTopY;
+            rowsToDraw.forEach((row) => {
+                const leftStr = String(row.left || '').trim();
+                const rightStr = String(row.right || '').trim();
+
+                // Verifica se sinistra e destra stanno comodamente affiancate tra 34px e 26px
+                let singleRowFont = 0;
+                for (let px = 34; px >= 26; px -= 1) {
+                    ctx.font = `800 ${px}px ${SC_FONT_FAMILY}`;
+                    const lw = ctx.measureText(leftStr).width;
+                    ctx.font = `800 ${Math.max(24, px - 1)}px ${SC_FONT_FAMILY}`;
+                    const rw = ctx.measureText(rightStr).width;
+                    if (lw + rw + 40 <= rowInnerW) {
+                        singleRowFont = px;
+                        break;
+                    }
+                }
+
+                const useStacked = singleRowFont === 0;
+                const rowH = useStacked ? 142 : 118;
+                if (rowY + rowH > maxListBottomY) return;
+
+                drawRoundedRectCanvas(ctx, padX, rowY, innerW, rowH, 28);
+                ctx.fillStyle = cardBg;
+                ctx.fill();
+                ctx.strokeStyle = cardBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.textBaseline = 'middle';
+                if (!useStacked) {
+                    ctx.fillStyle = textMain;
+                    ctx.font = `800 ${singleRowFont}px ${SC_FONT_FAMILY}`;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(leftStr, padX + rowPadX, rowY + rowH / 2 + 1);
+
+                    ctx.fillStyle = accent;
+                    ctx.font = `800 ${Math.max(24, singleRowFont - 1)}px ${SC_FONT_FAMILY}`;
+                    ctx.textAlign = 'right';
+                    ctx.fillText(rightStr, W - padX - rowPadX, rowY + rowH / 2 + 1);
+                } else {
+                    const fl = fitCanvasSingleLineFont(ctx, leftStr, rowInnerW, 31, 22, '800');
+                    ctx.fillStyle = textMain;
+                    ctx.font = `800 ${fl.fontSize}px ${SC_FONT_FAMILY}`;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(fl.text, padX + rowPadX, rowY + 46, rowInnerW);
+
+                    const fr = fitCanvasSingleLineFont(ctx, rightStr, rowInnerW, 29, 21, '800');
+                    ctx.fillStyle = accent;
+                    ctx.font = `800 ${fr.fontSize}px ${SC_FONT_FAMILY}`;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(fr.text, padX + rowPadX, rowY + 98, rowInnerW);
+                }
+                rowY += rowH + rowGap;
+            });
+
+            // Footer band ad alto contrasto
+            const footH = 104;
+            drawRoundedRectCanvas(ctx, padX, footY, innerW, footH, 28);
+            ctx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.055)';
             ctx.fill();
             ctx.strokeStyle = cardBorder;
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            ctx.fillStyle = accent2;
-            ctx.font = '700 20px system-ui, -apple-system, Segoe UI, sans-serif';
-            ctx.fillText(truncateCanvasText(ctx, st.subtitle, W - 170), 86, 330);
+            const streakTxt = 'Streak: ' + st.streak + (st.streak === 1 ? ' giorno' : ' giorni');
+            const footRightTxt = st.hasGymWeightData && !st.includeGymWeights
+                ? 'Carichi kg privati · Calisthenics Tree'
+                : 'Occhionero\'s Calisthenics Tree';
 
-            ctx.fillStyle = textMain;
-            ctx.font = '900 44px system-ui, -apple-system, Segoe UI, sans-serif';
-            ctx.fillText(truncateCanvasText(ctx, st.title, W - 170), 86, 396);
-
-            // Accent underline bar
-            const barGrad = ctx.createLinearGradient(86, 424, 280, 424);
-            barGrad.addColorStop(0, '#0ea5e9');
-            barGrad.addColorStop(1, '#10b981');
-            drawRoundedRectCanvas(ctx, 86, 424, 160, 8, 4);
-            ctx.fillStyle = barGrad;
-            ctx.fill();
-
-            // 3 KPI Stat Cards
-            const activeStats = (st.includeGymWeights && st.statsWithKg && st.statsWithKg.length === 3) ? st.statsWithKg : st.statsPublic;
-            const kpiY = 504;
-            const kpiGap = 16;
-            const kpiW = (W - 112 - kpiGap * 2) / 3;
-            activeStats.forEach((item, idx) => {
-                const kx = 56 + idx * (kpiW + kpiGap);
-                drawRoundedRectCanvas(ctx, kx, kpiY, kpiW, 134, 22);
-                ctx.fillStyle = cardBg;
-                ctx.fill();
-                ctx.strokeStyle = idx === 2 ? (isLight ? 'rgba(5,150,105,0.4)' : 'rgba(16,185,129,0.45)') : cardBorder;
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-
-                ctx.textAlign = 'center';
-                ctx.fillStyle = textSub;
-                ctx.font = '700 17px system-ui, -apple-system, Segoe UI, sans-serif';
-                ctx.fillText(truncateCanvasText(ctx, item.label, kpiW - 20), kx + kpiW / 2, kpiY + 42);
-
-                ctx.fillStyle = idx === 2 ? accent : textMain;
-                ctx.font = '900 28px system-ui, -apple-system, Segoe UI, sans-serif';
-                ctx.fillText(truncateCanvasText(ctx, item.value, kpiW - 20), kx + kpiW / 2, kpiY + 94);
-            });
-
-            // Exercises / Highlights list
-            const activeRows = (st.includeGymWeights && st.rowsWithKg && st.rowsWithKg.length > 0) ? st.rowsWithKg : st.rowsPublic;
-            ctx.textAlign = 'left';
-            ctx.fillStyle = textSub;
-            ctx.font = '700 19px system-ui, -apple-system, Segoe UI, sans-serif';
-            ctx.fillText(st.kind === 'workout' ? 'DETTAGLIO SESSIONE' : 'DETTAGLI TRAGUARDO', 64, 694);
-
-            let rowY = 716;
-            (activeRows || []).slice(0, 4).forEach((row) => {
-                drawRoundedRectCanvas(ctx, 56, rowY, W - 112, 86, 20);
-                ctx.fillStyle = cardBg;
-                ctx.fill();
-                ctx.strokeStyle = cardBorder;
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-
-                ctx.fillStyle = textMain;
-                ctx.font = '700 24px system-ui, -apple-system, Segoe UI, sans-serif';
-                ctx.textAlign = 'left';
-                ctx.fillText(truncateCanvasText(ctx, row.left, 330), 82, rowY + 52);
-
-                ctx.fillStyle = accent;
-                ctx.font = '800 22px system-ui, -apple-system, Segoe UI, sans-serif';
-                ctx.textAlign = 'right';
-                ctx.fillText(truncateCanvasText(ctx, row.right, 250), W - 82, rowY + 52);
-                rowY += 102;
-            });
-
-            // Footer band
-            const footY = H - 134;
-            drawRoundedRectCanvas(ctx, 56, footY, W - 112, 74, 20);
-            ctx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.045)';
-            ctx.fill();
+            ctx.textBaseline = 'middle';
+            const fLeft = fitCanvasSingleLineFont(ctx, streakTxt, 320, 30, 22, '800');
             ctx.textAlign = 'left';
             ctx.fillStyle = textMain;
-            ctx.font = '800 21px system-ui, -apple-system, Segoe UI, sans-serif';
-            ctx.fillText('Streak: ' + st.streak + (st.streak === 1 ? ' giorno' : ' giorni'), 84, footY + 45);
+            ctx.font = `800 ${fLeft.fontSize}px ${SC_FONT_FAMILY}`;
+            ctx.fillText(fLeft.text, padX + 36, footY + footH / 2 + 1, 320);
 
+            const fRightMaxW = innerW - 72 - Math.min(320, fLeft.width) - 24;
+            const fRight = fitCanvasSingleLineFont(ctx, footRightTxt, fRightMaxW, 27, 19, '700');
             ctx.textAlign = 'right';
             ctx.fillStyle = textSub;
-            ctx.font = '600 19px system-ui, -apple-system, Segoe UI, sans-serif';
-            ctx.fillText(st.hasGymWeightData && !st.includeGymWeights ? 'Carichi kg privati · Calisthenics Tree' : 'Occhionero\'s Calisthenics Tree', W - 84, footY + 45);
+            ctx.font = `700 ${fRight.fontSize}px ${SC_FONT_FAMILY}`;
+            ctx.fillText(fRight.text, W - padX - 36, footY + footH / 2 + 1, fRightMaxW);
         }
 
         function setShareCardTheme(themeKey) {
@@ -76549,7 +77333,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                 canvas.toBlob((blob) => {
                     if (blob) resolve(blob);
                     else reject(new Error('Impossibile generare immagine card'));
-                }, 'image/jpeg', 0.9);
+                }, 'image/png');
             });
         }
 
@@ -76574,7 +77358,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             try {
                 setShareCardStatus('Generazione immagine in corso...');
                 const blob = await getShareCardCanvasBlob();
-                const file = new File([blob], 'card_allenamento_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+                const file = new File([blob], 'card_allenamento_' + Date.now() + '.png', { type: 'image/png' });
                 setShareCardStatus('Caricamento nelle Storie (0%)...');
                 const upRes = await uploadMediaToCloudinary(file, 'image', (ratio) => {
                     const pct = Math.min(99, Math.round((Number(ratio) || 0) * 100));
@@ -76713,7 +77497,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             document.querySelectorAll('.sc-chat-picker-row').forEach(b => { b.disabled = true; });
             try {
                 if (statusEl) statusEl.innerText = 'Caricamento immagine in Chat...';
-                const file = new File([_shareCardState.cachedBlob], 'card_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+                const file = new File([_shareCardState.cachedBlob], 'card_' + Date.now() + '.png', { type: 'image/png' });
                 const upRes = await uploadMediaToCloudinary(file, 'image');
                 if (!upRes || !upRes.url) throw new Error('Caricamento immagine non riuscito.');
 
@@ -76764,8 +77548,8 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
         async function saveShareCardToDevice() {
             try {
                 const blob = await getShareCardCanvasBlob();
-                const fileName = 'calisthenics_card_' + Date.now() + '.jpg';
-                const file = new File([blob], fileName, { type: 'image/jpeg' });
+                const fileName = 'calisthenics_card_hd_' + Date.now() + '.png';
+                const file = new File([blob], fileName, { type: 'image/png' });
                 if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
                     await navigator.share({ files: [file], title: 'Card Allenamento' });
                     return;
@@ -76804,7 +77588,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             titleEl.innerText = 'Card Condivisibile';
             bodyEl.innerHTML = `
                 <div class="sc-preview-wrap">
-                    <canvas id="sc-preview-canvas" class="sc-preview-canvas" width="720" height="1280"></canvas>
+                    <canvas id="sc-preview-canvas" class="sc-preview-canvas" width="1080" height="1920"></canvas>
                 </div>
                 <div class="sc-style-pills">
                     <button type="button" class="sc-style-pill active" data-sc-theme="obsidian" onclick="setShareCardTheme('obsidian')">Obsidian Pro</button>
@@ -76943,7 +77727,13 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             if (typeof w.createdAt === 'number' && w.createdAt > 0) return w.createdAt;
             if (w.createdAt && typeof w.createdAt.toMillis === 'function') return w.createdAt.toMillis();
             if (w.date) {
-                const p = Date.parse(String(w.date).slice(0, 10) + 'T12:00:00');
+                const raw = String(w.date).trim();
+                const itMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+                if (itMatch) {
+                    const pIt = Date.parse(`${itMatch[3]}-${itMatch[2].padStart(2, '0')}-${itMatch[1].padStart(2, '0')}T12:00:00`);
+                    if (!isNaN(pIt)) return pIt;
+                }
+                const p = Date.parse(raw.slice(0, 10) + 'T12:00:00');
                 if (!isNaN(p)) return p;
             }
             return 0;
@@ -77433,7 +78223,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             if (gymCnt >= 10) est++;
             if (caliCnt >= 5 && gymCnt >= 5) est++;
             if (duels >= 3) est++;
-            if (xp >= 5000) est += 2;
+            if (xp >= 5000) est++;
             if (xp >= 25000) est++;
             if (data.photoUrl && data.heightCm && data.weightKg) est++;
             return Math.min(16, est);
@@ -77617,9 +78407,10 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
         window.openCompareAthletesModal = openCompareAthletesModal;
 
         // =========================================================================
-        // MODULO 4: BACHECA TROFEI & OBIETTIVI (16 ACHIEVEMENT + 3 FISSATI)
+        // MODULO 4: BACHECA TROFEI, MISSIONI SETTIMANALI PER RANK & TITOLI PROFILO
         // =========================================================================
         let achActiveFilter = 'all'; // 'all' | 'unlocked' | 'locked'
+        let achPanelMode = 'missions'; // 'missions' | 'trophies'
 
         const ACH_SVG_ICONS = {
             spark: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
@@ -77633,8 +78424,560 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             swords: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6"/></svg>',
             crown: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-11-5 4-3-6-3 6-5-4-2 11z"/></svg>',
             medal: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="6"/><path d="M8.5 8.5L6 2h12l-2.5 6.5"/></svg>',
-            star: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+            star: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+            target: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+            clock: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+            calendar: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
         };
+
+        // Configurazione Missioni Settimanali per ciascuno dei 12 Rank (visibile SOLO il set del rank corrente!)
+        const WEEKLY_MISSION_RANK_CONFIG = {
+            bronze: {
+                workouts: { target: 2, xp: 300 },
+                sets: { target: 16, xp: 350 },
+                minutes: { target: 35, xp: 450 },
+                days: { target: 2, titleId: 'wm_title_bronze_1', titleName: 'Iniziato della Sbarra', icon: 'spark', repeatXp: 350 },
+                variety: { target: 4, titleId: 'wm_title_bronze_2', titleName: 'Esploratore Atletico', icon: 'target', repeatXp: 350 }
+            },
+            silver: {
+                workouts: { target: 2, xp: 450 },
+                sets: { target: 22, xp: 600 },
+                minutes: { target: 50, xp: 750 },
+                days: { target: 2, titleId: 'wm_title_silver_1', titleName: 'Scintilla d\'Argento', icon: 'flame', repeatXp: 550 },
+                variety: { target: 5, titleId: 'wm_title_silver_2', titleName: 'Forgia d\'Argento', icon: 'layers', repeatXp: 550 }
+            },
+            gold: {
+                workouts: { target: 3, xp: 900 },
+                sets: { target: 30, xp: 1200 },
+                minutes: { target: 70, xp: 1500 },
+                days: { target: 3, titleId: 'wm_title_gold_1', titleName: 'Cuore d\'Oro', icon: 'medal', repeatXp: 1100 },
+                variety: { target: 6, titleId: 'wm_title_gold_2', titleName: 'Tattico d\'Oro', icon: 'shield', repeatXp: 1100 }
+            },
+            platinum: {
+                workouts: { target: 3, xp: 1500 },
+                sets: { target: 38, xp: 1900 },
+                minutes: { target: 85, xp: 2400 },
+                days: { target: 3, titleId: 'wm_title_platinum_1', titleName: 'Tempra di Platino', icon: 'shield', repeatXp: 1800 },
+                variety: { target: 7, titleId: 'wm_title_platinum_2', titleName: 'Stratega di Platino', icon: 'target', repeatXp: 1800 }
+            },
+            emerald: {
+                workouts: { target: 3, xp: 2200 },
+                sets: { target: 46, xp: 2800 },
+                minutes: { target: 100, xp: 3500 },
+                days: { target: 3, titleId: 'wm_title_emerald_1', titleName: 'Lama di Smeraldo', icon: 'spark', repeatXp: 2600 },
+                variety: { target: 8, titleId: 'wm_title_emerald_2', titleName: 'Maestro Ibrido', icon: 'hybrid', repeatXp: 2600 }
+            },
+            diamond: {
+                workouts: { target: 4, xp: 3200 },
+                sets: { target: 54, xp: 4000 },
+                minutes: { target: 120, xp: 5000 },
+                days: { target: 4, titleId: 'wm_title_diamond_1', titleName: 'Volontà di Diamante', icon: 'star', repeatXp: 3800 },
+                variety: { target: 9, titleId: 'wm_title_diamond_2', titleName: 'Architetto Diamante', icon: 'layers', repeatXp: 3800 }
+            },
+            master: {
+                workouts: { target: 4, xp: 4200 },
+                sets: { target: 62, xp: 5400 },
+                minutes: { target: 135, xp: 6600 },
+                days: { target: 4, titleId: 'wm_title_master_1', titleName: 'Signore del Controllo', icon: 'tree', repeatXp: 5000 },
+                variety: { target: 10, titleId: 'wm_title_master_2', titleName: 'Sovrano del Volume', icon: 'barbell', repeatXp: 5000 }
+            },
+            grandmaster: {
+                workouts: { target: 4, xp: 6000 },
+                sets: { target: 72, xp: 7500 },
+                minutes: { target: 155, xp: 9500 },
+                days: { target: 4, titleId: 'wm_title_grandmaster_1', titleName: 'Araldo GrandMaster', icon: 'crown', repeatXp: 7000 },
+                variety: { target: 11, titleId: 'wm_title_grandmaster_2', titleName: 'Leggenda GrandMaster', icon: 'swords', repeatXp: 7000 }
+            },
+            challenger: {
+                workouts: { target: 5, xp: 8500 },
+                sets: { target: 82, xp: 10500 },
+                minutes: { target: 175, xp: 13000 },
+                days: { target: 4, titleId: 'wm_title_challenger_1', titleName: 'Campione dell\'Arena', icon: 'swords', repeatXp: 9500 },
+                variety: { target: 12, titleId: 'wm_title_challenger_2', titleName: 'Conquistatore', icon: 'crown', repeatXp: 9500 }
+            },
+            titan: {
+                workouts: { target: 5, xp: 12000 },
+                sets: { target: 92, xp: 15000 },
+                minutes: { target: 195, xp: 19000 },
+                days: { target: 5, titleId: 'wm_title_titan_1', titleName: 'Colosso Titano', icon: 'barbell', repeatXp: 13500 },
+                variety: { target: 14, titleId: 'wm_title_titan_2', titleName: 'Furia del Titano', icon: 'flame', repeatXp: 13500 }
+            },
+            overhuman: {
+                workouts: { target: 5, xp: 16000 },
+                sets: { target: 102, xp: 20000 },
+                minutes: { target: 215, xp: 25000 },
+                days: { target: 5, titleId: 'wm_title_overhuman_1', titleName: 'Oltre il Limite', icon: 'spark', repeatXp: 18000 },
+                variety: { target: 15, titleId: 'wm_title_overhuman_2', titleName: 'Spirito Overhuman', icon: 'star', repeatXp: 18000 }
+            },
+            godlike: {
+                workouts: { target: 6, xp: 20000 },
+                sets: { target: 115, xp: 25000 },
+                minutes: { target: 240, xp: 30000 },
+                days: { target: 5, titleId: 'wm_title_godlike_1', titleName: 'Divinità Vivente', icon: 'crown', repeatXp: 22000 },
+                variety: { target: 16, titleId: 'wm_title_godlike_2', titleName: 'Olimpo Assoluto', icon: 'medal', repeatXp: 22000 }
+            }
+        };
+        window.WEEKLY_MISSION_RANK_CONFIG = WEEKLY_MISSION_RANK_CONFIG;
+
+        const MISSION_TITLE_CATALOG = [];
+        Object.keys(WEEKLY_MISSION_RANK_CONFIG).forEach(tierId => {
+            const cfg = WEEKLY_MISSION_RANK_CONFIG[tierId];
+            const rankMeta = (typeof ranks !== 'undefined' && Array.isArray(ranks)) ? ranks.find(r => r.tierId === tierId) : null;
+            const rankLabel = rankMeta ? rankMeta.name.split(' ')[0] : tierId;
+            if (cfg.days && cfg.days.titleId) {
+                MISSION_TITLE_CATALOG.push({
+                    id: cfg.days.titleId,
+                    title: cfg.days.titleName,
+                    desc: `Titolo esclusivo da Missione Settimanale (${rankLabel}).`,
+                    tier: 'mission',
+                    rankTierId: tierId,
+                    icon: cfg.days.icon || 'crown'
+                });
+            }
+            if (cfg.variety && cfg.variety.titleId) {
+                MISSION_TITLE_CATALOG.push({
+                    id: cfg.variety.titleId,
+                    title: cfg.variety.titleName,
+                    desc: `Titolo esclusivo da Missione Settimanale (${rankLabel}).`,
+                    tier: 'mission',
+                    rankTierId: tierId,
+                    icon: cfg.variety.icon || 'star'
+                });
+            }
+        });
+        window.MISSION_TITLE_CATALOG = MISSION_TITLE_CATALOG;
+
+        function getCurrentIsoWeekBounds(nowDate = new Date()) {
+            const d = new Date(nowDate.getTime());
+            const day = d.getDay(); // 0=Dom..6=Sab
+            const diffToMon = (day === 0 ? -6 : 1 - day);
+            const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMon, 0, 0, 0, 0);
+            const end = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000 - 1);
+            // ISO week key YYYY-Www
+            const tmp = new Date(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()));
+            tmp.setUTCDate(tmp.getUTCDate() + 3);
+            const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+            const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+            const weekKey = `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+            const remMs = Math.max(0, end.getTime() - nowDate.getTime());
+            const remDays = Math.floor(remMs / (24 * 60 * 60 * 1000));
+            const remHours = Math.floor((remMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+            const resetLabel = remDays > 0 ? `Reset tra ${remDays}g ${remHours}h` : `Reset tra ${Math.max(1, remHours)}h`;
+            return { weekKey, startMs: start.getTime(), endMs: end.getTime(), resetLabel };
+        }
+        window.getCurrentIsoWeekBounds = getCurrentIsoWeekBounds;
+
+        function getWeeklyMissionsStorageKey() {
+            return 'naiontrack_weekly_missions_v1_' + getAchievementStorageScope();
+        }
+        function getMissionTitlesStorageKey() {
+            return 'naiontrack_mission_titles_v1_' + getAchievementStorageScope();
+        }
+
+        function loadWeeklyMissionsState() {
+            const week = getCurrentIsoWeekBounds();
+            try {
+                const raw = localStorage.getItem(getWeeklyMissionsStorageKey());
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (parsed && parsed.weekKey === week.weekKey && Array.isArray(parsed.claimedIds)) {
+                    return { weekKey: week.weekKey, claimedIds: [...new Set(parsed.claimedIds.map(String))] };
+                }
+            } catch (_) {}
+            return { weekKey: week.weekKey, claimedIds: [] };
+        }
+
+        function saveWeeklyMissionsState(st) {
+            const week = getCurrentIsoWeekBounds();
+            const clean = {
+                weekKey: (st && st.weekKey) ? String(st.weekKey) : week.weekKey,
+                claimedIds: Array.isArray(st && st.claimedIds) ? [...new Set(st.claimedIds.map(String))] : []
+            };
+            try { localStorage.setItem(getWeeklyMissionsStorageKey(), JSON.stringify(clean)); } catch (_) {}
+            return clean;
+        }
+
+        function getUnlockedMissionTitleIds() {
+            try {
+                const raw = localStorage.getItem(getMissionTitlesStorageKey());
+                const parsed = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(parsed)) return [];
+                const validSet = new Set(MISSION_TITLE_CATALOG.map(t => t.id));
+                return [...new Set(parsed.filter(id => validSet.has(id)))];
+            } catch (_) {
+                return [];
+            }
+        }
+        window.getUnlockedMissionTitleIds = getUnlockedMissionTitleIds;
+
+        function saveUnlockedMissionTitleIds(ids) {
+            const validSet = new Set(MISSION_TITLE_CATALOG.map(t => t.id));
+            const clean = Array.isArray(ids) ? [...new Set(ids.filter(id => validSet.has(id)))] : [];
+            try { localStorage.setItem(getMissionTitlesStorageKey(), JSON.stringify(clean)); } catch (_) {}
+            return clean;
+        }
+
+        function resolveProfileTitleDef(id) {
+            if (!id) return null;
+            const ach = ACHIEVEMENT_CATALOG.find(a => a.id === id);
+            if (ach) return ach;
+            return MISSION_TITLE_CATALOG.find(t => t.id === id) || null;
+        }
+        window.resolveProfileTitleDef = resolveProfileTitleDef;
+
+        function computeCurrentWeekWorkoutMetrics() {
+            const week = getCurrentIsoWeekBounds();
+            const list = (typeof getLocalWorkouts === 'function') ? getLocalWorkouts() : [];
+            let workoutsWeek = 0;
+            let setsWeek = 0;
+            let minutesWeek = 0;
+            const activeDays = new Set();
+            const distinctExercises = new Set();
+
+            (Array.isArray(list) ? list : []).forEach(w => {
+                if (!w) return;
+                const ts = parseWorkoutTimestampMs(w);
+                if (!ts || ts < week.startMs || ts > week.endMs) return;
+                workoutsWeek++;
+                const dur = Math.max(1, Number(w.durationMin) || 0);
+                minutesWeek += dur;
+                const dObj = new Date(ts);
+                const dayKey = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
+                activeDays.add(dayKey);
+
+                const exs = Array.isArray(w.exercises) ? w.exercises : [];
+                let wSets = 0;
+                exs.forEach(ex => {
+                    if (!ex) return;
+                    const s = Math.max(1, Number(ex.sets) || (Array.isArray(ex.setsDetail) ? ex.setsDetail.length : 1));
+                    wSets += s;
+                    const exKey = String(ex.skillId || ex.name || '').trim().toLowerCase();
+                    if (exKey) distinctExercises.add(exKey);
+                });
+                setsWeek += Math.max(wSets, Number(w.totalSets || w.doneSets) || 0);
+            });
+
+            return {
+                weekKey: week.weekKey,
+                resetLabel: week.resetLabel,
+                workoutsWeek,
+                setsWeek,
+                minutesWeek,
+                activeDaysWeek: activeDays.size,
+                distinctExercisesWeek: distinctExercises.size
+            };
+        }
+        window.computeCurrentWeekWorkoutMetrics = computeCurrentWeekWorkoutMetrics;
+
+        function computeCurrentRankWeeklyMissions() {
+            const totalXp = (typeof getTotalXp === 'function') ? getTotalXp() : 0;
+            const currentRank = (typeof getCurrentRank === 'function')
+                ? getCurrentRank(totalXp)
+                : ((typeof ranks !== 'undefined' && ranks[0]) ? ranks[0] : { name: 'Bronzo (Novizio)', tierId: 'bronze', minXp: 0, tierColor: '#b45309', iconSvg: '' });
+            const rankIdx = (typeof ranks !== 'undefined' && Array.isArray(ranks))
+                ? Math.max(0, ranks.findIndex(r => r.tierId === currentRank.tierId))
+                : 0;
+            const nextRank = (typeof ranks !== 'undefined' && Array.isArray(ranks) && ranks[rankIdx + 1]) ? ranks[rankIdx + 1] : null;
+            const xpToNext = nextRank ? Math.max(0, nextRank.minXp - totalXp) : 0;
+            const rankGap = nextRank ? Math.max(1, nextRank.minXp - (currentRank.minXp || 0)) : 1;
+            const rankPct = nextRank ? Math.min(100, Math.max(0, Math.round(((totalXp - (currentRank.minXp || 0)) / rankGap) * 100))) : 100;
+
+            const tierId = currentRank.tierId || 'bronze';
+            const cfg = WEEKLY_MISSION_RANK_CONFIG[tierId] || WEEKLY_MISSION_RANK_CONFIG.bronze;
+            const metrics = computeCurrentWeekWorkoutMetrics();
+            const state = loadWeeklyMissionsState();
+            const claimedSet = new Set(state.claimedIds || []);
+            const ownedTitlesSet = new Set(getUnlockedMissionTitleIds());
+            const shortRank = String(currentRank.name || 'Bronzo').split(' ')[0];
+
+            const buildItem = (def) => {
+                const current = Math.max(0, Number(def.current) || 0);
+                const target = Math.max(1, Number(def.target) || 1);
+                const completed = current >= target;
+                const claimed = claimedSet.has(def.id);
+                const pct = Math.min(100, Math.round((current / target) * 100));
+                const alreadyOwnedTitle = def.rewardType === 'title' && ownedTitlesSet.has(def.titleId);
+                return Object.assign({}, def, {
+                    current,
+                    target,
+                    completed,
+                    claimed,
+                    claimable: completed && !claimed,
+                    pct,
+                    alreadyOwnedTitle,
+                    effectiveXp: def.rewardType === 'xp' ? def.rewardXp : (alreadyOwnedTitle ? def.repeatXp : 0)
+                });
+            };
+
+            const missions = [
+                buildItem({
+                    id: `wm_${tierId}_workouts`,
+                    rankTierId: tierId,
+                    title: `Costanza ${shortRank}`,
+                    desc: `Completa ${cfg.workouts.target} allenamenti (Live o Diario) questa settimana.`,
+                    icon: 'flame',
+                    unit: 'sessioni',
+                    current: metrics.workoutsWeek,
+                    target: cfg.workouts.target,
+                    rewardType: 'xp',
+                    rewardXp: cfg.workouts.xp
+                }),
+                buildItem({
+                    id: `wm_${tierId}_sets`,
+                    rankTierId: tierId,
+                    title: `Volume ${shortRank}`,
+                    desc: `Accumula almeno ${cfg.sets.target} serie totali tra Calisthenics e Palestra questa settimana.`,
+                    icon: 'layers',
+                    unit: 'serie',
+                    current: metrics.setsWeek,
+                    target: cfg.sets.target,
+                    rewardType: 'xp',
+                    rewardXp: cfg.sets.xp
+                }),
+                buildItem({
+                    id: `wm_${tierId}_minutes`,
+                    rankTierId: tierId,
+                    title: `Resistenza ${shortRank}`,
+                    desc: `Registra almeno ${cfg.minutes.target} minuti di allenamento attivo in questa settimana.`,
+                    icon: 'clock',
+                    unit: 'min',
+                    current: metrics.minutesWeek,
+                    target: cfg.minutes.target,
+                    rewardType: 'xp',
+                    rewardXp: cfg.minutes.xp
+                }),
+                buildItem({
+                    id: `wm_${tierId}_days`,
+                    rankTierId: tierId,
+                    title: `Disciplina del Grado`,
+                    desc: `Allenati in almeno ${cfg.days.target} giorni diversi questa settimana per conquistare il titolo esclusivo.`,
+                    icon: cfg.days.icon || 'crown',
+                    unit: 'giorni',
+                    current: metrics.activeDaysWeek,
+                    target: cfg.days.target,
+                    rewardType: 'title',
+                    titleId: cfg.days.titleId,
+                    titleName: cfg.days.titleName,
+                    repeatXp: cfg.days.repeatXp
+                }),
+                buildItem({
+                    id: `wm_${tierId}_variety`,
+                    rankTierId: tierId,
+                    title: `Padronanza Tecnica`,
+                    desc: `Esegui almeno ${cfg.variety.target} esercizi diversi negli allenamenti della settimana.`,
+                    icon: cfg.variety.icon || 'star',
+                    unit: 'esercizi',
+                    current: metrics.distinctExercisesWeek,
+                    target: cfg.variety.target,
+                    rewardType: 'title',
+                    titleId: cfg.variety.titleId,
+                    titleName: cfg.variety.titleName,
+                    repeatXp: cfg.variety.repeatXp
+                })
+            ];
+
+            const claimableCount = missions.filter(m => m.claimable).length;
+            const claimedCount = missions.filter(m => m.claimed).length;
+            const totalXpAvailable = missions.reduce((acc, m) => acc + (m.claimed ? 0 : (m.effectiveXp || 0)), 0);
+
+            return {
+                weekKey: metrics.weekKey,
+                resetLabel: metrics.resetLabel,
+                totalXp,
+                currentRank,
+                nextRank,
+                xpToNext,
+                rankPct,
+                missions,
+                claimableCount,
+                claimedCount,
+                totalXpAvailable
+            };
+        }
+        window.computeCurrentRankWeeklyMissions = computeCurrentRankWeeklyMissions;
+
+        function claimWeeklyMission(missionId) {
+            const data = computeCurrentRankWeeklyMissions();
+            const mission = data.missions.find(m => m.id === missionId);
+            if (!mission) return;
+            if (mission.claimed) {
+                if (typeof showAppToast === 'function') showAppToast('Hai già riscattato questa missione per questa settimana.', 'info');
+                return;
+            }
+            if (!mission.completed) {
+                if (typeof showAppToast === 'function') showAppToast('Completa prima l\'obiettivo della missione per riscattare la ricompensa.', 'info');
+                return;
+            }
+
+            const prevRankTier = data.currentRank ? data.currentRank.tierId : '';
+            const st = loadWeeklyMissionsState();
+            if (!st.claimedIds.includes(missionId)) st.claimedIds.push(missionId);
+            const savedSt = saveWeeklyMissionsState(st);
+
+            let unlockedTitleNow = null;
+            let awardedXp = 0;
+
+            if (mission.rewardType === 'title' && !mission.alreadyOwnedTitle) {
+                const titles = getUnlockedMissionTitleIds();
+                if (!titles.includes(mission.titleId)) titles.push(mission.titleId);
+                saveUnlockedMissionTitleIds(titles);
+                unlockedTitleNow = mission.titleName;
+            } else {
+                awardedXp = Math.max(0, Number(mission.effectiveXp) || 0);
+                if (awardedXp > 0) {
+                    userWorkoutXp = (Number(userWorkoutXp) || 0) + awardedXp;
+                    if (currentUser && typeof syncLastKnownServerWorkoutXp === 'function') {
+                        syncLastKnownServerWorkoutXp(currentUser.uid, userWorkoutXp, false);
+                    }
+                }
+            }
+
+            if (typeof saveState === 'function') {
+                saveState();
+            } else if (currentUser && typeof db !== 'undefined') {
+                db.collection('users').doc(currentUser.uid).set({
+                    weeklyMissions: savedSt,
+                    unlockedMissionTitles: getUnlockedMissionTitleIds()
+                }, { merge: true }).catch(() => {});
+            }
+
+            const afterXp = (typeof getTotalXp === 'function') ? getTotalXp() : data.totalXp;
+            const newRank = (typeof getCurrentRank === 'function') ? getCurrentRank(afterXp) : data.currentRank;
+
+            if (unlockedTitleNow) {
+                if (typeof showAppToast === 'function') {
+                    showAppToast(`Titolo profilo sbloccato: "${unlockedTitleNow}"! Puoi fissarlo sul tuo profilo.`, 'success');
+                }
+            } else if (awardedXp > 0) {
+                if (newRank && prevRankTier && newRank.tierId !== prevRankTier) {
+                    if (typeof showAppToast === 'function') {
+                        showAppToast(`+${awardedXp.toLocaleString('it-IT')} XP! Promozione al grado ${newRank.name}: sbloccate nuove missioni settimanali!`, 'success');
+                    }
+                } else if (typeof showAppToast === 'function') {
+                    showAppToast(`Missione completata! +${awardedXp.toLocaleString('it-IT')} XP accreditati.`, 'success');
+                }
+            }
+
+            renderHeroPinnedTrophies();
+            renderAchievementsPanel();
+            renderArenaMissionsPanel();
+            updateAchievementsAndBodyHubSubtitles();
+            updateArenaMissionsHubCard();
+        }
+        window.claimWeeklyMission = claimWeeklyMission;
+
+        function setAchievementsPanelMode(mode) {
+            achPanelMode = (mode === 'trophies') ? 'trophies' : 'missions';
+            renderAchievementsPanel();
+        }
+        window.setAchievementsPanelMode = setAchievementsPanelMode;
+
+        function buildWeeklyMissionsSectionHtml(sourceContext = 'profile') {
+            const data = computeCurrentRankWeeklyMissions();
+            const rank = data.currentRank || { name: 'Bronzo (Novizio)', tierId: 'bronze', tierColor: '#b45309', iconSvg: '' };
+            const pinned = getPinnedAchievementIds();
+            const shortRankName = String(rank.name || 'Bronzo').split(' ')[0];
+
+            const missionsCardsHtml = data.missions.map(m => {
+                const ico = ACH_SVG_ICONS[m.icon] || ACH_SVG_ICONS.target;
+                const isTitle = m.rewardType === 'title';
+                const progStr = `${Math.min(m.current, m.target).toLocaleString('it-IT')} / ${m.target.toLocaleString('it-IT')} ${m.unit}`;
+                const rewardPillHtml = (isTitle && !m.alreadyOwnedTitle)
+                    ? `<span class="wm-reward-pill is-title">Titolo: ${escapeHtml(m.titleName)}</span>`
+                    : `<span class="wm-reward-pill is-xp">+${(m.effectiveXp || 0).toLocaleString('it-IT')} XP${m.alreadyOwnedTitle ? ' (Maestria)' : ''}</span>`;
+
+                let actionHtml = `<span style="font-size:0.7rem; font-weight:700; color:var(--subtext);">${m.pct}%</span>`;
+                if (m.claimable) {
+                    const btnLabel = (isTitle && !m.alreadyOwnedTitle)
+                        ? 'Riscatta Titolo'
+                        : `Riscatta +${(m.effectiveXp || 0).toLocaleString('it-IT')} XP`;
+                    actionHtml = `<button type="button" class="wm-claim-btn ${isTitle && !m.alreadyOwnedTitle ? 'is-title' : ''}" onclick="claimWeeklyMission('${m.id}')">${btnLabel}</button>`;
+                } else if (m.claimed) {
+                    if (isTitle && m.titleId) {
+                        const isPinned = pinned.includes(m.titleId);
+                        actionHtml = `<span style="display:inline-flex; align-items:center; gap:6px;"><span class="wm-claimed-tag">✓ Riscattata</span><button type="button" class="ach-pin-btn ${isPinned ? 'pinned' : ''}" onclick="togglePinAchievement('${m.titleId}')">${isPinned ? 'Fissato' : 'Fissa titolo'}</button></span>`;
+                    } else {
+                        actionHtml = `<span class="wm-claimed-tag">✓ Riscattata</span>`;
+                    }
+                }
+
+                return `
+                    <div class="wm-card ${m.claimable ? 'is-ready' : (m.claimed ? 'is-claimed' : '')}">
+                        <div class="wm-card-top">
+                            <div class="wm-card-icon ${isTitle ? 'is-title-reward' : ''}">${ico}</div>
+                            <div class="wm-card-body">
+                                <div class="wm-card-head">
+                                    <span class="wm-card-title">${escapeHtml(m.title)}</span>
+                                    ${rewardPillHtml}
+                                </div>
+                                <div class="wm-card-desc">${escapeHtml(m.desc)}</div>
+                            </div>
+                        </div>
+                        <div class="ach-prog-track" style="margin-top:0;"><div class="ach-prog-fill" style="width:${m.pct}%; ${isTitle ? 'background:linear-gradient(90deg, #7c3aed, #38bdf8);' : ''}"></div></div>
+                        <div class="wm-card-foot">
+                            <span>Progresso: <strong>${progStr}</strong></span>
+                            ${actionHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const nextRankHtml = data.nextRank
+                ? `<div class="wm-next-rank-note">Visualizzi solo le missioni calibrate per il tuo grado attuale (<strong>${escapeHtml(shortRankName)}</strong>).<br>Ti mancano <strong>${data.xpToNext.toLocaleString('it-IT')} XP</strong> per salire a <strong>${escapeHtml(data.nextRank.name)}</strong> e sbloccare premi XP ancora più alti e nuovi titoli esclusivi.</div>`
+                : `<div class="wm-next-rank-note">Hai raggiunto il grado massimo <strong>${escapeHtml(rank.name)}</strong>! Completa le missioni settimanali d'élite per accumulare XP in Classifica e sbloccare i titoli supremi.</div>`;
+
+            return `
+                <div class="wm-rank-banner">
+                    <div class="wm-rank-top">
+                        <div class="wm-rank-id">
+                            <div class="wm-rank-icon-box"><span class="rank-badge-wrap rank-tier-${rank.tierId || 'bronze'}" style="width:26px; height:26px;">${rank.iconSvg || ''}</span></div>
+                            <div style="min-width:0;">
+                                <div class="wm-rank-name">Missioni Grado ${escapeHtml(shortRankName)}</div>
+                                <div class="wm-rank-sub">${data.nextRank ? `Prossimo grado: ${escapeHtml(data.nextRank.name.split(' ')[0])} (−${data.xpToNext.toLocaleString('it-IT')} XP)` : 'Grado massimo raggiunto'}</div>
+                            </div>
+                        </div>
+                        <span class="wm-reset-pill">${escapeHtml(data.resetLabel)}</span>
+                    </div>
+                    <div class="ach-prog-track" style="margin-top:0;"><div class="ach-prog-fill" style="width:${data.rankPct}%;"></div></div>
+                    <div class="wm-kpi-strip">
+                        <div class="wm-kpi-box"><div class="wm-kpi-val">${data.claimedCount}/${data.missions.length}</div><div class="wm-kpi-lbl">Riscattate</div></div>
+                        <div class="wm-kpi-box"><div class="wm-kpi-val" style="color:var(--accent);">+${data.totalXpAvailable.toLocaleString('it-IT')}</div><div class="wm-kpi-lbl">XP Disponibili</div></div>
+                        <div class="wm-kpi-box"><div class="wm-kpi-val" style="color:${data.claimableCount > 0 ? '#10b981' : '#a78bfa'};">${data.claimableCount > 0 ? (data.claimableCount + ' pronte') : '2 Titoli'}</div><div class="wm-kpi-lbl">${data.claimableCount > 0 ? 'Da riscattare' : 'In palio'}</div></div>
+                    </div>
+                </div>
+                <div class="wm-list">${missionsCardsHtml}</div>
+                ${nextRankHtml}
+            `;
+        }
+        window.buildWeeklyMissionsSectionHtml = buildWeeklyMissionsSectionHtml;
+
+        function renderArenaMissionsPanel() {
+            const body = document.getElementById('arena-missions-panel-body');
+            if (!body) return;
+            body.innerHTML = buildWeeklyMissionsSectionHtml('arena');
+        }
+        window.renderArenaMissionsPanel = renderArenaMissionsPanel;
+
+        function updateArenaMissionsHubCard() {
+            try {
+                const data = computeCurrentRankWeeklyMissions();
+                const subEl = document.getElementById('arena-missions-hub-sub');
+                const dotEl = document.getElementById('arena-missions-ready-dot');
+                const shortRank = String((data.currentRank && data.currentRank.name) || 'Bronzo').split(' ')[0];
+                if (subEl) {
+                    if (data.claimableCount > 0) {
+                        subEl.innerText = `${data.claimableCount} ${data.claimableCount === 1 ? 'premio pronto!' : 'premi pronti!'}`;
+                        subEl.style.color = '#10b981';
+                    } else {
+                        subEl.innerText = `${shortRank} · ${data.claimedCount}/${data.missions.length}`;
+                        subEl.style.color = '';
+                    }
+                }
+                if (dotEl) {
+                    dotEl.classList.toggle('has-ready', data.claimableCount > 0);
+                }
+            } catch (_) {}
+        }
+        window.updateArenaMissionsHubCard = updateArenaMissionsHubCard;
 
         const ACHIEVEMENT_CATALOG = [
             { id: 'first_step', title: 'Primo Passo', desc: 'Sblocca la tua prima skill Calisthenics o esercizio Palestra.', tier: 'bronze', icon: 'spark', target: 1, metric: 'totalUnlocked' },
@@ -77713,7 +79056,10 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                 const raw = localStorage.getItem('naiontrack_pinned_ach_' + getAchievementStorageScope());
                 const parsed = raw ? JSON.parse(raw) : [];
                 if (!Array.isArray(parsed)) return [];
-                const unlockedSet = new Set(computeAllAchievements().filter(a => a.unlocked).map(a => a.id));
+                const unlockedSet = new Set([
+                    ...computeAllAchievements().filter(a => a.unlocked).map(a => a.id),
+                    ...getUnlockedMissionTitleIds()
+                ]);
                 return parsed.filter(id => unlockedSet.has(id)).slice(0, 3);
             } catch (_) {
                 return [];
@@ -77739,16 +79085,20 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             const all = computeAllAchievements();
             return {
                 pinnedAchievements: getPinnedAchievementIds(),
-                unlockedAchievementCount: all.filter(a => a.unlocked).length
+                unlockedAchievementCount: all.filter(a => a.unlocked).length,
+                weeklyMissions: loadWeeklyMissionsState(),
+                unlockedMissionTitles: getUnlockedMissionTitleIds()
             };
         }
         window.getAchievementSyncPayload = getAchievementSyncPayload;
 
         function togglePinAchievement(achId) {
             const all = computeAllAchievements();
-            const item = all.find(a => a.id === achId);
-            if (!item || !item.unlocked) {
-                if (typeof showAppToast === 'function') showAppToast('Sblocca prima questo trofeo per poterlo fissare sul profilo.', 'info');
+            const achItem = all.find(a => a.id === achId);
+            const missionOwned = getUnlockedMissionTitleIds().includes(achId);
+            const isUnlocked = (achItem && achItem.unlocked) || missionOwned;
+            if (!isUnlocked) {
+                if (typeof showAppToast === 'function') showAppToast('Sblocca prima questo titolo per poterlo fissare sul profilo.', 'info');
                 return;
             }
             const pinned = getPinnedAchievementIds();
@@ -77757,7 +79107,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                 pinned.splice(idx, 1);
             } else {
                 if (pinned.length >= 3) {
-                    if (typeof showAppToast === 'function') showAppToast('Puoi fissare al massimo 3 trofei sul profilo. Rimuovine uno per cambiarlo.', 'warning');
+                    if (typeof showAppToast === 'function') showAppToast('Puoi fissare al massimo 3 titoli sul profilo. Rimuovine uno per cambiarlo.', 'warning');
                     return;
                 }
                 pinned.push(achId);
@@ -77765,6 +79115,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             savePinnedAchievementIds(pinned);
             renderHeroPinnedTrophies();
             renderAchievementsPanel();
+            renderArenaMissionsPanel();
             updateAchievementsAndBodyHubSubtitles();
         }
         window.togglePinAchievement = togglePinAchievement;
@@ -77775,16 +79126,19 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
         }
         window.setAchievementsFilter = setAchievementsFilter;
 
+        function buildPinnedTrophyChipHtml(id, clickable = false) {
+            const def = resolveProfileTitleDef(id);
+            if (!def) return '';
+            const ico = (ACH_SVG_ICONS[def.icon] || ACH_SVG_ICONS.star).replace('width="18" height="18"', 'width="13" height="13"');
+            const clickAttr = clickable ? ` onclick="openProfileHubPanel('achievements')" style="cursor:pointer;" title="Gestisci i titoli del profilo"` : '';
+            return `<span class="pinned-trophy-chip tier-${def.tier}"${clickAttr}><span class="pinned-trophy-emblem">${ico}</span><span class="pinned-trophy-label">${escapeHtml(def.title)}</span></span>`;
+        }
+
         function renderPublicPinnedTrophiesHtml(pinnedIds) {
             if (!Array.isArray(pinnedIds) || pinnedIds.length === 0) return '';
-            const chips = pinnedIds.slice(0, 3).map(id => {
-                const def = ACHIEVEMENT_CATALOG.find(a => a.id === id);
-                if (!def) return '';
-                const ico = (ACH_SVG_ICONS[def.icon] || ACH_SVG_ICONS.star).replace('width="18" height="18"', 'width="12" height="12"');
-                return `<span class="pinned-trophy-chip tier-${def.tier}">${ico}<span>${escapeHtml(def.title)}</span></span>`;
-            }).filter(Boolean);
+            const chips = pinnedIds.slice(0, 3).map(id => buildPinnedTrophyChipHtml(id, false)).filter(Boolean);
             if (chips.length === 0) return '';
-            return `<div class="profile-pinned-trophies-strip" style="margin-top:0; margin-bottom:8px;">${chips.join('')}</div>`;
+            return `<div class="profile-pinned-trophies-strip is-public-strip">${chips.join('')}</div>`;
         }
         window.renderPublicPinnedTrophiesHtml = renderPublicPinnedTrophiesHtml;
 
@@ -77796,12 +79150,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                 el.innerHTML = '';
                 return;
             }
-            el.innerHTML = pinned.map(id => {
-                const def = ACHIEVEMENT_CATALOG.find(a => a.id === id);
-                if (!def) return '';
-                const ico = (ACH_SVG_ICONS[def.icon] || ACH_SVG_ICONS.star).replace('width="18" height="18"', 'width="12" height="12"');
-                return `<span class="pinned-trophy-chip tier-${def.tier}" onclick="openProfileHubPanel('achievements')" style="cursor:pointer;">${ico}<span>${escapeHtml(def.title)}</span></span>`;
-            }).join('');
+            el.innerHTML = pinned.map(id => buildPinnedTrophyChipHtml(id, true)).filter(Boolean).join('');
         }
         window.renderHeroPinnedTrophies = renderHeroPinnedTrophies;
 
@@ -77836,6 +79185,26 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             const pinned = getPinnedAchievementIds();
             const unlockedCount = all.filter(a => a.unlocked).length;
             const pctTotal = Math.round((unlockedCount / Math.max(1, all.length)) * 100);
+            const wmData = computeCurrentRankWeeklyMissions();
+            const ownedMissionIds = getUnlockedMissionTitleIds();
+
+            const modeSwitchHtml = `
+                <div class="ach-mode-switch" role="tablist" aria-label="Missioni e Trofei">
+                    <button type="button" class="ach-mode-tab ${achPanelMode === 'missions' ? 'active' : ''}" onclick="setAchievementsPanelMode('missions')" role="tab" aria-selected="${achPanelMode === 'missions' ? 'true' : 'false'}">
+                        <span>Missioni</span>
+                        <span class="ach-mode-badge ${wmData.claimableCount > 0 ? 'is-ready' : ''}">${wmData.claimableCount > 0 ? (wmData.claimableCount + ' pronte') : (wmData.claimedCount + '/' + wmData.missions.length)}</span>
+                    </button>
+                    <button type="button" class="ach-mode-tab ${achPanelMode === 'trophies' ? 'active' : ''}" onclick="setAchievementsPanelMode('trophies')" role="tab" aria-selected="${achPanelMode === 'trophies' ? 'true' : 'false'}">
+                        <span>Trofei &amp; Titoli</span>
+                        <span class="ach-mode-badge">${unlockedCount + ownedMissionIds.length}</span>
+                    </button>
+                </div>
+            `;
+
+            if (achPanelMode === 'missions') {
+                body.innerHTML = modeSwitchHtml + buildWeeklyMissionsSectionHtml('profile');
+                return;
+            }
 
             const filtered = all.filter(a => {
                 if (achActiveFilter === 'unlocked') return a.unlocked;
@@ -77843,14 +79212,44 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                 return true;
             });
 
-            body.innerHTML = `
+            const missionTitlesShelfHtml = ownedMissionIds.length > 0 ? `
+                <div class="ach-mission-titles-shelf">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                        <span style="font-size:0.8rem; font-weight:800; color:var(--text);">Titoli sbloccati da Missioni (${ownedMissionIds.length})</span>
+                        <span style="font-size:0.69rem; color:var(--subtext);">Fissabili nei 3 slot profilo</span>
+                    </div>
+                    <div class="ach-list" style="gap:7px;">
+                        ${ownedMissionIds.map(tid => {
+                            const def = resolveProfileTitleDef(tid);
+                            if (!def) return '';
+                            const isPinned = pinned.includes(def.id);
+                            const ico = ACH_SVG_ICONS[def.icon] || ACH_SVG_ICONS.crown;
+                            return `
+                                <div class="ach-card is-unlocked" style="padding:9px 10px;">
+                                    <div class="ach-badge-icon tier-mission">${ico}</div>
+                                    <div class="ach-info">
+                                        <div class="ach-head-row">
+                                            <span class="ach-title">${escapeHtml(def.title)}</span>
+                                            <button type="button" class="ach-pin-btn ${isPinned ? 'pinned' : ''}" onclick="togglePinAchievement('${def.id}')">${isPinned ? 'Fissato nel profilo' : 'Fissa nel profilo'}</button>
+                                        </div>
+                                        <div class="ach-desc">${escapeHtml(def.desc)}</div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            body.innerHTML = modeSwitchHtml + `
                 <div class="ach-summary-banner">
                     <div style="min-width:0; flex:1;">
                         <div style="font-size:0.86rem; font-weight:800; color:var(--text);">Trofei sbloccati: ${unlockedCount} / ${all.length} (${pctTotal}%)</div>
-                        <div style="font-size:0.73rem; color:var(--subtext); margin-top:2px;">Fissati sul profilo pubblico: <strong>${pinned.length}/3</strong></div>
+                        <div style="font-size:0.73rem; color:var(--subtext); margin-top:2px;">Titoli fissati sul profilo pubblico: <strong>${pinned.length}/3</strong>${ownedMissionIds.length > 0 ? ` · +${ownedMissionIds.length} titoli missione` : ''}</div>
                         <div class="ach-prog-track" style="margin-top:8px;"><div class="ach-prog-fill" style="width:${pctTotal}%;"></div></div>
                     </div>
                 </div>
+                ${missionTitlesShelfHtml}
                 <div class="ach-filter-bar">
                     <button type="button" class="ach-filter-btn ${achActiveFilter === 'all' ? 'active' : ''}" onclick="setAchievementsFilter('all')">Tutti (${all.length})</button>
                     <button type="button" class="ach-filter-btn ${achActiveFilter === 'unlocked' ? 'active' : ''}" onclick="setAchievementsFilter('unlocked')">Sbloccati (${unlockedCount})</button>
@@ -78139,6 +79538,20 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
         function hydrateUserAchievementsAndBodyFromCloud(data) {
             if (!data || typeof data !== 'object') return;
             const scope = getAchievementStorageScope();
+            if (Array.isArray(data.unlockedMissionTitles) && data.unlockedMissionTitles.length > 0) {
+                const mergedTitles = [...new Set([...getUnlockedMissionTitleIds(), ...data.unlockedMissionTitles])];
+                saveUnlockedMissionTitleIds(mergedTitles);
+            }
+            if (data.weeklyMissions && typeof data.weeklyMissions === 'object') {
+                const curWeek = getCurrentIsoWeekBounds().weekKey;
+                if (data.weeklyMissions.weekKey === curWeek && Array.isArray(data.weeklyMissions.claimedIds)) {
+                    const localWm = loadWeeklyMissionsState();
+                    saveWeeklyMissionsState({
+                        weekKey: curWeek,
+                        claimedIds: [...new Set([...(localWm.claimedIds || []), ...data.weeklyMissions.claimedIds])]
+                    });
+                }
+            }
             if (Array.isArray(data.pinnedAchievements)) {
                 try { localStorage.setItem('naiontrack_pinned_ach_' + scope, JSON.stringify(data.pinnedAchievements.slice(0, 3))); } catch (_) {}
             }
@@ -78160,6 +79573,7 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
             }
             renderHeroPinnedTrophies();
             updateAchievementsAndBodyHubSubtitles();
+            updateArenaMissionsHubCard();
         }
         window.hydrateUserAchievementsAndBodyFromCloud = hydrateUserAchievementsAndBodyFromCloud;
 
@@ -78168,10 +79582,23 @@ Motivo: [Indica esattamente quanti secondi o ripetizioni valide hai contato/cron
                 const all = computeAllAchievements();
                 const unlocked = all.filter(a => a.unlocked).length;
                 const pinned = getPinnedAchievementIds();
+                const wmData = computeCurrentRankWeeklyMissions();
                 const pillEl = document.getElementById('hub-pill-achievements');
                 const subEl = document.getElementById('hub-sub-achievements');
-                if (pillEl) pillEl.innerText = `${unlocked}/${all.length}`;
-                if (subEl) subEl.innerText = `${unlocked} trofei sbloccati · ${pinned.length}/3 fissati sul profilo`;
+                if (pillEl) {
+                    if (wmData.claimableCount > 0) {
+                        pillEl.innerText = `${wmData.claimableCount} ${wmData.claimableCount === 1 ? 'premio' : 'premi'}`;
+                    } else {
+                        pillEl.innerText = `${unlocked}/${all.length}`;
+                    }
+                }
+                if (subEl) {
+                    const wmTxt = wmData.claimableCount > 0
+                        ? `${wmData.claimableCount} missioni pronte da riscattare`
+                        : `Missioni ${wmData.claimedCount}/${wmData.missions.length}`;
+                    subEl.innerText = `${wmTxt} · ${unlocked} trofei · ${pinned.length}/3 titoli`;
+                }
+                updateArenaMissionsHubCard();
 
                 const bodySub = document.getElementById('hub-sub-body');
                 if (bodySub) {
