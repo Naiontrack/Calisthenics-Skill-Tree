@@ -24795,7 +24795,7 @@
                 if (data.storyEvent) params.set('notifStoryEvent', String(data.storyEvent));
                 if (data.adminName) params.set('notifAdmin', String(data.adminName).slice(0, 80));
                 if (data.adminRole) params.set('notifAdminRole', String(data.adminRole).slice(0, 32));
-                if (data.reason) params.set('notifReason', String(data.reason).slice(0, 260));
+                if (data.reason) params.set('notifReason', String(data.reason).slice(0, 180));
                 if (data.removedAtMs) params.set('notifRemovedAt', String(data.removedAtMs));
                 const qs = params.toString();
                 return qs ? `${base}?${qs}` : base;
@@ -30721,12 +30721,14 @@ let currentUser = null;
         }
 
 
-        // Rilevamento presenza attiva nell'app (per piattaforma) per evitare doppie notifiche push+in-app su iPhone/Android/PC
+        // Rilevamento presenza attiva nell'app (per piattaforma con serverTimestamp immune a clock skew)
         function updateAppPresence(isActive) {
             if (!currentUser) return;
             try {
                 const plat = (typeof getCurrentPushPlatformKey === 'function') ? getCurrentPushPlatformKey() : 'desktop';
-                const val = (isActive && !document.hidden) ? Date.now() : 0;
+                const val = (isActive && !document.hidden)
+                    ? ((typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue) ? firebase.firestore.FieldValue.serverTimestamp() : Date.now())
+                    : null;
                 db.collection("system").doc("appPresence").set({
                     [currentUser.uid]: { [plat]: val }
                 }, { merge: true }).catch(() => {});
@@ -31728,10 +31730,35 @@ let currentUser = null;
                 }
             };
 
+            let tapTriggered = false;
+            const triggerToastTap = (evt) => {
+                if (tapTriggered || dismissed || isQuickReplyOpen) return;
+                if (evt && isInteractiveTarget(evt.target)) return;
+                tapTriggered = true;
+                if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+                dismissToast(false);
+                let clickPayload = actualOptions ? Object.assign({}, actualOptions) : null;
+                if ((!clickPayload || !clickPayload.type) && (/storia\s+rimossa/i.test(String(actualTitle || '')) || /rimossa\s+da\s+.+leggere\s+il\s+motivo/i.test(String(actualBody || '')))) {
+                    clickPayload = Object.assign({}, clickPayload || {}, { type: 'storyRemoved' });
+                }
+                if (clickPayload && clickPayload.type) {
+                    setTimeout(() => {
+                        if (typeof handleNotificationClick === 'function') handleNotificationClick(clickPayload);
+                    }, 10);
+                }
+            };
+
             const onDragEnd = (endEvt = null) => {
                 if (!isDragging || dismissed) return;
                 isDragging = false;
                 toast.classList.remove('toast-dragging');
+
+                // Tap pulito su mobile touch: attiva subito l'apertura senza dipendere dal synthetic click iOS!
+                if (!wasDragged && !isQuickReplyOpen && endEvt && endEvt.type === 'touchend') {
+                    if (endEvt.cancelable) { try { endEvt.preventDefault(); } catch (_) {} }
+                    triggerToastTap(endEvt);
+                    return;
+                }
 
                 const elapsed = Math.max(1, Date.now() - dragStartTime);
                 const velocity = rawPullDy / elapsed;
@@ -31751,9 +31778,11 @@ let currentUser = null;
                     pullHintBtn.textContent = '⌄ Scorri giù per rispondere';
                 }
 
-                // Ritorno elastico fluido nella posizione di riposo
-                toast.style.transform = '';
-                toast.style.opacity = '';
+                // Ritorno elastico fluido nella posizione di riposo solo dopo un vero trascinamento
+                if (wasDragged) {
+                    toast.style.transform = '';
+                    toast.style.opacity = '';
+                }
                 scheduleDismiss(Math.max(1800, remainingMs));
             };
 
@@ -31792,23 +31821,11 @@ let currentUser = null;
             });
 
             toast.onclick = (e) => {
-                if (isInteractiveTarget(e && e.target)) return;
                 if (wasDragged) {
                     wasDragged = false;
                     return;
                 }
-                if (isQuickReplyOpen) return;
-                if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-                dismissToast(false);
-                let clickPayload = actualOptions ? Object.assign({}, actualOptions) : null;
-                if ((!clickPayload || !clickPayload.type) && (/storia\s+rimossa/i.test(String(actualTitle || '')) || /rimossa\s+da\s+.+leggere\s+il\s+motivo/i.test(String(actualBody || '')))) {
-                    clickPayload = Object.assign({}, clickPayload || {}, { type: 'storyRemoved' });
-                }
-                if (clickPayload && clickPayload.type) {
-                    setTimeout(() => {
-                        if (typeof handleNotificationClick === 'function') handleNotificationClick(clickPayload);
-                    }, 10);
-                }
+                triggerToastTap(e);
             };
 
             // Inserisci in cima così la notifica più recente scivola subito in vista
@@ -50467,6 +50484,7 @@ function getCalisthenicsExpertResponse(query) {
                     body: String(body || ''),
                     data: data || {},
                     acknowledged: false,
+                    createdAt: (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue) ? firebase.firestore.FieldValue.serverTimestamp() : nowMs,
                     createdAtMs: nowMs
                 });
                 notifDocId = ref ? ref.id : '';
@@ -50482,7 +50500,7 @@ function getCalisthenicsExpertResponse(query) {
                         const presData = presSnap.data() || {};
                         const targetEntry = presData[String(toUid)];
                         if (targetEntry) {
-                            const exMap = extractActiveChatExcludedPlatforms({ [String(toUid)]: targetEntry }, Date.now(), 28000);
+                            const exMap = extractActiveChatExcludedPlatforms({ [String(toUid)]: targetEntry }, Date.now(), 35000);
                             if (exMap && exMap[String(toUid)] && exMap[String(toUid)].size > 0) {
                                 excludePlatformsByUid = exMap;
                             }
@@ -50526,7 +50544,7 @@ function getCalisthenicsExpertResponse(query) {
                         const n = change.doc.data() || {};
                         const nType = (n.data && n.data.type) ? String(n.data.type) : '';
                         const ts = (typeof extractDocTimestampMs === 'function' && n.createdAt)
-                            ? (Number(n.createdAtMs) || extractDocTimestampMs(n.createdAt))
+                            ? (extractDocTimestampMs(n.createdAt) || Number(n.createdAtMs) || 0)
                             : (Number(n.createdAtMs) || 0);
                         if (ts > 0 && ts < cutoff48h) {
                             change.doc.ref.delete().catch(() => {});
@@ -50545,9 +50563,10 @@ function getCalisthenicsExpertResponse(query) {
                             return;
                         }
                         // Se l'utente ha appena cliccato la push per questa stessa notifica o sta rientrando dal background, NON mostrare un secondo banner in-app
+                        // (30s di tolleranza clock skew su eventi nuovi live, visto che lo storico pre-avvio è già escluso da wasInitial!)
                         const pendingDl = window._pendingNotificationDeepLink;
                         const isPendingPushTarget = !!(pendingDl && (pendingDl.notifId === docId || pendingDl.id === docId));
-                        if (isPendingPushTarget || (ts > 0 && ts < minLiveTs) || Date.now() < (typeof _silentNotifUntil === 'number' ? _silentNotifUntil : 0)) {
+                        if (isPendingPushTarget || (ts > 0 && ts < (minLiveTs - 30000)) || Date.now() < (typeof _silentNotifUntil === 'number' ? _silentNotifUntil : 0)) {
                             if (typeof markSeenPersistedNotifId === 'function') markSeenPersistedNotifId('userNotifIds', docId);
                             else _seenUserNotifIds.add(docId);
                             if (nType !== 'storyRemoved') {
@@ -50555,9 +50574,7 @@ function getCalisthenicsExpertResponse(query) {
                             }
                             return;
                         }
-                        const allowLive = (typeof canFireLiveInAppNotification === 'function')
-                            ? canFireLiveInAppNotification(snapshot, ts)
-                            : !isFromCache;
+                        const allowLive = !isFromCache && !(typeof document !== 'undefined' && document.hidden);
                         if (typeof markSeenPersistedNotifId === 'function') markSeenPersistedNotifId('userNotifIds', docId);
                         else _seenUserNotifIds.add(docId);
                         if (allowLive && typeof showAppNotification === 'function') {
@@ -52501,7 +52518,16 @@ function getCalisthenicsExpertResponse(query) {
         function openStoryRemovedNoticeModal(options = {}) {
             const opts = (options && typeof options === 'object') ? options : {};
             let resolvedDocId = String(opts.notifId || opts.id || '').trim();
+            const existingModal = document.getElementById('custom-modal');
+            if (existingModal && existingModal.classList.contains('active') &&
+                typeof _activeCustomModalMeta === 'object' && _activeCustomModalMeta &&
+                _activeCustomModalMeta.key === 'story-removed-notice' &&
+                resolvedDocId && window._storyRemovedModalDocId === resolvedDocId &&
+                (Date.now() - (window._storyRemovedModalOpenAt || 0)) < 2500) {
+                return;
+            }
             window._storyRemovedModalOpenAt = Date.now();
+            window._storyRemovedModalDocId = resolvedDocId;
 
             // Se lo splash iniziale è ancora davanti al modale (es. apertura a freddo da push), chiudilo subito
             try {
