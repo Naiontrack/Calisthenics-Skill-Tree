@@ -1,6 +1,6 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const APP_SHELL_CACHE = 'calisthenics-shell-v4';
+const APP_SHELL_CACHE = 'calisthenics-shell-v5';
 const APP_SHELL_ASSETS = [
     './',
     './index.html',

@@ -1,5 +1,5 @@
 // Offline-ready App Shell Service Worker (fallback compatibile con PWABuilder)
-const CACHE = 'calisthenics-offline-v4';
+const CACHE = 'calisthenics-offline-v5';
 const OFFLINE_ASSETS = ['./', './index.html', './manifest.json', './icon-512.png?v=2', './icon-192.png?v=2'];
 
 self.addEventListener('message', (event) => {
