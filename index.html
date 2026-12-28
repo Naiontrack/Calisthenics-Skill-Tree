@@ -24338,39 +24338,45 @@
                                             if (Date.now() < (_silentNotifUntil || 0)) return;
                                             const n = event && event.notification;
                                             if (n && (n.title || n.body)) {
+                                                const rawNotifPayload = {
+                                                    additionalData: (n && (n.additionalData || n.data)) || null,
+                                                    launchURL: (n && (n.launchURL || n.url)) || '',
+                                                    title: (n && (n.title || n.heading)) || '',
+                                                    body: (n && (n.body || n.content)) || ''
+                                                };
                                                 const d = (typeof extractOneSignalNotificationData === 'function')
-                                                    ? extractOneSignalNotificationData(n)
-                                                    : ((n.additionalData && typeof n.additionalData === 'object') ? n.additionalData : {});
+                                                    ? extractOneSignalNotificationData(rawNotifPayload)
+                                                    : ((rawNotifPayload.additionalData && typeof rawNotifPayload.additionalData === 'object') ? rawNotifPayload.additionalData : {});
                                                 if (typeof getNotifPrefKeyFromData === 'function' && typeof isNotifCategoryEnabled === 'function') {
                                                     const fgPrefKey = getNotifPrefKeyFromData(d);
                                                     if (fgPrefKey && !isNotifCategoryEnabled(fgPrefKey)) return;
                                                 }
-                                                if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(d, n.title || '', n.body || '')) {
+                                                if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(d, rawNotifPayload.title, rawNotifPayload.body)) {
                                                     return;
                                                 }
 
                                                 const firestoreCoveredTypes = new Set([
-                                                    'general', 'chat', 'chatInvite', 'event', 'pollVote', 'problemReport', 'story',
+                                                    'general', 'chat', 'chatInvite', 'event', 'pollVote', 'problemReport', 'story', 'storyRemoved',
                                                     'challenge', 'challengeInvite', 'challengeDuel', 'challengeKing', 'challengeLadder', 'challengeRaid',
                                                     'challengeGymMeet', 'challengeGymDuel', 'challengeGymRaid'
                                                 ]);
                                                 const toastOpts = Object.assign({ fromOneSignal: true }, d);
                                                 const showFallbackIfNeeded = () => {
                                                     if (document.hidden || typeof showInAppToast !== 'function') return;
-                                                    if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(toastOpts, n.title || '', n.body || '')) {
+                                                    if (typeof isCurrentlyViewingChatTarget === 'function' && isCurrentlyViewingChatTarget(toastOpts, rawNotifPayload.title, rawNotifPayload.body)) {
                                                         return;
                                                     }
-                                                    if (typeof hasRecentInAppToastMatch === 'function' && hasRecentInAppToastMatch(toastOpts, n.body || '')) {
+                                                    if (typeof hasRecentInAppToastMatch === 'function' && hasRecentInAppToastMatch(toastOpts, rawNotifPayload.body)) {
                                                         return;
                                                     }
-                                                    showInAppToast(n.title || 'Calisthenics & Gym Tree', n.body || '', toastOpts);
+                                                    showInAppToast(rawNotifPayload.title || 'Calisthenics & Gym Tree', rawNotifPayload.body || '', toastOpts);
                                                 };
 
                                                 if (currentUser && firestoreCoveredTypes.has(String(d.type || ''))) {
-                                                    if (typeof hasRecentInAppToastMatch === 'function' && hasRecentInAppToastMatch(toastOpts, n.body || '')) {
+                                                    if (typeof hasRecentInAppToastMatch === 'function' && hasRecentInAppToastMatch(toastOpts, rawNotifPayload.body)) {
                                                         return;
                                                     }
-                                                    setTimeout(showFallbackIfNeeded, 750);
+                                                    setTimeout(showFallbackIfNeeded, 850);
                                                 } else {
                                                     showFallbackIfNeeded();
                                                 }
@@ -24383,11 +24389,18 @@
                                 OneSignal.Notifications.addEventListener('click', function(event) {
                                     try {
                                         const n = event && event.notification;
-                                        const resUrl = (event && event.result && event.result.url) ? event.result.url : '';
-                                        const mergedNotif = n ? Object.assign({}, n, resUrl && !n.launchURL ? { launchURL: resUrl } : {}) : (resUrl ? { launchURL: resUrl } : null);
+                                        const res = event && event.result;
+                                        const resUrl = (res && res.url) ? res.url : '';
+                                        // Estrazione diretta (senza Object.assign) per preservare eventuali getter prototipali di OneSignal v16
+                                        const extractedInput = {
+                                            additionalData: (n && (n.additionalData || n.data)) || (res && res.data) || null,
+                                            launchURL: (n && (n.launchURL || n.url)) || resUrl || '',
+                                            title: (n && (n.title || n.heading)) || '',
+                                            body: (n && (n.body || n.content)) || ''
+                                        };
                                         const d = (typeof extractOneSignalNotificationData === 'function')
-                                            ? extractOneSignalNotificationData(mergedNotif)
-                                            : ((mergedNotif && mergedNotif.additionalData && typeof mergedNotif.additionalData === 'object') ? mergedNotif.additionalData : null);
+                                            ? extractOneSignalNotificationData(extractedInput)
+                                            : ((extractedInput.additionalData && typeof extractedInput.additionalData === 'object') ? extractedInput.additionalData : null);
                                         if (d && d.type && typeof handleNotificationClick === 'function') {
                                             const payload = Object.assign({ fromPushClick: true }, d);
                                             if (typeof currentUser !== 'undefined' && currentUser) {
@@ -30708,13 +30721,14 @@ let currentUser = null;
         }
 
 
-        // Rilevamento presenza attiva nell'app per non disturbare con notifiche quando si è nell'app
+        // Rilevamento presenza attiva nell'app (per piattaforma) per evitare doppie notifiche push+in-app su iPhone/Android/PC
         function updateAppPresence(isActive) {
             if (!currentUser) return;
             try {
+                const plat = (typeof getCurrentPushPlatformKey === 'function') ? getCurrentPushPlatformKey() : 'desktop';
                 const val = (isActive && !document.hidden) ? Date.now() : 0;
                 db.collection("system").doc("appPresence").set({
-                    [currentUser.uid]: val
+                    [currentUser.uid]: { [plat]: val }
                 }, { merge: true }).catch(() => {});
             } catch(e) {}
         }
@@ -31216,8 +31230,13 @@ let currentUser = null;
                 if (options.id) keys.push(`story_removed_id|${options.id}`);
                 if (options.storyId) keys.push(`story_removed_story|${options.storyId}`);
                 keys.push(`story_removed|${cleanBody}`);
+                if (includeBroad || options.fromOneSignal) keys.push('story_removed_recent');
             } else if (t === 'banUpdate') {
                 keys.push(`ban_update|${cleanBody}`);
+            }
+            // Chiave universale sul testo per deduplicare anche se OneSignal omette additionalData in foreground
+            if (cleanBody && cleanBody.length >= 10) {
+                keys.push(`any_body|${cleanBody}`);
             }
             return keys;
         }
@@ -31256,6 +31275,14 @@ let currentUser = null;
                     if (!out.adminRole && p.get('notifAdminRole')) out.adminRole = p.get('notifAdminRole');
                     if (!out.reason && p.get('notifReason')) out.reason = p.get('notifReason');
                     if (!out.removedAtMs && p.get('notifRemovedAt')) out.removedAtMs = Number(p.get('notifRemovedAt')) || 0;
+                }
+            } catch (_) {}
+            // Fallback difensivo se OneSignal su iOS/Web omette additionalData e query string
+            try {
+                const ttl = String(n.title || n.heading || '');
+                const bdy = String(n.body || n.content || '');
+                if (!out.type && (/storia\s+rimossa/i.test(ttl) || /rimossa\s+da\s+.+leggere\s+il\s+motivo/i.test(bdy))) {
+                    out.type = 'storyRemoved';
                 }
             } catch (_) {}
             return out;
@@ -31340,8 +31367,9 @@ let currentUser = null;
         function hasRecentInAppToastMatch(options, bodyText) {
             if (!window._recentInAppToastKeys) return false;
             const nowMs = Date.now();
+            const windowMs = (options && (options.type === 'storyRemoved' || options.fromOneSignal)) ? 15000 : 7000;
             const keys = getCanonicalInAppToastDedupKeys(options, bodyText, Boolean(options && options.fromOneSignal));
-            return keys.some(k => window._recentInAppToastKeys[k] && (nowMs - window._recentInAppToastKeys[k]) < 7000);
+            return keys.some(k => window._recentInAppToastKeys[k] && (nowMs - window._recentInAppToastKeys[k]) < windowMs);
         }
         window.hasRecentInAppToastMatch = hasRecentInAppToastMatch;
 
@@ -31373,16 +31401,21 @@ let currentUser = null;
                 return null;
             }
 
-            // Deduplica canonica (7s) tra listener Firestore e fallback OneSignal (zero doppi banner su inviti & chat!)
+            // Deduplica canonica (7s-15s) tra listener Firestore e fallback OneSignal (zero doppi banner!)
             if (actualOptions && (actualOptions.type || actualOptions.fromOneSignal)) {
                 if (!window._recentInAppToastKeys) window._recentInAppToastKeys = {};
+                const dedupWindowMs = (actualOptions.type === 'storyRemoved' || actualOptions.fromOneSignal) ? 15000 : 7000;
                 const checkKeys = getCanonicalInAppToastDedupKeys(actualOptions, actualBody, Boolean(actualOptions.fromOneSignal));
                 const nowMs = Date.now();
-                if (checkKeys.some(k => window._recentInAppToastKeys[k] && (nowMs - window._recentInAppToastKeys[k]) < 7000)) {
+                if (checkKeys.some(k => window._recentInAppToastKeys[k] && (nowMs - window._recentInAppToastKeys[k]) < dedupWindowMs)) {
                     return null;
                 }
                 const recordKeys = getCanonicalInAppToastDedupKeys(actualOptions, actualBody, true);
                 recordKeys.forEach(k => { window._recentInAppToastKeys[k] = nowMs; });
+            }
+
+            if (actualOptions && actualOptions.type === 'storyRemoved' && actualDuration < 6500) {
+                actualDuration = 6500;
             }
 
             let container = document.getElementById('in-app-toast-container');
@@ -31653,7 +31686,7 @@ let currentUser = null;
                 if (!isDragging || dismissed) return;
                 const rawDy = clientY - dragStartY;
                 rawPullDy = rawDy;
-                if (Math.abs(rawDy) > 6) {
+                if (Math.abs(rawDy) > 14) {
                     wasDragged = true;
                     toast.classList.add('toast-dragging');
                     if (evt && evt.cancelable) evt.preventDefault();
@@ -31765,9 +31798,16 @@ let currentUser = null;
                     return;
                 }
                 if (isQuickReplyOpen) return;
+                if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
                 dismissToast(false);
-                if (actualOptions) {
-                    handleNotificationClick(actualOptions);
+                let clickPayload = actualOptions ? Object.assign({}, actualOptions) : null;
+                if ((!clickPayload || !clickPayload.type) && (/storia\s+rimossa/i.test(String(actualTitle || '')) || /rimossa\s+da\s+.+leggere\s+il\s+motivo/i.test(String(actualBody || '')))) {
+                    clickPayload = Object.assign({}, clickPayload || {}, { type: 'storyRemoved' });
+                }
+                if (clickPayload && clickPayload.type) {
+                    setTimeout(() => {
+                        if (typeof handleNotificationClick === 'function') handleNotificationClick(clickPayload);
+                    }, 10);
                 }
             };
 
@@ -33107,6 +33147,11 @@ let currentUser = null;
             }
             if (typeof consumePendingNotificationDeepLink === 'function') {
                 try { consumePendingNotificationDeepLink(); } catch (_) {}
+            }
+            if (typeof checkPendingUnackedStoryRemovalNotice === 'function') {
+                setTimeout(() => {
+                    try { checkPendingUnackedStoryRemovalNotice(); } catch (_) {}
+                }, 650);
             }
             if (typeof renderChatInputState === 'function') { try { renderChatInputState(); } catch (_) {} }
             if ((typeof chatPanelOpen !== 'undefined' && chatPanelOpen) || (typeof currentMainTab !== 'undefined' && currentMainTab === 'chat')) {
@@ -50421,6 +50466,7 @@ function getCalisthenicsExpertResponse(query) {
                     title: String(title || 'Calisthenics & Gym Tree'),
                     body: String(body || ''),
                     data: data || {},
+                    acknowledged: false,
                     createdAtMs: nowMs
                 });
                 notifDocId = ref ? ref.id : '';
@@ -50428,11 +50474,27 @@ function getCalisthenicsExpertResponse(query) {
                 console.warn('[UserNotif] Errore scrittura notifica live:', e);
             }
             if (typeof dispatchBackgroundPush === 'function') {
+                // Esclude i dispositivi su cui l'utente ha GIA' l'app aperta in primo piano (evita doppia notifica Push OS + In-App su iPhone/Android/PC!)
+                let excludePlatformsByUid = null;
+                try {
+                    const presSnap = await db.collection("system").doc("appPresence").get().catch(() => null);
+                    if (presSnap && presSnap.exists && typeof extractActiveChatExcludedPlatforms === 'function') {
+                        const presData = presSnap.data() || {};
+                        const targetEntry = presData[String(toUid)];
+                        if (targetEntry) {
+                            const exMap = extractActiveChatExcludedPlatforms({ [String(toUid)]: targetEntry }, Date.now(), 28000);
+                            if (exMap && exMap[String(toUid)] && exMap[String(toUid)].size > 0) {
+                                excludePlatformsByUid = exMap;
+                            }
+                        }
+                    }
+                } catch (_) {}
                 dispatchBackgroundPush({
                     targetUids: [String(toUid)],
+                    excludePlatformsByUid,
                     title: String(title || 'Calisthenics & Gym Tree'),
                     body: String(body || ''),
-                    data: Object.assign({}, data || {}, notifDocId ? { notifId: notifDocId } : {})
+                    data: Object.assign({}, data || {}, notifDocId ? { id: notifDocId, notifId: notifDocId } : {})
                 }).catch(() => {});
             }
         }
@@ -50448,17 +50510,21 @@ function getCalisthenicsExpertResponse(query) {
             }
             const listenerStartedAt = Math.max(Date.now(), typeof _appBootOrResumeAt === 'number' ? _appBootOrResumeAt : 0);
             _isInitialUserNotifSnap = true;
+            let hasSeenServerUserNotifSnap = false;
             userNotificationsUnsubscribe = db.collection("userNotifications")
                 .where("toUid", "==", activeUser.uid)
                 .onSnapshot((snapshot) => {
-                    const wasInitial = _isInitialUserNotifSnap;
+                    const isFromCache = !!(snapshot && snapshot.metadata && snapshot.metadata.fromCache);
+                    const wasInitial = _isInitialUserNotifSnap || (!isFromCache && !hasSeenServerUserNotifSnap);
                     _isInitialUserNotifSnap = false;
+                    if (!isFromCache) hasSeenServerUserNotifSnap = true;
                     const cutoff48h = Date.now() - (48 * 60 * 60 * 1000);
-                    const minLiveTs = Math.max(listenerStartedAt, typeof _appBootOrResumeAt === 'number' ? _appBootOrResumeAt : 0) - 2000;
+                    const minLiveTs = Math.max(listenerStartedAt, typeof _appBootOrResumeAt === 'number' ? _appBootOrResumeAt : 0);
                     snapshot.docChanges().forEach(change => {
                         if (change.type !== 'added') return;
                         const docId = change.doc.id;
                         const n = change.doc.data() || {};
+                        const nType = (n.data && n.data.type) ? String(n.data.type) : '';
                         const ts = (typeof extractDocTimestampMs === 'function' && n.createdAt)
                             ? (Number(n.createdAtMs) || extractDocTimestampMs(n.createdAt))
                             : (Number(n.createdAtMs) || 0);
@@ -50478,21 +50544,25 @@ function getCalisthenicsExpertResponse(query) {
                             if (typeof markSeenPersistedNotifId === 'function') markSeenPersistedNotifId('userNotifIds', docId);
                             return;
                         }
-                        // Se la notifica è stata creata prima dell'apertura/rientro in app, è già arrivata via Push: salvala come vista e NON riproporla!
-                        if (ts > 0 && ts < minLiveTs) {
+                        // Se l'utente ha appena cliccato la push per questa stessa notifica o sta rientrando dal background, NON mostrare un secondo banner in-app
+                        const pendingDl = window._pendingNotificationDeepLink;
+                        const isPendingPushTarget = !!(pendingDl && (pendingDl.notifId === docId || pendingDl.id === docId));
+                        if (isPendingPushTarget || (ts > 0 && ts < minLiveTs) || Date.now() < (typeof _silentNotifUntil === 'number' ? _silentNotifUntil : 0)) {
                             if (typeof markSeenPersistedNotifId === 'function') markSeenPersistedNotifId('userNotifIds', docId);
                             else _seenUserNotifIds.add(docId);
-                            change.doc.ref.set({ deliveredInApp: true }, { merge: true }).catch(() => {});
+                            if (nType !== 'storyRemoved') {
+                                change.doc.ref.set({ deliveredInApp: true }, { merge: true }).catch(() => {});
+                            }
                             return;
                         }
                         const allowLive = (typeof canFireLiveInAppNotification === 'function')
                             ? canFireLiveInAppNotification(snapshot, ts)
-                            : !(snapshot && snapshot.metadata && snapshot.metadata.fromCache);
+                            : !isFromCache;
                         if (typeof markSeenPersistedNotifId === 'function') markSeenPersistedNotifId('userNotifIds', docId);
                         else _seenUserNotifIds.add(docId);
                         if (allowLive && typeof showAppNotification === 'function') {
                             change.doc.ref.set({ deliveredInApp: true }, { merge: true }).catch(() => {});
-                            const opts = Object.assign({ notifId: docId }, n.data || {});
+                            const opts = Object.assign({ id: docId, notifId: docId }, n.data || {});
                             showAppNotification(n.title || 'Notifica', n.body || '', opts);
                         }
                     });
@@ -52415,20 +52485,60 @@ function getCalisthenicsExpertResponse(query) {
             sheet.classList.add('active');
         }
 
+        function markStoryRemovedNoticeAcknowledged(docId) {
+            const cleanId = String(docId || '').trim();
+            if (!cleanId) return;
+            try { localStorage.setItem('cal_story_removed_ack_' + cleanId, '1'); } catch (_) {}
+            if (typeof db !== 'undefined') {
+                db.collection("userNotifications").doc(cleanId).set({
+                    acknowledged: true,
+                    read: true,
+                    deliveredInApp: true
+                }, { merge: true }).catch(() => {});
+            }
+        }
+
         function openStoryRemovedNoticeModal(options = {}) {
             const opts = (options && typeof options === 'object') ? options : {};
-            const docId = String(opts.notifId || opts.id || '').trim();
+            let resolvedDocId = String(opts.notifId || opts.id || '').trim();
+            window._storyRemovedModalOpenAt = Date.now();
+
+            // Se lo splash iniziale è ancora davanti al modale (es. apertura a freddo da push), chiudilo subito
+            try {
+                const splashEl = document.getElementById('app-launch-splash');
+                if (splashEl && !splashEl.classList.contains('is-hidden')) {
+                    splashEl.classList.add('is-hidden');
+                }
+            } catch (_) {}
+
+            const hydrateDomFields = (info, docIdOverride) => {
+                if (docIdOverride) resolvedDocId = String(docIdOverride).trim();
+                const adminEl = document.getElementById('story-removed-modal-admin');
+                const roleEl = document.getElementById('story-removed-modal-role');
+                const reasonEl = document.getElementById('story-removed-modal-reason');
+                const timeEl = document.getElementById('story-removed-modal-time');
+                if (adminEl && info.adminName) adminEl.textContent = String(info.adminName);
+                if (roleEl && info.adminRole) roleEl.textContent = String(info.adminRole);
+                if (reasonEl && info.reason) reasonEl.textContent = String(info.reason);
+                const ts = Number(info.removedAtMs) || 0;
+                if (timeEl && ts > 0) {
+                    timeEl.textContent = 'Data provvedimento: ' + new Date(ts).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                    timeEl.style.display = '';
+                }
+            };
+
             const renderPopup = (info) => {
                 const adminName = String(info.adminName || 'Amministratore').trim() || 'Amministratore';
                 const adminRole = String(info.adminRole || 'Admin').trim() || 'Admin';
-                const reasonText = String(info.reason || '').trim() || 'Nessun motivo specificato.';
+                const hasReason = !!(info.reason && String(info.reason).trim());
+                const reasonText = hasReason ? String(info.reason).trim() : 'Caricamento motivo...';
                 const removedAtMs = Number(info.removedAtMs) || 0;
                 const timeStr = removedAtMs > 0
                     ? new Date(removedAtMs).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                     : '';
 
                 if (typeof prepareCustomModalTransition === 'function') {
-                    prepareCustomModalTransition({ key: 'story-removed-notice' });
+                    prepareCustomModalTransition({ key: 'story-removed-notice' }, { replace: true });
                 }
                 if (typeof resetCustomModalBoxClasses === 'function') {
                     resetCustomModalBoxClasses('modal-compact');
@@ -52438,6 +52548,12 @@ function getCalisthenicsExpertResponse(query) {
                 const bodyContent = document.getElementById('modal-body-content');
                 const actionsBox = document.getElementById('modal-actions-box');
                 if (!modal || !bodyContent || !actionsBox) return;
+
+                if (modal.parentElement !== document.body && !document.fullscreenElement) {
+                    document.body.appendChild(modal);
+                }
+                modal.style.display = '';
+                modal.style.zIndex = '';
 
                 if (titleEl) {
                     titleEl.style.display = '';
@@ -52466,6 +52582,7 @@ function getCalisthenicsExpertResponse(query) {
                 const okBtn = document.getElementById('btn-story-removed-notice-ok');
                 if (okBtn) {
                     okBtn.onclick = () => {
+                        if (resolvedDocId) markStoryRemovedNoticeAcknowledged(resolvedDocId);
                         if (typeof closeCustomModal === 'function') closeCustomModal(false);
                         else modal.classList.remove('active');
                     };
@@ -52473,29 +52590,98 @@ function getCalisthenicsExpertResponse(query) {
             };
 
             renderPopup(opts);
+            if (resolvedDocId) markStoryRemovedNoticeAcknowledged(resolvedDocId);
 
-            // Se aperto da push/cold-start con docId Firestore, idrata il testo completo (evita eventuali troncamenti URL)
-            if (docId && typeof db !== 'undefined') {
-                db.collection("userNotifications").doc(docId).get().then((snap) => {
-                    if (!snap || !snap.exists) return;
-                    const docData = snap.data() || {};
-                    const d = (docData.data && typeof docData.data === 'object') ? docData.data : {};
-                    const adminEl = document.getElementById('story-removed-modal-admin');
-                    const roleEl = document.getElementById('story-removed-modal-role');
-                    const reasonEl = document.getElementById('story-removed-modal-reason');
-                    const timeEl = document.getElementById('story-removed-modal-time');
-                    if (adminEl && d.adminName) adminEl.textContent = String(d.adminName);
-                    if (roleEl && d.adminRole) roleEl.textContent = String(d.adminRole);
-                    if (reasonEl && d.reason) reasonEl.textContent = String(d.reason);
-                    const ts = Number(d.removedAtMs) || Number(docData.createdAtMs) || 0;
-                    if (timeEl && ts > 0) {
-                        timeEl.textContent = 'Data provvedimento: ' + new Date(ts).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-                        timeEl.style.display = '';
-                    }
-                }).catch(() => {});
+            // Idratazione completa da Firestore (sia per docId diretto sia come fallback se OneSignal su iOS ha omesso i parametri)
+            if (typeof db !== 'undefined') {
+                if (resolvedDocId) {
+                    db.collection("userNotifications").doc(resolvedDocId).get().then((snap) => {
+                        if (!snap || !snap.exists) {
+                            const rEl = document.getElementById('story-removed-modal-reason');
+                            if (rEl && rEl.textContent === 'Caricamento motivo...') rEl.textContent = 'Nessun motivo specificato.';
+                            return;
+                        }
+                        const docData = snap.data() || {};
+                        const d = (docData.data && typeof docData.data === 'object') ? docData.data : {};
+                        hydrateDomFields({
+                            adminName: d.adminName,
+                            adminRole: d.adminRole,
+                            reason: d.reason || 'Nessun motivo specificato.',
+                            removedAtMs: Number(d.removedAtMs) || Number(docData.createdAtMs) || 0
+                        }, snap.id);
+                    }).catch(() => {});
+                } else if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) {
+                    db.collection("userNotifications")
+                        .where("toUid", "==", currentUser.uid)
+                        .get()
+                        .then((snap) => {
+                            let latest = null;
+                            if (snap && typeof snap.forEach === 'function') {
+                                snap.forEach((doc) => {
+                                    const row = doc.data() || {};
+                                    const d = (row.data && typeof row.data === 'object') ? row.data : {};
+                                    if (d.type !== 'storyRemoved') return;
+                                    const ts = Number(d.removedAtMs) || Number(row.createdAtMs) || 0;
+                                    if (!latest || ts > latest.ts) {
+                                        latest = { id: doc.id, ts, d };
+                                    }
+                                });
+                            }
+                            if (latest) {
+                                hydrateDomFields({
+                                    adminName: latest.d.adminName,
+                                    adminRole: latest.d.adminRole,
+                                    reason: latest.d.reason || 'Nessun motivo specificato.',
+                                    removedAtMs: latest.ts
+                                }, latest.id);
+                                markStoryRemovedNoticeAcknowledged(latest.id);
+                            } else {
+                                const rEl = document.getElementById('story-removed-modal-reason');
+                                if (rEl && rEl.textContent === 'Caricamento motivo...') rEl.textContent = 'Nessun motivo specificato.';
+                            }
+                        }).catch(() => {});
+                }
             }
         }
         window.openStoryRemovedNoticeModal = openStoryRemovedNoticeModal;
+
+        // Rete di sicurezza per iOS PWA: se il click su una push in background risveglia l'app senza inoltrare URL/callback OneSignal,
+        // apre comunque 1 volta il popup con motivo e admin appena l'utente entra/torna in app!
+        async function checkPendingUnackedStoryRemovalNotice() {
+            try {
+                if (typeof currentUser === 'undefined' || !currentUser || !currentUser.uid || typeof db === 'undefined') return;
+                if (document.hidden) return;
+                const cm = document.getElementById('custom-modal');
+                if (cm && cm.classList.contains('active') && typeof _activeCustomModalMeta === 'object' && _activeCustomModalMeta && _activeCustomModalMeta.key === 'story-removed-notice') {
+                    return;
+                }
+                const snap = await db.collection("userNotifications")
+                    .where("toUid", "==", currentUser.uid)
+                    .get();
+                if (!snap || snap.empty) return;
+                let latestUnacked = null;
+                const cutoff48h = Date.now() - (48 * 60 * 60 * 1000);
+                snap.forEach((doc) => {
+                    const row = doc.data() || {};
+                    const d = (row.data && typeof row.data === 'object') ? row.data : {};
+                    if (d.type !== 'storyRemoved') return;
+                    if (row.acknowledged === true || row.read === true || row.deliveredInApp === true) return;
+                    try { if (localStorage.getItem('cal_story_removed_ack_' + doc.id) === '1') return; } catch (_) {}
+                    const ts = Number(d.removedAtMs) || Number(row.createdAtMs) || 0;
+                    if (ts > 0 && ts < cutoff48h) return;
+                    if (!latestUnacked || ts > latestUnacked.ts) {
+                        latestUnacked = { id: doc.id, ts, d };
+                    }
+                });
+                if (!latestUnacked) return;
+                const cmNow = document.getElementById('custom-modal');
+                if (cmNow && cmNow.classList.contains('active') && typeof _activeCustomModalMeta === 'object' && _activeCustomModalMeta && _activeCustomModalMeta.key === 'story-removed-notice') {
+                    return;
+                }
+                openStoryRemovedNoticeModal(Object.assign({ id: latestUnacked.id, notifId: latestUnacked.id }, latestUnacked.d));
+            } catch (_) {}
+        }
+        window.checkPendingUnackedStoryRemovalNotice = checkPendingUnackedStoryRemovalNotice;
 
         function openAdminDeleteStoryConfirmModal(story, opts = {}) {
             if (!story || !story.id) return;
@@ -68821,8 +69007,15 @@ function getCalisthenicsExpertResponse(query) {
             }
 
             // Se un popup/modal è aperto (es. Nuovo Allenamento), chiudilo automaticamente al cambio sezione
+            // (ma preserva il modale appena aperto di notifica moderazione storia rimossa!)
             const activeModal = document.getElementById('custom-modal');
-            if (activeModal && activeModal.classList.contains('active')) {
+            const isFreshStoryRemovedModal = !!(
+                typeof _activeCustomModalMeta === 'object' &&
+                _activeCustomModalMeta &&
+                _activeCustomModalMeta.key === 'story-removed-notice' &&
+                (Date.now() - (window._storyRemovedModalOpenAt || 0)) < 1500
+            );
+            if (activeModal && activeModal.classList.contains('active') && !isFreshStoryRemovedModal) {
                 const mb = activeModal.querySelector('.modal-box');
                 if (mb) mb.classList.remove('modal-compact', 'modal-user-profile');
                 activeModal.classList.remove('active');
@@ -70793,6 +70986,11 @@ function getCalisthenicsExpertResponse(query) {
           }
           if (typeof updateAppPresence === 'function') {
             updateAppPresence(true);
+          }
+          if (typeof checkPendingUnackedStoryRemovalNotice === 'function') {
+            setTimeout(() => {
+              try { checkPendingUnackedStoryRemovalNotice(); } catch (_) {}
+            }, 550);
           }
           if (typeof liveWorkoutState !== 'undefined' && liveWorkoutState && liveWorkoutState.phase === 'active' && !liveWorkoutState.isPaused && typeof requestLiveWakeLock === 'function') {
             requestLiveWakeLock();
