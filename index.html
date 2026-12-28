@@ -32401,7 +32401,7 @@ let currentUser = null;
                 pulseNotificationTargetElement(['#profile-hero-card'], 3000);
             } else if (t === 'profileRename') {
                 if (typeof switchMainTab === 'function') switchMainTab('profile');
-                if (typeof openProfileHubPanel === 'function') openProfileHubPanel('account');
+                if (typeof openProfileHubPanel === 'function') openProfileHubPanel('identity');
                 pulseNotificationTargetElement(['#settings-nick-display', '#profile-hero-card'], 3200, ['#profile-panel-settings']);
             } else if (t === 'activation' || t === 'test') {
                 if (typeof switchMainTab === 'function') switchMainTab('profile');
@@ -32663,8 +32663,11 @@ let currentUser = null;
                     heightCm: null, weightKg: null, isPublic: true, isAdmin: false, isSuperAdmin: false, isVerified: false,
                     photoUrl: '', photoPublicId: '',
                     isBanned: false, bannedUntil: null, banReason: '', bannedBy: '', bannedAt: null,
-                    generalChatMutedUntil: null, generalChatMuteReason: '', generalChatMutedBy: '', generalChatMutedAt: null
+                    generalChatMutedUntil: null, generalChatMuteReason: '', generalChatMutedBy: '', generalChatMutedAt: null,
+                    nicknameHistory: [],
+                    _nicknameHistoryLoaded: true
                 };
+                        try { localStorage.setItem('naiontrackNicknameHistory_' + user.uid, '[]'); } catch (_) {}
                 // Carica subito lo stato cache separato dell'utente autenticato
                 loadStreakLocally();
                 userWorkoutXp = parseFloat(localStorage.getItem(getWorkoutXpStorageKey())) || 0;
@@ -32709,7 +32712,8 @@ let currentUser = null;
                             generalChatMuteReason: data.generalChatMuteReason || '',
                             generalChatMutedBy: data.generalChatMutedBy || '',
                             generalChatMutedAt: data.generalChatMutedAt || null,
-                            nicknameHistory: Array.isArray(data.nicknameHistory) ? data.nicknameHistory : [],
+                            nicknameHistory: Array.isArray(data.nicknameHistory) ? data.nicknameHistory.filter(Boolean) : [],
+                            _nicknameHistoryLoaded: true,
                             storyAllowedUids: Array.isArray(data.storyAllowedUids) ? data.storyAllowedUids.map(String) : [],
                             storyHiddenUids: Array.isArray(data.storyHiddenUids) ? data.storyHiddenUids.map(String) : [],
                             storyExceptionNames: (data.storyExceptionNames && typeof data.storyExceptionNames === 'object') ? Object.assign({}, data.storyExceptionNames) : {},
@@ -32722,7 +32726,10 @@ let currentUser = null;
                                 hidden: userProfileData.storyHiddenUids.slice()
                             };
                         }
-                        try { localStorage.setItem('naiontrackGender', userProfileData.gender); } catch (_) {}
+                        try {
+                            localStorage.setItem('naiontrackGender', userProfileData.gender);
+                            localStorage.setItem('naiontrackNicknameHistory_' + user.uid, JSON.stringify(userProfileData.nicknameHistory || []));
+                        } catch (_) {}
                         try { if (typeof syncCurrentUserModerationUI === 'function') syncCurrentUserModerationUI(null, userProfileData, false); } catch (_) {}
                         try { if (typeof loadUserNotifPrefs === 'function') loadUserNotifPrefs(user.uid, data.notifPrefs); } catch (_) {}
                         try { if (typeof applyOcchioneroAutoVerify === 'function') applyOcchioneroAutoVerify(); } catch (_) {}
@@ -32780,8 +32787,11 @@ let currentUser = null;
                     heightCm: null, weightKg: null, isPublic: true, isAdmin: false, isSuperAdmin: false, isVerified: false,
                     photoUrl: '', photoPublicId: '',
                     isBanned: false, bannedUntil: null, banReason: '', bannedBy: '', bannedAt: null,
-                    generalChatMutedUntil: null, generalChatMuteReason: '', generalChatMutedBy: '', generalChatMutedAt: null
+                    generalChatMutedUntil: null, generalChatMuteReason: '', generalChatMutedBy: '', generalChatMutedAt: null,
+                    nicknameHistory: [],
+                    _nicknameHistoryLoaded: true
                 };
+                        try { localStorage.setItem('naiontrackNicknameHistory_' + user.uid, '[]'); } catch (_) {}
                         clearPrePaintBanLockCache();
                         hideBannedAccountOverlay();
                         if (typeof startAuthenticatedCommunityListeners === 'function') startAuthenticatedCommunityListeners();
@@ -34138,8 +34148,20 @@ let currentUser = null;
                 console.warn("[Moderation Realtime Sync err]", modErr);
             }
 
-            // 2. Sincronizzazione immediata Rinomina Nickname dallo staff (senza ricaricare la pagina!)
+            // 2. Sincronizzazione immediata Rinomina Nickname & storico quota dallo staff/cloud (senza ricaricare la pagina!)
             try {
+                if (Array.isArray(data.nicknameHistory)) {
+                    const cleanHist = data.nicknameHistory.filter(ts => ts && !isNaN(new Date(ts).getTime()));
+                    userProfileData.nicknameHistory = cleanHist;
+                    userProfileData._nicknameHistoryLoaded = true;
+                    try { localStorage.setItem('naiontrackNicknameHistory_' + uid, JSON.stringify(cleanHist)); } catch (_) {}
+                    if (typeof syncNicknameSettingsCardUI === 'function') syncNicknameSettingsCardUI();
+                } else if (userProfileData._nicknameHistoryLoaded !== true) {
+                    userProfileData.nicknameHistory = [];
+                    userProfileData._nicknameHistoryLoaded = true;
+                    try { localStorage.setItem('naiontrackNicknameHistory_' + uid, '[]'); } catch (_) {}
+                    if (typeof syncNicknameSettingsCardUI === 'function') syncNicknameSettingsCardUI();
+                }
                 const rawIncomingNick = (typeof data.nickname === 'string' && data.nickname.trim())
                     ? data.nickname.trim()
                     : ((typeof data.displayName === 'string' && data.displayName.trim()) ? data.displayName.trim() : '');
@@ -38290,12 +38312,13 @@ function updateUI() {
 
             const currentDisplayNick = userNickname || (currentUser ? (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Atleta')) : 'Ospite');
             const nickQuota = (typeof getNicknameQuota === 'function') ? getNicknameQuota() : { remaining: 1, maxAllowed: 1 };
+            const nickQuotaColor = nickQuota.remaining > 0 ? 'var(--accent)' : '#ef4444';
             const nicknameSettingsBoxHtml = currentUser ? `
                 <div style="margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-color); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                     <div style="min-width: 0; flex: 1;">
                         <div style="font-size: 0.74rem; color: var(--subtext); font-weight: 600;">Nickname Account</div>
-                        <div style="font-size: 0.96rem; font-weight: 800; color: var(--text); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(currentDisplayNick)}</div>
-                        <div style="font-size: 0.72rem; color: var(--subtext); margin-top: 2px;">Modifiche disponibili questo mese: <strong style="color:var(--accent);">${nickQuota.remaining}/${nickQuota.maxAllowed}</strong></div>
+                        <div id="settings-nick-display" style="font-size: 0.96rem; font-weight: 800; color: var(--text); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(currentDisplayNick)}</div>
+                        <div id="settings-nick-quota" style="font-size: 0.72rem; color: var(--subtext); margin-top: 2px;">Modifiche rimanenti questo mese: <strong style="color:${nickQuotaColor};">${nickQuota.remaining}/${nickQuota.maxAllowed}</strong></div>
                     </div>
                     <button type="button" class="btn-auth-secondary btn-edit-nickname" id="btn-settings-edit-nickname" onclick="openEditNicknameModal()" style="padding:7px 12px; border-radius:9px; font-size:0.78rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
                         Cambia Nickname
@@ -38578,6 +38601,9 @@ function updateUI() {
                 if (coll) coll.style.display = 'block';
                 if (!document.getElementById('profile-subpanel-privacy') && typeof renderProfileSettings === 'function') {
                     renderProfileSettings();
+                }
+                if (panelKey === 'identity' && typeof syncNicknameSettingsCardUI === 'function') {
+                    syncNicknameSettingsCardUI();
                 }
                 applyProfileSettingsSubpanelFilter();
             } else if (panelKey === 'achievements') {
@@ -71064,16 +71090,42 @@ function getCalisthenicsExpertResponse(query) {
 
         
         // =========================================================================
-        // GESTIONE MODIFICA NICKNAME CON QUOTA MENSILE & CONFERMA
+        // GESTIONE MODIFICA NICKNAME CON QUOTA MENSILE & CONFERMA (ISOLATA PER ACCOUNT)
         // (Massimo 2 volte nel primo mese, 1 volta al mese per i mesi successivi)
         // =========================================================================
+        function getNicknameHistoryStorageKey() {
+            const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? String(currentUser.uid) : '';
+            return uid ? ('naiontrackNicknameHistory_' + uid) : 'naiontrackNicknameHistory_guest';
+        }
+
+        function sanitizeNicknameHistoryArray(raw) {
+            if (!Array.isArray(raw)) return [];
+            return raw.filter(ts => {
+                if (!ts) return false;
+                const d = new Date(ts);
+                return !isNaN(d.getTime());
+            });
+        }
+
         function getNicknameHistory() {
-            if (userProfileData && Array.isArray(userProfileData.nicknameHistory) && userProfileData.nicknameHistory.length > 0) {
-                return userProfileData.nicknameHistory;
+            // Se i dati Firestore dell'account corrente sono già caricati, Firestore è l'UNICA fonte di verità
+            // (anche se l'array è vuoto []: evita qualsiasi contaminazione da altri account usati sullo stesso dispositivo!)
+            if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) {
+                if (userProfileData && userProfileData._nicknameHistoryLoaded === true) {
+                    return sanitizeNicknameHistoryArray(userProfileData.nicknameHistory);
+                }
+                if (userProfileData && Array.isArray(userProfileData.nicknameHistory) && userProfileData.nicknameHistory.length > 0) {
+                    return sanitizeNicknameHistoryArray(userProfileData.nicknameHistory);
+                }
+                try {
+                    const perUidLocal = JSON.parse(localStorage.getItem(getNicknameHistoryStorageKey()) || '[]');
+                    if (Array.isArray(perUidLocal)) return sanitizeNicknameHistoryArray(perUidLocal);
+                } catch (e) {}
+                return [];
             }
             try {
-                const local = JSON.parse(localStorage.getItem('naiontrackNicknameHistory') || '[]');
-                if (Array.isArray(local)) return local;
+                const guestLocal = JSON.parse(localStorage.getItem('naiontrackNicknameHistory_guest') || '[]');
+                if (Array.isArray(guestLocal)) return sanitizeNicknameHistoryArray(guestLocal);
             } catch (e) {}
             return [];
         }
@@ -71099,7 +71151,8 @@ function getCalisthenicsExpertResponse(query) {
                 };
             }
 
-            const firstDate = new Date(history[0]);
+            const sortedTs = history.slice().sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+            const firstDate = new Date(sortedTs[0]);
             const isFirstMonth = (firstDate.getFullYear() === curYear && firstDate.getMonth() === curMonth);
             const maxAllowed = isFirstMonth ? 2 : 1;
             const remaining = Math.max(0, maxAllowed - changesThisMonth);
@@ -71113,8 +71166,26 @@ function getCalisthenicsExpertResponse(query) {
             };
         }
 
+        function syncNicknameSettingsCardUI() {
+            const nickEl = document.getElementById('settings-nick-display');
+            const quotaEl = document.getElementById('settings-nick-quota');
+            if (nickEl) {
+                const disp = userNickname || (currentUser ? (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Atleta')) : 'Ospite');
+                nickEl.textContent = disp;
+            }
+            if (quotaEl) {
+                const q = getNicknameQuota();
+                const col = q.remaining > 0 ? 'var(--accent)' : '#ef4444';
+                quotaEl.innerHTML = `Modifiche rimanenti questo mese: <strong style="color:${col};">${q.remaining}/${q.maxAllowed}</strong>`;
+            }
+        }
+        window.syncNicknameSettingsCardUI = syncNicknameSettingsCardUI;
+
         function openEditNicknameModal() {
+            syncNicknameSettingsCardUI();
             const quota = getNicknameQuota();
+            if (typeof prepareCustomModalTransition === 'function') prepareCustomModalTransition({ key: 'edit_nickname' });
+            if (typeof resetCustomModalBoxClasses === 'function') resetCustomModalBoxClasses('');
             const modal = document.getElementById('custom-modal');
             const titleEl = document.getElementById('modal-title');
             const bodyContent = document.getElementById('modal-body-content');
@@ -71123,31 +71194,30 @@ function getCalisthenicsExpertResponse(query) {
             if (_mBox) _mBox.classList.remove('modal-compact');
 
             if (quota.remaining <= 0) {
-                titleEl.innerText = "⚠️ Limite Modifiche Raggiunto";
+                titleEl.innerText = "Limite Modifiche Raggiunto";
                 bodyContent.innerHTML = `
-                    <div style="text-align:center; padding:10px 0;">
-                        <p style="font-size:1.8rem; margin:0 0 10px 0;">⏳</p>
-                        <p style="font-size:0.95rem; line-height:1.5; color:var(--text); margin-bottom:12px;">
-                            Hai già utilizzato tutte le modifiche del nickname disponibili per questo mese (<strong>${quota.usedThisMonth} su ${quota.maxAllowed}</strong>).
+                    <div style="text-align:center; padding:8px 0;">
+                        <p style="font-size:0.94rem; line-height:1.5; color:var(--text); margin:0 0 12px 0;">
+                            Hai già utilizzato tutte le modifiche del nickname disponibili per questo mese (<strong>${quota.usedThisMonth} su ${quota.maxAllowed}</strong> · rimanenti: <strong>0/${quota.maxAllowed}</strong>).
                         </p>
                         <div style="background:rgba(234,179,8,0.12); border:1px solid #eab308; border-radius:10px; padding:10px 14px; font-size:0.82rem; color:var(--text); text-align:left; line-height:1.45;">
-                            💡 <em>Regolamento Calisthenics:</em> il nickname è modificabile per un massimo di <strong>2 volte il primo mese</strong> e <strong>1 volta al mese</strong> per tutti i mesi successivi.<br><br>
-                            Potrai modificare nuovamente il tuo nickname all'inizio del prossimo mese!
+                            <em>Regolamento:</em> il nickname è modificabile per un massimo di <strong>2 volte nel primo mese</strong> e <strong>1 volta al mese</strong> per tutti i mesi successivi.<br><br>
+                            Potrai modificare nuovamente il tuo nickname all'inizio del prossimo mese.
                         </div>
                     </div>
                 `;
-                actionsBox.innerHTML = `<button class="btn-confirm" onclick="document.getElementById('custom-modal').classList.remove('active')">Ho Capito</button>`;
+                actionsBox.innerHTML = `<button type="button" class="btn-confirm" onclick="closeCustomModal(false)">Ho Capito</button>`;
                 modal.classList.add('active');
                 return;
             }
 
             const currentNick = userNickname || (currentUser ? (currentUser.displayName || '') : 'Atleta');
 
-            titleEl.innerText = "✏️ Modifica Nickname";
+            titleEl.innerText = "Modifica Nickname";
             bodyContent.innerHTML = `
                 <div style="padding:4px 0;">
                     <p style="font-size:0.85rem; color:var(--subtext); margin-bottom: 12px; line-height:1.45;">
-                        Modifiche disponibili per questo mese: <strong style="color:var(--accent);">${quota.remaining} su ${quota.maxAllowed}</strong>
+                        Modifiche rimanenti questo mese: <strong style="color:var(--accent);">${quota.remaining} su ${quota.maxAllowed}</strong>
                         ${quota.isFirstMonth ? ' <span style="font-size:0.75rem; color:var(--unlocked);">(Bonus 1° Mese)</span>' : ''}.
                     </p>
                     <div class="auth-error" id="edit-nick-error-msg" style="color:var(--danger); font-size:0.82rem; margin-bottom:8px; min-height:18px;"></div>
@@ -71158,13 +71228,12 @@ function getCalisthenicsExpertResponse(query) {
                     <p style="font-size:0.76rem; color:var(--subtext); margin-top:8px;">
                         Minimo 3 caratteri, massimo 20. Lettere, numeri, trattini o spazi.
                     </p>
-                    
                 </div>
             `;
 
             actionsBox.innerHTML = `
-                <button class="btn-cancel" onclick="document.getElementById('custom-modal').classList.remove('active')">Annulla</button>
-                <button class="btn-confirm" id="btn-proceed-nickname" style="background:var(--accent);">Procedi</button>
+                <button type="button" class="btn-cancel" onclick="closeCustomModal(false)">Annulla</button>
+                <button type="button" class="btn-confirm" id="btn-proceed-nickname" style="background:var(--accent);">Procedi</button>
             `;
 
             modal.classList.add('active');
@@ -71177,32 +71246,32 @@ function getCalisthenicsExpertResponse(query) {
 
                 if (!newNick) {
                     errEl.style.color = "var(--danger)";
-                    errEl.innerText = "⚠️ Inserisci un nickname valido.";
+                    errEl.innerText = "Inserisci un nickname valido.";
                     return;
                 }
                 if (newNick.length < 3) {
                     errEl.style.color = "var(--danger)";
-                    errEl.innerText = "⚠️ Il nickname deve contenere almeno 3 caratteri.";
+                    errEl.innerText = "Il nickname deve contenere almeno 3 caratteri.";
                     return;
                 }
                 if (newNick.length > 20) {
                     errEl.style.color = "var(--danger)";
-                    errEl.innerText = "⚠️ Il nickname non può superare i 20 caratteri.";
+                    errEl.innerText = "Il nickname non può superare i 20 caratteri.";
                     return;
                 }
                 if (!/^[a-zA-Z0-9_\- ]+$/.test(newNick)) {
                     errEl.style.color = "var(--danger)";
-                    errEl.innerText = "⚠️ Caratteri non ammessi. Usa lettere, numeri, spazi o _ -.";
+                    errEl.innerText = "Caratteri non ammessi. Usa lettere, numeri, spazi o _ -.";
                     return;
                 }
                 if (newNick.toLowerCase() === currentNick.toLowerCase()) {
                     errEl.style.color = "var(--danger)";
-                    errEl.innerText = "⚠️ Il nuovo nickname è identico a quello attuale.";
+                    errEl.innerText = "Il nuovo nickname è identico a quello attuale.";
                     return;
                 }
 
                 errEl.style.color = "var(--accent)";
-                errEl.innerText = "🔍 Verifica disponibilità in corso...";
+                errEl.innerText = "Verifica disponibilità in corso...";
 
                 const proceedToConfirmation = () => {
                     promptConfirmNicknameChange(newNick, quota);
@@ -71219,7 +71288,7 @@ function getCalisthenicsExpertResponse(query) {
 
                         if (isTaken) {
                             errEl.style.color = "var(--danger)";
-                            errEl.innerText = "❌ Questo nickname è già stato scelto da un altro atleta!";
+                            errEl.innerText = "Questo nickname è già stato scelto da un altro atleta.";
                             return;
                         }
                         proceedToConfirmation();
@@ -71240,9 +71309,9 @@ function getCalisthenicsExpertResponse(query) {
             const bodyContent = document.getElementById('modal-body-content');
             const actionsBox = document.getElementById('modal-actions-box');
 
-            const nextRemaining = quota.remaining - 1;
+            const nextRemaining = Math.max(0, quota.remaining - 1);
 
-            titleEl.innerText = "⚠️ Conferma Modifica Nickname";
+            titleEl.innerText = "Conferma Modifica Nickname";
             bodyContent.innerHTML = `
                 <div style="text-align:center; padding:10px 0;">
                     <p style="font-size:1.02rem; line-height:1.5; color:var(--text); margin-bottom:14px;">
@@ -71250,14 +71319,14 @@ function getCalisthenicsExpertResponse(query) {
                         <strong style="font-size:1.3rem; color:var(--accent); display:inline-block; margin-top:6px;">"${escapeHtml(newNick)}"</strong>?
                     </p>
                     <div style="background:rgba(234,179,8,0.12); border:1px solid #eab308; border-radius:10px; padding:12px 14px; font-size:0.84rem; color:var(--text); text-align:left; line-height:1.45;">
-                        ⚠️ <strong>Attenzione:</strong> Dopo questa conferma, ti rimarrà <strong>${nextRemaining} ${nextRemaining === 1 ? 'modifica' : 'modifiche'}</strong> per questo mese (${quota.isFirstMonth ? 'massimo 2 nel 1° mese' : 'massimo 1 al mese'}).
+                        <strong>Attenzione:</strong> dopo questa conferma ti rimarrà <strong>${nextRemaining} ${nextRemaining === 1 ? 'modifica' : 'modifiche'}</strong> per questo mese (${quota.isFirstMonth ? 'massimo 2 nel 1° mese' : 'massimo 1 al mese'}).
                     </div>
                 </div>
             `;
 
             actionsBox.innerHTML = `
-                <button class="btn-cancel" onclick="closeCustomModal(false)">⬅️ Indietro</button>
-                <button class="btn-confirm" id="btn-finalize-nickname" style="background:#16a34a;">✅ Sì, Conferma Modifica</button>
+                <button type="button" class="btn-cancel" onclick="closeCustomModal(false)">Indietro</button>
+                <button type="button" class="btn-confirm" id="btn-finalize-nickname" style="background:#16a34a;">Conferma Modifica</button>
             `;
 
             document.getElementById('btn-finalize-nickname').onclick = () => {
@@ -71267,17 +71336,19 @@ function getCalisthenicsExpertResponse(query) {
 
         function executeNicknameChange(newNick) {
             const modal = document.getElementById('custom-modal');
-            const history = getNicknameHistory();
+            const history = getNicknameHistory().slice();
             history.push(new Date().toISOString());
 
             userNickname = newNick;
             if (!userProfileData) userProfileData = {};
             userProfileData.nickname = newNick;
             userProfileData.nicknameHistory = history;
+            userProfileData._nicknameHistoryLoaded = true;
 
             try {
                 localStorage.setItem('naiontrackNickname', newNick);
-                localStorage.setItem('naiontrackNicknameHistory', JSON.stringify(history));
+                localStorage.setItem(getNicknameHistoryStorageKey(), JSON.stringify(history));
+                localStorage.removeItem('naiontrackNicknameHistory');
             } catch (e) {}
 
             if (currentUser && typeof db !== 'undefined') {
@@ -71303,10 +71374,11 @@ function getCalisthenicsExpertResponse(query) {
             if (typeof renderUserAuthBar === 'function') renderUserAuthBar();
             if (typeof updateBentoProfileStats === 'function') updateBentoProfileStats();
             if (typeof renderProfileSettings === 'function') renderProfileSettings();
+            if (typeof syncNicknameSettingsCardUI === 'function') syncNicknameSettingsCardUI();
             if (typeof updateUI === 'function') updateUI();
 
             if (typeof showAppToast === 'function') {
-                showAppToast(`✅ Nickname aggiornato con successo in "${newNick}"!`, "success");
+                showAppToast(`Nickname aggiornato con successo in "${newNick}".`, "success");
             }
         }
 
