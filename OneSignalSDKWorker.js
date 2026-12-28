@@ -1,12 +1,12 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const APP_SHELL_CACHE = 'calisthenics-shell-v5';
+const APP_SHELL_CACHE = 'calisthenics-shell-v6';
 const APP_SHELL_ASSETS = [
     './',
     './index.html',
-    './manifest.json',
-    './icon-512.png?v=2',
-    './icon-192.png?v=2'
+    './manifest.json?v=3',
+    './icon-512.png?v=3',
+    './icon-192.png?v=3'
 ];
 
 self.addEventListener('install', (event) => {
@@ -39,19 +39,22 @@ self.addEventListener('fetch', (event) => {
         const p = url.pathname.toLowerCase();
         if (p.includes('onesignal') || p.includes('firebase') || p.includes('cloudinary')) return;
 
-        // Navigazione HTML: Network-first con fallback immediato alla cache offline
-        if (req.mode === 'navigate' || p.endsWith('/') || p.endsWith('/index.html')) {
+        // Navigazione HTML & manifest.json: Network-first (garantisce aggiornamenti immediati di icona e nome PWA su Windows/Android/iOS)
+        if (req.mode === 'navigate' || p.endsWith('/') || p.endsWith('/index.html') || p.endsWith('manifest.json')) {
             event.respondWith((async () => {
+                const isManifest = p.endsWith('manifest.json');
                 try {
-                    const fresh = await fetch(req);
+                    const fresh = await fetch(req, { cache: 'no-cache' });
                     if (fresh && fresh.ok && fresh.status === 200) {
                         const cache = await caches.open(APP_SHELL_CACHE);
-                        cache.put('./index.html', fresh.clone()).catch(() => {});
+                        cache.put(isManifest ? req : './index.html', fresh.clone()).catch(() => {});
                     }
                     return fresh;
                 } catch (_) {
                     const cache = await caches.open(APP_SHELL_CACHE);
-                    const cached = await cache.match('./index.html') || await cache.match('./');
+                    const cached = isManifest
+                        ? (await cache.match(req) || await cache.match('./manifest.json?v=3'))
+                        : (await cache.match('./index.html') || await cache.match('./'));
                     if (cached) return cached;
                     return new Response('Offline: apri l\'app con connessione almeno una volta per abilitare la cache locale.', {
                         status: 503,
@@ -62,8 +65,8 @@ self.addEventListener('fetch', (event) => {
             return;
         }
 
-        // Icone e manifest same-origin: Stale-while-revalidate
-        if (p.endsWith('icon-512.png') || p.endsWith('icon-192.png') || p.endsWith('manifest.json')) {
+        // Icone same-origin: Stale-while-revalidate
+        if (p.endsWith('icon-512.png') || p.endsWith('icon-192.png')) {
             event.respondWith((async () => {
                 const cache = await caches.open(APP_SHELL_CACHE);
                 const cached = await cache.match(req);
