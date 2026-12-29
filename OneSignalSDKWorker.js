@@ -1,6 +1,6 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const APP_SHELL_CACHE = 'calisthenics-shell-v7';
+const APP_SHELL_CACHE = 'calisthenics-shell-v8';
 const NOTIF_HANDOFF_DB = 'calisthenics_notif_handoff_db';
 const NOTIF_HANDOFF_STORE = 'kv';
 const NOTIF_HANDOFF_KEY = 'pending_click';
@@ -78,7 +78,7 @@ self.addEventListener('fetch', (event) => {
                         cache.put(req, resp.clone()).catch(() => {});
                     }
                     return resp;
-                }).catch(() => cached);
+                }).catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
                 return cached || fetchPromise;
             })());
         }
@@ -209,6 +209,9 @@ self.addEventListener('notificationclick', (event) => {
             const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
             for (const client of clientList) {
                 if (client && 'focus' in client) {
+                    if (!deepLinkData.type && data.url && 'navigate' in client) {
+                        await client.navigate(targetUrl).catch(() => {});
+                    }
                     await client.focus();
                     try {
                         client.postMessage({ action: 'notification_deep_link', data: deepLinkData });

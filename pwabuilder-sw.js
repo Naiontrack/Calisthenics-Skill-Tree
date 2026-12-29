@@ -1,6 +1,6 @@
 // Offline-ready App Shell Service Worker (fallback compatibile con PWABuilder)
-const CACHE = 'calisthenics-offline-v5';
-const OFFLINE_ASSETS = ['./', './index.html', './manifest.json', './icon-512.png?v=2', './icon-192.png?v=2'];
+const CACHE = 'calisthenics-offline-v6';
+const OFFLINE_ASSETS = ['./', './index.html', './manifest.json?v=3', './icon-512.png?v=3', './icon-192.png?v=3'];
 
 self.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'SKIP_WAITING') {
@@ -36,7 +36,10 @@ self.addEventListener('fetch', (event) => {
             return networkResp;
         } catch (_) {
             const cache = await caches.open(CACHE);
-            return (await cache.match('./index.html')) || (await cache.match('./'));
+            return (await cache.match('./index.html')) || (await cache.match('./')) || new Response('Offline: apri l\'app con connessione almeno una volta per abilitare la cache locale.', {
+                status: 503,
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+            });
         }
     })());
 });

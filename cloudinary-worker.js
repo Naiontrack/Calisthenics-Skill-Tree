@@ -105,19 +105,23 @@ async function fetchOneSignalWithRetry(url, method, osKey, bodyStr = null) {
   return res;
 }
 
-async function handleOneSignalPushRelay(body, request, env) {
+async function handleOneSignalPushRelay(body, request, env, authCheck) {
   const osKey = getOneSignalKey(env);
   if (!osKey) {
     return jsonResponse(
       {
         error: 'Secret ONESIGNAL_REST_API_KEY mancante nel Cloudflare Worker. Aggiungilo in Settings -> Variables and Secrets.',
-        code: 'MISSING_ONESIGNAL_KEY',
-        configured_env_names: Object.keys(env || {})
+        code: 'MISSING_ONESIGNAL_KEY'
       },
       500,
       request,
       env
     );
+  }
+
+  // Blocca broadcast massivi via included_segments a utenti non-Founder
+  if (Array.isArray(body.included_segments) && body.included_segments.length > 0 && !(authCheck && authCheck.isFounder)) {
+    return jsonResponse({ error: 'Invio broadcast riservato al Founder.' }, 403, request, env);
   }
 
   const appId = (body.app_id || env.ONESIGNAL_APP_ID || '').trim();
@@ -127,8 +131,13 @@ async function handleOneSignalPushRelay(body, request, env) {
 
   // Dedup lato edge (6s) per impedire che due schede o doppi click inviino 2 volte la stessa notifica
   const now = Date.now();
-  const targetsSig = JSON.stringify(body.include_aliases || body.include_subscription_ids || body.included_segments || '');
-  const dedupSig = `${appId}|${targetsSig}|${body.web_push_topic || ''}|${JSON.stringify(body.headings || '')}|${JSON.stringify(body.contents || '')}|${body.send_after || ''}`;
+  const targetsSig = JSON.stringify({
+    a: body.include_aliases || null,
+    s: body.include_subscription_ids || null,
+    g: body.included_segments || null,
+    f: body.filters || null
+  });
+  const dedupSig = `${appId}|${targetsSig}|${body.web_push_topic || ''}|${JSON.stringify(body.headings || '')}|${JSON.stringify(body.contents || '')}|${JSON.stringify(body.data || '')}|${body.web_url || body.url || ''}|${body.send_after || ''}`;
   const prevHit = _recentWorkerPushMap.get(dedupSig);
   if (prevHit && (now - prevHit.ts) < 6000) {
     return jsonResponse(Object.assign({}, prevHit.data, { deduplicated_by_worker: true }), 200, request, env);
@@ -141,7 +150,7 @@ async function handleOneSignalPushRelay(body, request, env) {
 
   if (osRes.ok && osData && osData.id) {
     _recentWorkerPushMap.set(dedupSig, { ts: now, data: osData });
-    if (_recentWorkerPushMap.size > 100) {
+    if (_recentWorkerPushMap.size > 40) {
       for (const [k, v] of _recentWorkerPushMap.entries()) {
         if (now - v.ts > 15000) _recentWorkerPushMap.delete(k);
       }
@@ -153,7 +162,7 @@ async function handleOneSignalPushRelay(body, request, env) {
 // Pulizia automatica delle sottoscrizioni fantasma/duplicate sullo stesso dispositivo in OneSignal!
 // Risolve definitivamente il problema delle notifiche push doppie (2x) su iPhone PWA / Android / PC
 // preservando legittimi altri dispositivi (es. PC + iPhone).
-async function handleOneSignalDedupSubscriptions(body, request, env) {
+async function handleOneSignalDedupSubscriptions(body, request, env, authCheck) {
   const osKey = getOneSignalKey(env);
   if (!osKey) {
     return jsonResponse({ error: 'Secret ONESIGNAL_REST_API_KEY mancante.' }, 500, request, env);
@@ -165,6 +174,10 @@ async function handleOneSignalDedupSubscriptions(body, request, env) {
 
   if (!appId || !externalId || !keepSubId) {
     return jsonResponse({ error: 'Parametri richiesti: app_id, external_id, keep_subscription_id.' }, 400, request, env);
+  }
+
+  if (!authCheck || (!authCheck.isFounder && externalId !== authCheck.uid)) {
+    return jsonResponse({ error: 'Non autorizzato a modificare le sottoscrizioni di un altro utente.' }, 403, request, env);
   }
 
   const userUrl = `https://api.onesignal.com/apps/${encodeURIComponent(appId)}/users/by/external_id/${encodeURIComponent(externalId)}`;
@@ -191,7 +204,19 @@ async function handleOneSignalDedupSubscriptions(body, request, env) {
   };
 
   const keptSub = webPushSubs.find(s => s.id === keepSubId) || null;
-  const targetFamily = platformHint || (keptSub ? classifySub(keptSub) : '');
+  if (!keptSub) {
+    return jsonResponse({
+      ok: true,
+      skipped_pending_sync: true,
+      total_before: webPushSubs.length,
+      deleted_count: 0,
+      deleted_ids: [],
+      remaining_count: webPushSubs.length,
+      kept_subscription_id: keepSubId,
+      family: platformHint || 'auto'
+    }, 200, request, env);
+  }
+  const targetFamily = platformHint || classifySub(keptSub);
 
   // Elimina tutte le altre sottoscrizioni Web Push della STESSA famiglia/dispositivo (es. 2+ SafariPush su iPhone!)
   // preservando legittimi altri dispositivi di piattaforme diverse (es. PC + iPhone o Android + PC).
@@ -206,8 +231,8 @@ async function handleOneSignalDedupSubscriptions(body, request, env) {
       ['ios', 'android', 'desktop'].includes(subFamily) &&
       targetFamily !== subFamily
     );
-    const sameTypeAndModel = !differentKnownFamily && keptSub && s.type === keptSub.type && (
-      !keptSub.device_model || !s.device_model || s.device_model === keptSub.device_model
+    const sameTypeAndModel = !differentKnownFamily && s.type === keptSub.type && (
+      !!keptSub.device_model && !!s.device_model && s.device_model === keptSub.device_model
     );
     if (sameFamily || sameTypeAndModel) {
       toDelete.push(s.id);
@@ -240,9 +265,14 @@ async function sha1Hex(str) {
 }
 
 async function verifyFirebaseUserAuth(request, env, requireFounder = false) {
-  const fbKey = (env.FIREBASE_WEB_API_KEY || '').trim();
-  const founderEmail = (env.FOUNDER_EMAIL || '').trim().toLowerCase();
-  if (!fbKey) return { ok: true, isFounder: true };
+  const fbKey = (env && env.FIREBASE_WEB_API_KEY ? env.FIREBASE_WEB_API_KEY : '').trim();
+  const founderEmail = (env && env.FOUNDER_EMAIL ? env.FOUNDER_EMAIL : '').trim().toLowerCase();
+  if (!fbKey) {
+    return { ok: false, status: 500, error: 'Secret FIREBASE_WEB_API_KEY mancante nel Worker.' };
+  }
+  if (requireFounder && !founderEmail) {
+    return { ok: false, status: 500, error: 'Secret FOUNDER_EMAIL mancante nel Worker.' };
+  }
 
   const authHeader = request.headers.get('Authorization') || '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
@@ -258,14 +288,72 @@ async function verifyFirebaseUserAuth(request, env, requireFounder = false) {
   );
   if (!lookupRes.ok) return { ok: false, status: 401, error: 'Token Firebase non valido o scaduto' };
 
-  const lookupData = await lookupRes.json();
+  const lookupData = await lookupRes.json().catch(() => ({}));
   const user = lookupData && Array.isArray(lookupData.users) ? lookupData.users[0] : null;
+  const uid = user && user.localId ? String(user.localId).trim() : '';
+  if (!uid) return { ok: false, status: 401, error: 'Token Firebase privo di utente valido' };
+
   const email = (user && user.email ? user.email : '').trim().toLowerCase();
-  const isFounder = !!(founderEmail && email && email === founderEmail);
-  if (requireFounder && founderEmail && !isFounder) {
+  const emailVerified = user && user.emailVerified !== false;
+  const isFounder = !!(founderEmail && email && email === founderEmail && emailVerified);
+  if (requireFounder && !isFounder) {
     return { ok: false, status: 403, error: 'Accesso riservato al Founder' };
   }
-  return { ok: true, email, isFounder };
+  return { ok: true, uid, email, emailVerified, isFounder };
+}
+
+function getGeminiKeysFromEnv(env) {
+  if (!env || typeof env !== 'object') return [];
+  const raw = String(env.GEMINI_API_KEYS || env.GEMINI_API_KEY || '').trim();
+  if (!raw) return [];
+  return raw.split(/[\s,;]+/).map(k => k.trim()).filter(k => k.length > 12);
+}
+
+async function handleGeminiProxy(body, request, env) {
+  const keys = getGeminiKeysFromEnv(env);
+  if (keys.length === 0) {
+    return jsonResponse({ error: 'Secret GEMINI_API_KEYS non configurato nel Worker.', code: 'MISSING_GEMINI_KEY' }, 500, request, env);
+  }
+  const model = String((body && body.model) || 'gemini-2.5-flash-lite').trim();
+  if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
+    return jsonResponse({ error: 'Nome modello non valido.' }, 400, request, env);
+  }
+  const stream = !!(body && body.stream);
+  const payload = body && body.payload;
+  if (!payload || typeof payload !== 'object') {
+    return jsonResponse({ error: 'Payload richiesta Gemini mancante.' }, 400, request, env);
+  }
+  const action = stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+  let lastStatus = 502;
+  let lastErr = { error: 'Nessuna chiave Gemini disponibile.' };
+  for (const apiKey of keys.slice(0, 5)) {
+    const upUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${action}key=${encodeURIComponent(apiKey)}`;
+    const upRes = await fetch(upUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (upRes.ok) {
+      const hdrs = corsHeaders(request, env);
+      if (stream) {
+        hdrs['Content-Type'] = 'text/event-stream; charset=utf-8';
+      }
+      return new Response(upRes.body, { status: upRes.status, headers: hdrs });
+    }
+    lastStatus = upRes.status;
+    lastErr = await upRes.json().catch(() => ({ error: `HTTP ${upRes.status}` }));
+    if (upRes.status !== 429 && upRes.status !== 503 && upRes.status !== 500) break;
+  }
+  return jsonResponse(lastErr, lastStatus, request, env);
+}
+
+function isOwnedUserMediaPublicId(publicId, uid) {
+  if (!publicId || !uid) return false;
+  const safeUid = String(uid).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const folderOk = /^(chat_media|stories|avatars)\//i.test(publicId);
+  if (!folderOk) return false;
+  const ownerRe = new RegExp(`(?:^|[/\\-_])${safeUid}(?:$|[/\\-_.])`);
+  return ownerRe.test(publicId);
 }
 
 async function verifyFounderAuth(request, env) {
@@ -281,7 +369,7 @@ async function fetchResourcesByType(cloud, resourceType, authHeader) {
   let nextCursor = '';
   let pages = 0;
 
-  while (pages < 5) {
+  while (pages < 20) {
     pages++;
     const url = new URL(`https://api.cloudinary.com/v1_1/${cloud}/resources/${resourceType}`);
     url.searchParams.set('type', 'upload');
@@ -293,8 +381,10 @@ async function fetchResourcesByType(cloud, resourceType, authHeader) {
       headers: { Authorization: authHeader, 'Cache-Control': 'no-cache' },
       cf: { cacheTtl: 0, cacheEverything: false }
     });
-    if (!res.ok) break;
-    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(`Cloudinary /resources/${resourceType} HTTP ${res.status}`);
+    }
+    const data = await res.json().catch(() => ({}));
     if (Array.isArray(data.resources)) {
       for (const r of data.resources) {
         collected.push({
@@ -309,10 +399,10 @@ async function fetchResourcesByType(cloud, resourceType, authHeader) {
         });
       }
     }
-    if (!data.next_cursor) break;
-    nextCursor = data.next_cursor;
+    nextCursor = data.next_cursor || '';
+    if (!nextCursor) break;
   }
-  return collected;
+  return { items: collected, truncated: Boolean(nextCursor) };
 }
 
 async function destroyOnCloudinary(cloud, apiKey, apiSecret, resourceType, publicId) {
@@ -341,21 +431,39 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request, env) });
     }
 
-    const url = new URL(request.url);
-    const path = url.pathname.replace(/\/+$/, '') || '/';
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname.replace(/\/+$/, '') || '/';
 
     // =========================================================================
-    // A. ROTTA RELAY PUSH ONESIGNAL & PULIZIA DUPLICATI — PRIMA DI CLOUDINARY!
+    // A. ROTTE RELAY PUSH ONESIGNAL, DEDUP & PROXY GEMINI (AUTENTICATE!)
     // =========================================================================
     if (request.method === 'POST' && path === '/dedup-subs') {
+      const authCheck = await verifyFirebaseUserAuth(request, env, false);
+      if (!authCheck.ok) {
+        return jsonResponse({ error: authCheck.error }, authCheck.status, request, env);
+      }
       const body = await request.json().catch(() => ({}));
-      return handleOneSignalDedupSubscriptions(body || {}, request, env);
+      return handleOneSignalDedupSubscriptions(body || {}, request, env, authCheck);
+    }
+
+    if (request.method === 'POST' && path === '/gemini') {
+      const authCheck = await verifyFirebaseUserAuth(request, env, false);
+      if (!authCheck.ok) {
+        return jsonResponse({ error: authCheck.error }, authCheck.status, request, env);
+      }
+      const body = await request.json().catch(() => ({}));
+      return handleGeminiProxy(body || {}, request, env);
     }
 
     if (request.method === 'POST' && (path === '/' || path === '/push' || path === '/notify')) {
+      const authCheck = await verifyFirebaseUserAuth(request, env, false);
+      if (!authCheck.ok) {
+        return jsonResponse({ error: authCheck.error }, authCheck.status, request, env);
+      }
       const body = await request.json().catch(() => ({}));
       if (body && (body.app_id || body.contents || body.headings || body.include_aliases || body.include_subscription_ids || body.included_segments)) {
-        return handleOneSignalPushRelay(body, request, env);
+        return handleOneSignalPushRelay(body, request, env, authCheck);
       }
       return jsonResponse({ error: 'Payload notifica push non valido.' }, 400, request, env);
     }
@@ -364,17 +472,18 @@ export default {
     if (request.method === 'GET' && path === '/') {
       const hasPush = !!getOneSignalKey(env);
       const hasCld = !!((env.CLOUDINARY_CLOUD_NAME || '').trim() && (env.CLOUDINARY_API_KEY || '').trim() && (env.CLOUDINARY_API_SECRET || '').trim());
+      const hasGemini = getGeminiKeysFromEnv(env).length > 0;
+      const hasAuth = !!((env.FIREBASE_WEB_API_KEY || '').trim() && (env.FOUNDER_EMAIL || '').trim());
       const healthPayload = {
         status: 'ok',
-        worker_version: '2.2-unified-dedup-subs',
-        service: 'Calisthenics & Gym Tree Unified Worker (OneSignal Push Relay + Dedup + Cloudinary Bridge)',
+        worker_version: '3.0-auth-hardened',
+        service: 'Calisthenics & Gym Tree Unified Worker (OneSignal Push Relay + Dedup + Gemini Proxy + Cloudinary Bridge)',
+        auth_ready: hasAuth,
         push_relay_ready: hasPush,
+        gemini_ready: hasGemini,
         cloudinary_ready: hasCld,
-        endpoints: ['POST / (OneSignal Push)', 'POST /dedup-subs', 'GET /usage', 'GET /resources', 'POST /delete']
+        endpoints: ['POST / (OneSignal Push)', 'POST /dedup-subs', 'POST /gemini', 'GET /usage', 'GET /resources', 'POST /delete']
       };
-      if (!hasPush) {
-        healthPayload.configured_env_names = Object.keys(env || {});
-      }
       return jsonResponse(healthPayload, 200, request, env);
     }
 
@@ -423,23 +532,28 @@ export default {
         fetchResourcesByType(cloud, 'video', basicAuth),
         fetchResourcesByType(cloud, 'raw', basicAuth)
       ]);
-      const resources = [...images, ...videos, ...raws];
+      const resources = [...images.items, ...videos.items, ...raws.items];
+      const truncated = Boolean(images.truncated || videos.truncated || raws.truncated);
       const totalBytes = resources.reduce((acc, r) => acc + (r.bytes || 0), 0);
-      return jsonResponse({ resources, totalCount: resources.length, totalBytes }, 200, request, env);
+      return jsonResponse({ resources, totalCount: resources.length, totalBytes, truncated }, 200, request, env);
     }
 
     if (request.method === 'POST' && path === '/delete') {
       const body = await request.json().catch(() => ({}));
       const publicId = (body.public_id || '').trim();
+      const rawPublicId = (body.raw_public_id || '').trim();
       let rType = (body.resource_type || 'image').trim().toLowerCase();
       if (!['image', 'video', 'raw'].includes(rType)) rType = 'image';
 
       if (!publicId) {
         return jsonResponse({ success: false, error: 'public_id mancante' }, 400, request, env);
       }
-      // Utenti non-Founder possono eliminare solo media caricati nelle cartelle utente (chat_media / stories)
-      if (!authCheck.isFounder && !/^(chat_media|stories|avatars)\//i.test(publicId)) {
-        return jsonResponse({ success: false, error: 'Accesso riservato al Founder per questa cartella' }, 403, request, env);
+      // Utenti non-Founder possono eliminare solo i propri media nelle cartelle consentite (chat_media / stories / avatars)
+      if (!authCheck.isFounder && !isOwnedUserMediaPublicId(publicId, authCheck.uid)) {
+        return jsonResponse({ success: false, error: 'Non autorizzato ad eliminare questo file.' }, 403, request, env);
+      }
+      if (!authCheck.isFounder && rawPublicId && !isOwnedUserMediaPublicId(rawPublicId, authCheck.uid)) {
+        return jsonResponse({ success: false, error: 'Non autorizzato ad eliminare questo file.' }, 403, request, env);
       }
 
       const first = await destroyOnCloudinary(cloud, apiKey, apiSecret, rType, publicId);
@@ -450,17 +564,27 @@ export default {
       if (first.result === 'not found') {
         const alts = ['video', 'image', 'raw'].filter(t => t !== rType);
         for (const altType of alts) {
-          const altRes = await destroyOnCloudinary(cloud, apiKey, apiSecret, altType, publicId);
+          const candidateId = (altType === 'raw' && rawPublicId) ? rawPublicId : publicId;
+          const altRes = await destroyOnCloudinary(cloud, apiKey, apiSecret, altType, candidateId);
           if (altRes.result === 'ok') {
-            return jsonResponse({ success: true, result: 'ok', resource_type: altType, public_id: publicId }, 200, request, env);
+            return jsonResponse({ success: true, result: 'ok', resource_type: altType, public_id: candidateId }, 200, request, env);
+          }
+          if (altType === 'raw' && rawPublicId && rawPublicId !== publicId) {
+            const altResPlain = await destroyOnCloudinary(cloud, apiKey, apiSecret, 'raw', publicId);
+            if (altResPlain.result === 'ok') {
+              return jsonResponse({ success: true, result: 'ok', resource_type: 'raw', public_id: publicId }, 200, request, env);
+            }
           }
         }
-        return jsonResponse({ success: true, result: 'not found', public_id: publicId }, 200, request, env);
+        return jsonResponse({ success: false, result: 'not found', notFound: true, public_id: publicId }, 200, request, env);
       }
 
       return jsonResponse({ success: false, result: first.result, details: first.data }, first.status || 400, request, env);
     }
 
     return jsonResponse({ error: 'Endpoint non trovato' }, 404, request, env);
+    } catch (err) {
+      return jsonResponse({ error: 'Errore interno Worker', details: String((err && err.message) || err) }, 500, request, env);
+    }
   }
 };
