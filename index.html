@@ -78551,8 +78551,8 @@ function getCalisthenicsExpertResponse(query) {
                             resp = await executeFetch(bodies.plain, Math.min(reqTimeoutMs, 16000));
                             lastStatusSeen = resp.status;
                         } else if (/API_KEY_INVALID|API key not valid/i.test(errPreview)) {
-                            console.warn(`[AI Verify] Chiave non valida (400) ${key.slice(0, 8)}... su ${m}. Rotazione immediata.`);
-                            if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(key, 403);
+                            console.warn(`[AI Verify] Chiave non valida (400) ${key === '__SERVER_PROXY__' ? 'worker-proxy' : key.slice(0, 8) + '...'} su ${m}. Rotazione immediata.`);
+                            if (key !== '__SERVER_PROXY__' && typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(key, 403);
                             return { nextKey: true };
                         } else if (await trySwitchToFallbackFrames()) {
                             return { switchedFrames: true };
@@ -78580,8 +78580,8 @@ function getCalisthenicsExpertResponse(query) {
                     }
 
                     if (resp.status === 401 || resp.status === 403) {
-                        console.warn(`[AI Verify] Chiave non autorizzata (${resp.status}) ${key.slice(0, 8)}... su ${m}. Rotazione immediata.`);
-                        if (typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(key, resp.status);
+                        console.warn(`[AI Verify] Chiave non autorizzata (${resp.status}) ${key === '__SERVER_PROXY__' ? 'worker-proxy' : key.slice(0, 8) + '...'} su ${m}. Rotazione immediata.`);
+                        if (key !== '__SERVER_PROXY__' && typeof markGeminiKeyRateLimited === 'function') markGeminiKeyRateLimited(key, resp.status);
                         return { nextKey: true };
                     }
 
@@ -80476,9 +80476,11 @@ ${isCountMode
                     ? GLOBAL_GEMINI_API_KEY.trim().replace(/^["']|["']$/g, '')
                     : "");
 
+            const hasServerGeminiProxy = (typeof PUSH_RELAY_URL === 'string' && /^https?:\/\//i.test(PUSH_RELAY_URL) && typeof currentUser !== 'undefined' && currentUser && typeof currentUser.getIdToken === 'function');
+
             let aiResult = null;
 
-            if (apiKeyToUse) {
+            if (apiKeyToUse || hasServerGeminiProxy) {
                 const systemPrompt = isGymExercise
                     ? `Sei Coach Ares, il giudice ufficiale, severo, incorruttibile ed esperto di biomeccanica, pesistica e forza dell'app 'Calisthenics & Gym Tree'.
 Il tuo compito è visionare e analizzare l'INTERO VIDEO fornito ed emettere una decisione RIGIDA e precisa sulla CERTIFICAZIONE DELLE RIPETIZIONI dell'esercizio Palestra richiesto.
