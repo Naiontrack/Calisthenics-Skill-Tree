@@ -1,15 +1,14 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <link rel="manifest" href="./manifest.json?v=3">
+    <link rel="manifest" href="./manifest.json?v=4">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Calisthenics &amp; Gym Tree</title>
-    <!-- Configurazione PWA specifica per iOS / iPhone -->
+    <!-- Configurazione PWA iOS / iPhone: nessun apple-mobile-web-app-status-bar-style legacy (iOS 15-26 adatta barra di stato e colore testo automaticamente da theme-color + sfondo documento) -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#09090b" id="meta-theme-color">
+    <meta name="color-scheme" content="light dark" id="meta-color-scheme">
     <script>
         (function() {
             try {
@@ -17,8 +16,31 @@
                 var isSysLight = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
                 var isLight = (saved === 'light') || (saved === 'system' && isSysLight);
                 var hex = isLight ? '#f5f5f7' : '#09090b';
-                var m = document.getElementById('meta-theme-color');
-                if (m) m.setAttribute('content', hex);
+                var head = document.head || document.getElementsByTagName('head')[0];
+                if (head) {
+                    if (saved === 'system') {
+                        var mLight = document.createElement('meta');
+                        mLight.setAttribute('name', 'theme-color');
+                        mLight.setAttribute('media', '(prefers-color-scheme: light)');
+                        mLight.setAttribute('content', '#f5f5f7');
+                        if (isLight) mLight.setAttribute('id', 'meta-theme-color');
+                        var mDark = document.createElement('meta');
+                        mDark.setAttribute('name', 'theme-color');
+                        mDark.setAttribute('media', '(prefers-color-scheme: dark)');
+                        mDark.setAttribute('content', '#09090b');
+                        if (!isLight) mDark.setAttribute('id', 'meta-theme-color');
+                        head.appendChild(mLight);
+                        head.appendChild(mDark);
+                    } else {
+                        var m = document.createElement('meta');
+                        m.setAttribute('name', 'theme-color');
+                        m.setAttribute('id', 'meta-theme-color');
+                        m.setAttribute('content', hex);
+                        head.appendChild(m);
+                    }
+                }
+                var csMeta = document.getElementById('meta-color-scheme');
+                if (csMeta) csMeta.setAttribute('content', saved === 'system' ? 'light dark' : (isLight ? 'light' : 'dark'));
                 document.documentElement.style.backgroundColor = hex;
                 document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
                 if (isLight) document.documentElement.classList.add('theme-light');
@@ -38,6 +60,10 @@
             } catch (e) {}
         })();
     </script>
+    <noscript>
+        <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+    </noscript>
     <meta name="apple-mobile-web-app-title" content="Calisthenics &amp; Gym Tree">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -401,6 +427,7 @@
         body.theme-light {
             color-scheme: light;
             --bg-color: #f5f5f7;
+            background-color: #f5f5f7;
             --surface-1: #ffffff;
             --surface-2: #ebebf0;
             --surface-3: #e1e1e8;
@@ -443,7 +470,7 @@
         }
 
         html {
-            background-color: var(--bg-color, #0b0f19);
+            background-color: var(--bg-color, #09090b);
             color-scheme: dark;
             min-height: 100%;
             max-width: 100%;
@@ -479,7 +506,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            transition: background-color 0.3s ease, color 0.3s ease;
+            transition: color 0.2s ease;
             -webkit-tap-highlight-color: transparent;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
@@ -30014,35 +30041,50 @@ let currentUser = null;
         }
 
         function updateThemeColorMeta() {
-            const effective = resolveEffectiveTheme(currentTheme || 'system');
+            const pref = currentTheme || 'system';
+            const effective = resolveEffectiveTheme(pref);
             const isLight = (effective === 'light');
             const themeColorHex = isLight ? '#f5f5f7' : '#09090b';
 
-            // Forza il repaint immediato della status bar su iOS Safari / PWA senza rimuovere il tag prima di aggiungere il nuovo
+            // Aggiorna color-scheme e ricrea meta[name="theme-color"] in testa al <head> per repaint immediato della status bar su iOS Safari / PWA
             try {
-                const oldMetas = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
                 const head = document.head || document.getElementsByTagName('head')[0];
+                const csMeta = document.getElementById('meta-color-scheme');
+                if (csMeta) csMeta.setAttribute('content', pref === 'system' ? 'light dark' : (isLight ? 'light' : 'dark'));
+
                 if (head && typeof document.createElement === 'function') {
-                    const freshMeta = document.createElement('meta');
-                    freshMeta.setAttribute('name', 'theme-color');
-                    freshMeta.setAttribute('id', 'meta-theme-color');
-                    freshMeta.setAttribute('content', themeColorHex);
-                    head.appendChild(freshMeta);
-                    oldMetas.forEach(om => {
-                        if (om !== freshMeta && om.parentNode) om.parentNode.removeChild(om);
-                    });
-                } else if (oldMetas[0]) {
-                    oldMetas[0].setAttribute('content', themeColorHex);
+                    const oldMetas = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
+                    oldMetas.forEach(om => { if (om.parentNode) om.parentNode.removeChild(om); });
+
+                    const insertRef = head.firstChild || null;
+                    if (pref === 'system') {
+                        const mLight = document.createElement('meta');
+                        mLight.setAttribute('name', 'theme-color');
+                        mLight.setAttribute('media', '(prefers-color-scheme: light)');
+                        mLight.setAttribute('content', '#f5f5f7');
+                        if (isLight) mLight.setAttribute('id', 'meta-theme-color');
+
+                        const mDark = document.createElement('meta');
+                        mDark.setAttribute('name', 'theme-color');
+                        mDark.setAttribute('media', '(prefers-color-scheme: dark)');
+                        mDark.setAttribute('content', '#09090b');
+                        if (!isLight) mDark.setAttribute('id', 'meta-theme-color');
+
+                        head.insertBefore(mLight, insertRef);
+                        head.insertBefore(mDark, insertRef);
+                    } else {
+                        const freshMeta = document.createElement('meta');
+                        freshMeta.setAttribute('name', 'theme-color');
+                        freshMeta.setAttribute('id', 'meta-theme-color');
+                        freshMeta.setAttribute('content', themeColorHex);
+                        head.insertBefore(freshMeta, insertRef);
+                    }
                 }
             } catch (e) {
                 const m = document.getElementById('meta-theme-color');
                 if (m) m.setAttribute('content', themeColorHex);
             }
 
-            const iosMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-            if (iosMeta) {
-                iosMeta.setAttribute('content', 'black-translucent');
-            }
             const safeTopCover = document.getElementById('ios-safe-area-top-cover');
             if (safeTopCover) {
                 safeTopCover.style.backgroundColor = themeColorHex;
@@ -30060,6 +30102,7 @@ let currentUser = null;
             }
             if (document.body) {
                 document.body.style.backgroundColor = themeColorHex;
+                document.body.style.colorScheme = isLight ? 'light' : 'dark';
             }
         }
 

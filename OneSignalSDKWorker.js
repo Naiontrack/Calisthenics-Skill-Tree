@@ -1,13 +1,13 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const APP_SHELL_CACHE = 'calisthenics-shell-v8';
+const APP_SHELL_CACHE = 'calisthenics-shell-v9';
 const NOTIF_HANDOFF_DB = 'calisthenics_notif_handoff_db';
 const NOTIF_HANDOFF_STORE = 'kv';
 const NOTIF_HANDOFF_KEY = 'pending_click';
 const APP_SHELL_ASSETS = [
     './',
     './index.html',
-    './manifest.json?v=3',
+    './manifest.json?v=4',
     './icon-512.png?v=3',
     './icon-192.png?v=3'
 ];
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
                 } catch (_) {
                     const cache = await caches.open(APP_SHELL_CACHE);
                     const cached = isManifest
-                        ? (await cache.match(req) || await cache.match('./manifest.json?v=3'))
+                        ? (await cache.match(req) || await cache.match('./manifest.json?v=4'))
                         : (await cache.match('./index.html') || await cache.match('./'));
                     if (cached) return cached;
                     return new Response('Offline: apri l\'app con connessione almeno una volta per abilitare la cache locale.', {
