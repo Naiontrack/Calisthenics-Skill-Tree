@@ -78384,7 +78384,8 @@ function getCalisthenicsExpertResponse(query) {
             } catch (e) {}
 
             const hasAnyPoolKey = (typeof GLOBAL_GEMINI_API_KEYS !== 'undefined' && Array.isArray(GLOBAL_GEMINI_API_KEYS) && GLOBAL_GEMINI_API_KEYS.length > 0);
-            if (!lockedApiKey && !userCustomKey && !hasAnyPoolKey && !fallbackApiKey) return null;
+            const hasServerGeminiProxy = (typeof PUSH_RELAY_URL === 'string' && /^https?:\/\//i.test(PUSH_RELAY_URL) && typeof currentUser !== 'undefined' && currentUser && typeof currentUser.getIdToken === 'function');
+            if (!lockedApiKey && !userCustomKey && !hasAnyPoolKey && !fallbackApiKey && !hasServerGeminiProxy) return null;
 
             let activeParts = geminiParts;
             let inlineVideoMode = !!isInlineVideo;
@@ -78488,9 +78489,18 @@ function getCalisthenicsExpertResponse(query) {
                     return { healthyKeys: [lockedApiKey], cooledKeys: [], allKeys: [lockedApiKey] };
                 }
                 if (typeof getOrderedGeminiKeysForModel === 'function') {
-                    return getOrderedGeminiKeysForModel(m, userCustomKey, fallbackApiKey);
+                    const ord = getOrderedGeminiKeysForModel(m, userCustomKey, fallbackApiKey);
+                    if (hasServerGeminiProxy && !ord.allKeys.includes('__SERVER_PROXY__')) {
+                        const proxyCd = (typeof geminiModelKeyCooldowns !== 'undefined' && m && geminiModelKeyCooldowns[`__SERVER_PROXY__::${m}`])
+                            ? geminiModelKeyCooldowns[`__SERVER_PROXY__::${m}`]
+                            : 0;
+                        if (Date.now() < proxyCd) ord.cooledKeys.push('__SERVER_PROXY__');
+                        else ord.healthyKeys.push('__SERVER_PROXY__');
+                        ord.allKeys.push('__SERVER_PROXY__');
+                    }
+                    return ord;
                 }
-                const list = [userCustomKey, fallbackApiKey].filter(Boolean);
+                const list = [userCustomKey, fallbackApiKey, hasServerGeminiProxy ? '__SERVER_PROXY__' : ''].filter(Boolean);
                 return { healthyKeys: list, cooledKeys: [], allKeys: list };
             };
 
@@ -78508,6 +78518,17 @@ function getCalisthenicsExpertResponse(query) {
                     const controller = new AbortController();
                     const timer = setTimeout(() => controller.abort(), timeoutMs);
                     try {
+                        if (key === '__SERVER_PROXY__') {
+                            const hdrs = (typeof getWorkerAuthHeaders === 'function')
+                                ? await getWorkerAuthHeaders()
+                                : { "Content-Type": "application/json" };
+                            return await fetch(`${PUSH_RELAY_URL.replace(/\/+$/, '')}/gemini`, {
+                                method: "POST",
+                                headers: hdrs,
+                                signal: controller.signal,
+                                body: JSON.stringify({ model: m, stream: false, payload: JSON.parse(bodyStr) })
+                            });
+                        }
                         return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },

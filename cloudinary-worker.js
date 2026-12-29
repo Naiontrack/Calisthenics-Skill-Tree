@@ -326,7 +326,10 @@ async function handleGeminiProxy(body, request, env) {
   const action = stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
   let lastStatus = 502;
   let lastErr = { error: 'Nessuna chiave Gemini disponibile.' };
-  for (const apiKey of keys.slice(0, 5)) {
+  const startIdx = Math.floor(Math.random() * keys.length);
+  const maxAttempts = Math.min(keys.length, 25);
+  for (let i = 0; i < maxAttempts; i++) {
+    const apiKey = keys[(startIdx + i) % keys.length];
     const upUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${action}key=${encodeURIComponent(apiKey)}`;
     const upRes = await fetch(upUrl, {
       method: 'POST',
@@ -341,8 +344,15 @@ async function handleGeminiProxy(body, request, env) {
       return new Response(upRes.body, { status: upRes.status, headers: hdrs });
     }
     lastStatus = upRes.status;
-    lastErr = await upRes.json().catch(() => ({ error: `HTTP ${upRes.status}` }));
-    if (upRes.status !== 429 && upRes.status !== 503 && upRes.status !== 500) break;
+    const rawErrText = await upRes.text().catch(() => '');
+    try {
+      lastErr = rawErrText ? JSON.parse(rawErrText) : { error: `HTTP ${upRes.status}` };
+    } catch (_) {
+      lastErr = { error: rawErrText || `HTTP ${upRes.status}` };
+    }
+    const isInvalidKey400 = upRes.status === 400 && /API_KEY_INVALID|API key not valid/i.test(rawErrText);
+    const shouldRotate = upRes.status === 429 || upRes.status === 503 || upRes.status === 500 || upRes.status === 502 || upRes.status === 504 || upRes.status === 403 || isInvalidKey400;
+    if (!shouldRotate) break;
   }
   return jsonResponse(lastErr, lastStatus, request, env);
 }
